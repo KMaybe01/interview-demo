@@ -24,6 +24,8 @@
 | Q6 | 什么是 CGO？交叉编译时如何处理 CGO 依赖？ | ⭐⭐ | 📖 了解 |
 | Q7 | GitLab CI 和 Jenkins 怎么用？Makefile 在 CI 中扮演什么角色？ | ⭐⭐ | 📌 常考 |
 
+**💻 练手（能写代码）**：本篇是 [总纲 §14.6（Step 6 工程化收尾）](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 的交付流水线——本仓库已给出真实样板：`.github/workflows/lint.yml`（`go vet` + `go test -race` + bun 并行 lint 前端）与 `.gitlab-ci.yml`（三镜像打包 + Helm/K8s 部署）。动手给本仓库 `apps/backend` 跑一遍 `go vet ./... && go test -race ./... && go build`，再按 Q5 加一条 `govulncheck ./...` 漏洞门禁，体会「质量门禁即 CI 纪律」。
+
 ---
 
 ### Q1: Go 二进制文件如何构建最小化 Docker 镜像？

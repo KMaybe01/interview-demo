@@ -1,8 +1,8 @@
-# 篇六 · 面试实战 · 29 Go 与前端交互及 AI 工程化
+# 篇六 · 面试实战 · 29 Go 与前端交互及 AI 工程化（含 React↔Go 端到端实战地图）
 
-> **定位**：BFF 层、SSE/WebSocket 实时推送、Wasm、Go 承载 LLM/RAG 服务
+> **定位**：BFF 层、SSE/WebSocket 实时推送、Wasm、Go 承载 LLM/RAG 服务；并以**本仓库 `apps/frontend` + `apps/backend` 为真实样板**，把"前后端怎么协作"落成可抄可讲的全链路
 > **面试权重**：🔥🔥🔥🔥 高频 ｜ **前置**：3-09
-> **🔁 前端类比**：BFF 是前端最熟悉的后端层；SSE ≈ 流式 `fetch` + `ReadableStream`，WebSocket ≈ 长连接双向通道
+> **🔁 前端类比**：BFF 是前端最熟悉的后端层；SSE ≈ 流式 `fetch` + `ReadableStream`，WebSocket ≈ 长连接双向通道；token 无感刷新这套你本来就懂，只是换到 Go 侧实现
 
 ## 🧭 核心考点
 
@@ -324,9 +324,100 @@ func proxyStream(w http.ResponseWriter, r *http.Request) {
 
 ---
 
+## 🛰️ 端到端实战地图：本仓库 React↔Go 全栈范例
+
+> 本仓库 `apps/frontend`（React + TS + Vite + AntD + Zustand）与 `apps/backend`（**Go 1.27.2** + Gin + golang-jwt/v5 + swaggo）就是一个**真实可跑的前端转 Go 全栈样板**。下面按"一次请求从浏览器到 Go 再回到浏览器"的全链路拆解，每节都给**可直接读/抄的文件路径**——把面试里飘在空中的"前后端怎么协作"落成你简历上讲得出来的项目经验。配合 [总纲 §13 编码实战路径](./00-总纲-学习路径与知识地图.md#13-编码实战路径手感训练从看懂到能写) 与 [总纲 §14 从零写全栈项目](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 使用。
+
+### 14.1 整体接线图
+
+```mermaid
+flowchart LR
+    Browser["浏览器 React<br/>apps/frontend"] -->|"/api/* 相对路径"| Vite["Vite Dev(:5173)<br/>/api 代理"]
+    Vite -->|"转发"| Gin["Go Gin(:8080)<br/>r.Group('/api')"]
+    Gin --> MW["中间件链<br/>CORS / 鉴权 / PromptGuard"]
+    MW --> H["Handler → Service → Repo<br/>26 个 internal 包"]
+    H --> EXT["外部依赖<br/>MySQL / Redis / LLM"]
+    Gin -->|"SSE 流式"| Browser
+```
+
+### 14.2 前端怎么"看见"后端：`/api` 代理
+
+- **前端 dev**：Vite 把 `/api` 代理到 `:8080`；生产由 Nginx/网关做同样的事。
+- **后端**：`apps/backend/cmd/server/main.go` 里 `api := r.Group("/api")`，所有业务路由挂在 `/api` 下——`/api/auth/login`、`/api/chat/stream`、`/api/knowledge-base/*`、`/api/ai/*`（MCP/A2A）…
+- **前端统一入口**：`apps/frontend/src/utils/fetchClient.ts` 用 axios 实例 + 拦截器，**所有请求走相对路径 `/api/...`，不写死域名**——这正是 BFF/网关思维，和 Q1/Q7 的"接口聚合、鉴权下沉"同源。
+
+### 14.3 鉴权全链路（必会，面试高频追问）
+
+- **登录**：`POST /api/auth/login` → 后端 `internal/auth.Login` 返回 access/refresh 双 token，前端存 `localStorage`（`apps/frontend/src/utils/token.ts`）。
+- **请求拦截器**：自动注入 `Authorization: Bearer <access>`。
+- **响应拦截器 401**：调用 `acquireRefresh()` 用 refresh_token 换新的 access（后端 `auth.RefreshToken`），换到后**重放原请求（request replay）**；并发 401 用单个 `refreshPromise` **单飞**，避免刷新风暴。
+- **`SESSION_REPLACED`**：refresh 被拒（token 复用/被踢）时跳转 `/login`。
+- **后端**：`auth.AuthMiddleware()` 校验 JWT，把身份注入 `ctx` 传给下游（见 Q7 鉴权下沉）。
+
+**🔁 前端类比**：这就是前端 `axios` 的「无感刷新 token」模式直接平移到 Go 后端——你比纯后端候选人更懂这套，面试讲这节是**差异化加分项**。
+
+### 14.4 跨域：CORS 中间件
+
+- 后端 `internal/middleware/cors.go` 的 `CORS()` 在 `main.go` 全局 `r.Use(middleware.CORS())`：设置 `Allow-Origin/Methods/Headers`，对 `OPTIONS` 预检直接 `204`。
+- **面试点**：开发期 CORS 靠后端中间件；生产期交给网关统一处理，**不要拿前端 dev 代理当生产方案**。
+
+### 14.5 流式：SSE 怎么通到前端
+
+- 后端 `internal/sse/sse.go` 的 `SSELogStream` 是教科书级 SSE：`Content-Type: text/event-stream` + `http.Flusher.Flush()` 逐条推送 + `c.Request.Context().Done()` 感知客户端断开并退出 goroutine（防泄漏）；`chat.ChatStream`（`/api/chat/stream`）是 AI 逐字输出的同类实现。
+- 前端用 `EventSource` 或流式 `fetch` + `ReadableStream` 消费（对应 Q8/Q9）。
+- **面试点**：SSE vs WebSocket 选型（Q8）、流式代理的 Flush/背压/取消（Q9），这里都有真实代码可指。
+
+### 14.6 错误契约：状态码 → 文案
+
+- 前端 `getErrorMessage()` 把 400/401/403/404/409/422/429/5xx 映射成中文文案；后端统一 `{code, message, data}`（见 Q10）。
+- **前端类比**：等价于你项目里的"全局错误拦截 + 友好提示"，只是把契约层提到了前后端之间。
+
+### 14.7 后端代码组织：`main.go` 装配 26 个包
+
+- `cmd/server/main.go` 是"装配中心"：构造各 service → 注册到 `r.Group("/api")` 各子路由 → `setupAI` 挂 `/api/ai/*` → `signal.Notify` + `srv.Shutdown(ctx)` 优雅退出。
+- 写法值得抄：**依赖在 `main` 里构造、handler 只接依赖**——这就是 Go 后端最朴素的"依赖注入 + 分层"（handler / service / repo），对应 5-25 规范与 3-09 API 设计。
+
+### 14.8 最小可抄练手：30 分钟写一个 `/api/ping` + 前端调用
+
+后端（`cmd/server/main.go` 片段，可独立运行）：
+
+```go
+package main
+
+import (
+	"net/http"
+	"github.com/gin-gonic/gin"
+)
+
+func main() {
+	r := gin.Default()
+	api := r.Group("/api")
+	api.GET("/ping", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"msg": "pong", "ts": "2026-11-03T00:00:00Z"})
+	})
+	_ = r.Run(":8080")
+}
+```
+
+前端（`fetchClient` 风格，`/api` 走代理，不写死域名）：
+
+```ts
+import { fetchClient } from '@/utils/fetchClient';
+
+export async function ping() {
+  const res = await fetchClient('/api/ping');
+  return res.data as { msg: string; ts: string };
+}
+```
+
+跑通这一步，你就完成了"全栈第一公里"。接下来按 [总纲 §14](#14-从零写一个全栈项目动手清单) 把它长成一个完整项目。
+
+---
+
 ## ✅ 自测清单（答不出就回去看对应题）
 
 - [ ] 能脱离资料讲清本篇「核心考点」中的每一条
 - [ ] 能手写/口述至少 2 道 🔥 高频题的最小实现
 - [ ] 能结合自己的项目讲出 1 个坑或 1 次调优
+- [ ] 能照着本仓库画出一条请求的完整链路（浏览器 → `/api` 代理 → Gin → handler → 返回前端），并讲清 token 刷新与 SSE 的实现要点（见 §14.3、§14.5）
 

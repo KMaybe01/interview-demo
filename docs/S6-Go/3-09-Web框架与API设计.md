@@ -31,6 +31,8 @@
 | Q12 | 如何给 API 加 HTTPS/TLS？应用直连和 Nginx 卸载怎么选？ | ⭐⭐⭐ | 📌 常考 |
 | Q13 | API 上线前如何做性能压测？Makefile/Nginx/启动脚本等工程化落地怎么做？ | ⭐⭐⭐ | 🔥 高频 |
 
+**💻 练手（能写代码）**：本篇是 [总纲 §14.1](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 后端骨架的直接依据——动手写一个 Gin 服务：路由分组 `r.Group("/api")`、中间件链（日志 + Recovery + 限流）、统一 `{code,message,data}` 响应、优雅关停（监听 SIGTERM + `srv.Shutdown`），跑通 [§13.3](./00-总纲-学习路径与知识地图.md#13-编码实战路径手感训练从看懂到能写) 第 1~2 条；Q9 中间件链正是 [1-04 Q2](./1-04-标准库与工程化基础.md) 的落地。
+
 ---
 
 ### 9.1 微服务与 RPC
@@ -182,6 +184,10 @@ if err := srv.Shutdown(ctx); err != nil {
     log.Fatal("Server forced to shutdown:", err)
 }
 ```
+
+**🔍 面试官追问（专业视角）**：
+- 「`Shutdown` 期间新进来的请求怎么办？」——`Shutdown` 先**关闭监听 socket**（不再 accept 新连接），存量请求用 `ctx` 给的 30s 排空；但**已建立的长连接/WebSocket** 不会被强制断，需要 handler 自己监听 `r.Context().Done()` 主动退出并释放资源。
+- 「K8s 滚动更新怎么做到零丢请求？」——Pod 收 `SIGTERM` 后：① ready probe 先返回失败，从 Endpoints 摘除（不再接流量）；② 再 `Shutdown` 排空存量请求；③ `terminationGracePeriodSeconds` 要大于应用排空超时，否则被 SIGKILL 硬杀。这正是 §14 Step1 与 3-15 的衔接点。
 
 ### Q7: Go 服务如何实现配置热更新？
 

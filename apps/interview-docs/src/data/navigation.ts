@@ -6,9 +6,8 @@ export interface NavItem {
 }
 
 export const navConfig: NavItem[] = [
-  { text: '首页', icon: '🏠', link: '/' },
+  { icon: '🏠', link: '/', text: '首页' },
   {
-    text: '基础夯实',
     icon: '📚',
     items: [
       { text: 'HTML', icon: '🌐', link: '/S1-基础夯实/01-HTML' },
@@ -39,9 +38,9 @@ export const navConfig: NavItem[] = [
       { text: '手写代码实现', icon: '✍️', link: '/S1-基础夯实/JavaScript代码篇/02-手写实现' },
       { text: '代码输出题', icon: '🧪', link: '/S1-基础夯实/JavaScript代码篇/03-代码输出题' },
     ],
+    text: '基础夯实',
   },
   {
-    text: '框架深入',
     icon: '⚛️',
     items: [
       { text: '阶段概览', icon: '📖', link: '/S2-框架深入/' },
@@ -52,9 +51,9 @@ export const navConfig: NavItem[] = [
       { text: 'Vue3', icon: '💚', link: '/S2-框架深入/01-Vue3' },
       { text: 'Vue3源码解析', icon: '🔧', link: '/S2-框架深入/05-Vue3.0源码深度解析' },
     ],
+    text: '框架深入',
   },
   {
-    text: '进阶提升',
     icon: '🚀',
     items: [
       { text: '阶段概览', icon: '📖', link: '/S3-进阶提升/' },
@@ -66,9 +65,9 @@ export const navConfig: NavItem[] = [
       { text: '浏览器原理', icon: '🌍', link: '/S3-进阶提升/01-浏览器原理' },
       { text: 'Node.js与服务端', icon: '📦', link: '/S3-进阶提升/07-Node.js与服务端' },
     ],
+    text: '进阶提升',
   },
   {
-    text: '面试冲刺',
     icon: '🎯',
     items: [
       {
@@ -137,9 +136,9 @@ export const navConfig: NavItem[] = [
       { text: 'ToC 转型面试策略', icon: '🔄', link: '/S4-面试冲刺/03-ToC转型面试策略' },
       { text: 'ToB 前端可视化面试', icon: '🖼️', link: '/S4-面试冲刺/04-ToB前端可视化面试通关指南' },
     ],
+    text: '面试冲刺',
   },
   {
-    text: 'AI 前沿',
     icon: '🤖',
     items: [
       { text: '阶段概览 · 总纲', icon: '📖', link: '/S5-AI/' },
@@ -460,9 +459,9 @@ export const navConfig: NavItem[] = [
       },
       { text: '写作约定', icon: '✍️', link: '/S5-AI/99-写作约定' },
     ],
+    text: 'AI 前沿',
   },
   {
-    text: 'Go 语言',
     icon: '🐹',
     items: [
       { text: '阶段概览', icon: '📖', link: '/S6-Go/' },
@@ -542,6 +541,23 @@ export const navConfig: NavItem[] = [
           { text: '31 面试技巧与职业规划', icon: '🧭', link: '/S6-Go/6-31-面试技巧与职业规划' },
         ],
       },
+      {
+        text: '📎 实战附录（新增）',
+        icon: '🛠️',
+        items: [
+          {
+            text: '前端转 Go 高频踩坑清单（20 例）',
+            icon: '💥',
+            link: '/S6-Go/附-前端转Go高频踩坑清单',
+          },
+          {
+            text: '支付状态机与并发模式（可跑）',
+            icon: '🧪',
+            link: '/S6-Go/附-实战附录-支付状态机与并发模式',
+          },
+        ],
+      },
     ],
+    text: 'Go 语言',
   },
 ];

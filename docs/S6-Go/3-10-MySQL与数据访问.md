@@ -51,6 +51,8 @@
 | Q33 | MySQL 索引底层为什么用 B+ 树而不是 Hash 或 B 树？ | ⭐⭐⭐ | 🔥 高频 |
 | Q34 | Go 中如何处理数据库事务的隔离级别？ | ⭐⭐ | 📌 常考 |
 
+**💻 练手（能写代码）**：本篇是 [总纲 §14.2](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 领域建模的基础——动手写一个 `User` 的 `repository` 接口 + GORM 实现 + `db.BeginTx(ctx, &sql.TxOptions{Isolation: ...})` 事务封装（对照 Q34），再用 `httptest` 给一个读接口写单测；并把「索引失效五场景」（Q17）落成 `EXPLAIN` 实验笔记。
+
 ---
 
 ### Q1: 数据库三大范式是什么
@@ -381,6 +383,10 @@ graph LR
   5. 数据量小，优化器选择全表扫描
 - 使用 `EXPLAIN` 分析执行计划
 
+**🔍 面试官追问（专业视角）**：
+- 「线上一条慢 SQL 怎么定位根因？」—— 开**慢查询日志**（`slow_query_log=ON`、`long_query_time`）抓到 SQL → `EXPLAIN` 看 `type/key/rows/Extra`（出现 `Using filesort`/`Using temporary` 是危险信号）→ 对症加索引/改写法/拆大分页；必要时 `EXPLAIN ANALYZE`（8.0）看实际执行成本而非估算。
+- 「为什么范围查询（索引 `a,b`，`a>1 AND b=2`）用不到 b？」—— 最左前缀在**遇到第一个范围条件后中断**，优化器已无法保证后续列有序，b 只能做过滤不能走索引检索；把等值条件（`= 常量`）放在范围条件之前才能保住后续列。
+
 ---
 
 ### Q18: 百万级别或以上的数据如何删除？
@@ -620,6 +626,12 @@ graph LR
 - 使用 `db.BeginTx(ctx, &sql.TxOptions{Isolation: ...})` 指定隔离级别。
 - **默认**：通常是 `READ COMMITTED` 或 `REPEATABLE READ`（取决于 DB 配置）。
 - **实践**：对于资金类操作，使用 `SELECT ... FOR UPDATE`（悲观锁）或基于版本号/时间戳的乐观锁，配合事务确保一致性。
+
+**🔍 面试官追问（专业视角）**：
+- 「Go 里事务没 Commit 就 return 会怎样？」—— 必须 `defer tx.Rollback()`（即使已 Commit，对已提交事务再 Rollback 是 no-op，不会报错），否则连接归还连接池时事务未结束，会**泄漏事务/连接**，下一个拿到该连接的请求读到脏状态。`database/sql` 的 `tx` 绑定的连接不会被池复用直到 Rollback/Commit。
+- 「`FOR UPDATE` 在 RR 级别会加什么锁？」—— 加**记录锁 + 临键锁（Next-Key Lock）**，锁住记录及前面间隙，防当前读幻读也锁住并发写入；但高并发下易成锁等待热点，可改用乐观锁（version 字段 + `UPDATE ... WHERE version=?`）降低冲突。
+
+**📝 一句话总结**：Go 用 `db.BeginTx(ctx, &TxOptions{Isolation})` 开事务，资金类操作配 `FOR UPDATE` 悲观锁或 version 乐观锁；务必 `defer tx.Rollback()` 防连接泄漏。
 
 ---
 

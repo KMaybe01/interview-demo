@@ -38,6 +38,8 @@
 | Q20 | 线上性能问题的诊断命令矩阵是怎样的（CPU/内存/磁盘/网络）？ | ⭐⭐⭐ | 🔥 高频 |
 | Q21 | 部署 Go 服务要关注哪些内核参数和 ulimit？ | ⭐⭐⭐ | 📌 常考 |
 
+**💻 练手（能写代码）**：本篇 Q20（命令矩阵）/Q21（内核参数与 ulimit）是 [总纲 §14.6（Step 6 工程化收尾）](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 上线验收的必备技能——动手用 `top/vmstat/ss/lsof/strace` 在你本地起的 Go 服务上复现一次「fd 泄漏」或「goroutine 暴涨」的排查（对照 [1-03 Q20](./1-03-并发编程.md)），把命令判读写成排查 SOP。
+
 ---
 
 ### Q1: 什么是 Linux？
@@ -463,6 +465,10 @@ graph LR
 **🔁 前端类比**：Node 服务上线同样要调 `ulimit -n` 与开启 keep-alive——本质都是「操作系统默认值按单机玩具场景设定，生产并发必须显式调大」。
 
 **📝 一句话总结**：fd 上限（ulimit -n）、accept 队列（somaxconn）、TIME_WAIT 复用（tcp_tw_reuse）、keepalive 四类参数，用 limits.conf 或 systemd LimitNOFILE 持久化，容器里还要显式声明。
+
+**🔍 面试官追问（专业视角）**：
+- 「容器里 `ulimit -n` 调了但 Go 服务还是 1024，为什么？」—— 容器继承的是**容器内**的 limits（docker 默认 1048576，但 k8s 若没在 `securityContext` 声明 `ulimit`，某些 CRI 仍可能用宿主机默认）；要用 `ls /proc/<pid>/fd | wc -l` 实测进程真实 fd 数，别只看命令输出。
+- 「`somaxconn` 调大到 65535 就够了？」—— 还要同步调 Go 侧 `net.ListenConfig` 的 backlog，且应用 `accept` 速率本身才是瓶颈——内核队列只是「缓冲」，消费慢照样堆积。参数调优要配合压测（[§14 Step6](./00-总纲-学习路径与知识地图.md#14-从零写一个全栈项目动手清单) 的 k6/wrk 数据）验证。
 
 ---
 
