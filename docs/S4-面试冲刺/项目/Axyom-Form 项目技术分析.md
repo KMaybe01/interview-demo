@@ -9,16 +9,22 @@
 > - **v22 (Signal Forms 版本)**：基于 Angular 22 + Signal Forms 的重构版本
 >
 
-**最近更新：2026-09-11**
+**最近更新：2026-12-11**
 
 | 章节 | 本次更新要点 |
 |:---|:---|
-| [项目规模](#五项目规模) | 组件 21 种、校验器 15 种、测试 20 文件 / 137 用例、包版本 22.0.0、peerDeps 补齐 |
+| **[4.2 内部架构重构（v22.1.0）](#42-内部架构重构v2210)** | 🆕 新增：源码依赖从扁平目录收敛为**单向三层**（form-unit → builder → axyom-form）、唯一双槽位登记表、JSON 配置驱动模块、公开的导出契约冻结、rule 版校验器 |
+| **[JSON 配置驱动表单深度设计](#json-配置驱动表单深度设计json-form)** | 🆕 新增整章：JSON 表单设计全貌（背景目标、官方指南对照、配置 Schema、转换管线、结构签名、三处注册、公共 API、已知限制） |
+| [项目规模](#五项目规模) | 组件 21 种、校验器 15 种、测试 **31 文件 / 314 用例**、包版本 **22.1.0**、peerDeps 补齐 |
 | [FormBase 数据结构](#六核心数据结构) | v22 已退化为**纯配置对象**（`view` / `field` / `refresh` 全部移除）；新增 `emptyValue()` |
 | [迁移成本分析](#九迁移成本分析) | 破坏性变更 21 → **27 项**（B1–B27），工作量估算补「实际踩坑提示」 |
-| **[v22 升级实战：问题 → 根因 → 解决方案](#v22-升级实战问题--根因--解决方案)** | 🆕 新增，22 个真实踩坑案例 + 升级 Checklist |
-| [面试高频问题](#四面试高频问题深度版) | Q4 / Q8 / Q12 / Q14 更新至 v22 现状；新增 **[4.10 实战踩坑类追问](#410-实战踩坑类追问区分做过和背过)**（Q15–Q22）与 4.11 反问清单 |
+| **[v22 升级实战：问题 → 根因 → 解决方案](#v22-升级实战问题--根因--解决方案)** | 22 个真实踩坑案例 + 升级 Checklist |
+| [面试高频问题](#四面试高频问题深度版) | Q4 / Q8 / Q12 / Q14 更新至 v22 现状；含 **[4.10 实战踩坑类追问](#410-实战踩坑类追问区分做过和背过)**（Q15–Q22）与 4.11 反问清单 |
 | [附录：改进建议](#附录改进建议含当前完成状态) | 补完成状态标记（✅ / ⚠️ / ⬜） |
+
+> **版本说明补充**：本文主体对比的是 v21（Reactive Forms）→ v22（Signal Forms）的**对外行为迁移**；
+> v22.1.0 又做了一轮**对外零变更的内部架构重构**（详见新增章节）。两轮变更正交：
+> 前者改调用方代码，后者只动库内部结构，消费方无需感知。
 
 ---
 
@@ -160,6 +166,67 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
+> 上图是**运行期视角**的纵向分层（应用层 → 容器 → 调度 → 组件 → 基类 → 基础设施 → Signal Forms）。
+> 库**源码内部**在 v22.1.0 已按依赖方向收敛为**单向三层**，见下节。
+
+#### 4.2 内部架构重构（v22.1.0）
+
+v22.1.0 做了一轮**对外零变更**的内部重构（对应提交 `6e88513` → `1c8a3f0`），消费方代码无需改动。
+四条主线：
+
+**① 源码依赖：从扁平目录收敛为单向三层**
+
+```
+form-unit ──► builder ──► axyom-form
+声明 + 渲染      装配         容器
+```
+
+- `form-unit/`：声明层（`FormBase`）与渲染层（21 种单元、`FormUnitComponent`）；
+- `builder/`（新目录）：装配层，集中 `toForm` / `toSchema` / `toModel` / `resetForm` / `patchForm` / `visibleValue`；
+- `axyom-form/`：容器层（`<axyom-form>`）；
+- `json-form/` / `valid/` / `form-modal/` / `dynamic-modal/` / `tool/` / `config.ts` 为旁挂模块，
+  依赖方向单向指向 form-unit / builder。
+
+除 `builder/` 外目录名全部沿用历史命名，唯一真正换路径的文件是 `tool/form.ts` →
+`builder/form.ts`（旧路径保留一行 `@deprecated` 转发）。
+`projects/form/eslint.config.js` 用 `no-restricted-imports` 禁止声明层
+（`form-base.ts` / `types.ts`）反向引用上层模块，把人工 `rg` 检查升级为静态护栏。
+
+**② 唯一登记表（双槽位模型）**
+
+合并前有两张必须人工同步的表：`FormUnitRegistryService.units`（kind → 渲染组件）与
+`json-form/json-unit-registry.ts` 的 `UNIT_CLASS_MAP`（kind → 单元类）。
+现在统一到 `form-unit/form-unit-def.ts` 的 `BUILT_IN_UNIT_DEFS`：
+
+```ts
+export type FormUnitDef = {
+  readonly kind: string;
+  readonly unit: Type<FormBase> | null;      // 单元类：applyRules / emptyValue / toView
+  readonly component: AnyUnitComponent | null; // 渲染组件：控件本身
+};
+```
+
+两个原注册表退化为门面，各自只读写自己那一侧的**覆盖层**（`register()` 改组件槽 / `registerJsonFormUnit()` 改单元类槽）。
+保留双槽位是因为两个扩展点语义正交、历史 API 不变。
+编译期护栏 `UNIT_KIND_SETS_MATCH` 保证 `UNIT_CLASS_MAP` 与内置 kind 集合不漂移。
+未知 kind 默认回退字符串输入框（`isDevMode()` 下去重告警一次），也可用
+`provideAxyomFormConfig({ registry: { unknownKind: 'throw' } })` 切换为严格抛错。
+
+**③ JSON 配置驱动（`json-form/`）** —— 完整设计见后文「JSON 配置驱动表单深度设计」一章。
+要点：五个入口按可信任度分流（`jsonToFbs` / `toFormFromJson` 可信，`validateJsonConfigs` /
+`parseJsonForm` / `jsonToFbsFromJson` 不可信），共用 `assertConfigs()` 做边界校验；配置类型从单元
+构造参数自动派生（`SerializableConfig` / `UnitExtras` / 封闭 `FormUnitKind`）；自定义 kind 走三处登记；
+结构签名 `jsonStructureSignature()` deny-by-default 决定热更新是否重建表单（`DISPLAY_ONLY_KEYS` 46 键，
+2026-12-04 起由 `PROPERTY_SPECS` 派生并有 `RULE_KEYS_ARE_STRUCTURAL` 护栏）。
+
+**④ 公开契约冻结 + rule 版校验器**
+
+- `public-api.ts` 取消根部 `export *`，改为显式导出；`public-api-contract.spec.ts` 用 `VALUE_EXPORTS`
+  与 `import type` 元组冻结 **122 值 + 45 类型**。由于 Vitest 会擦除类型导入，
+  CI 在单测前专门跑 `bunx tsc -p projects/form/tsconfig.spec.json --noEmit` 守住类型侧。
+- `valid/rule.ts` 提供 path-first 的 `applyRule(path, validator, config?, root?)`；
+  跨字段校验器（`equalTo` / `notEqualTo` / `laterTo`）**必须传 `root`**，漏传会在首次校验时抛可诊断错误。
+
 ### 五、项目规模
 
 | 维度 | v21 (Reactive Forms) | v22 (Signal Forms) | 说明 |
@@ -167,19 +234,22 @@
 | **支持组件类型** | 20种 | 21种 | 10种基础 + 5种日期 + 6种选项（含 `view` 只读单元） |
 | **配置类数量** | 20个 | 21个 | String/Number/Select/Option/DateDropdown 等 |
 | **自定义验证器** | 10种 | 15种 | IP/MAC/跨字段/大数/区间跨度等 |
-| **测试用例** | 42个 | **137个** | **20个spec文件**（校验器 12 + 组件层 4 + 工具层 2 + 引擎层 1 + 弹窗层 1） |
+| **测试用例** | 42个 | **314个** | **31个spec文件/314 用例**（新增引擎层、登记表、JSON 配置、结构签名、rule 版等） |
 | **测试框架** | Vitest | Vitest | 组件层用 TestBed，纯逻辑层零 TestBed |
 | **打包方式** | ng-packagr | ng-packagr | FESM格式，支持tree shaking |
 | **Angular版本** | 21.x | 22.1.x | 升级到最新版本 |
 | **ng-zorro版本** | 21.x | 22.0.x | 升级到最新版本 |
 | **TypeScript** | ~5.9 | ~6.0 | 随 Angular 22 升级 |
 | **表单引擎** | Reactive Forms | Signal Forms | 核心架构变更 |
-| **包版本** | 21.0.3 | **22.0.0** | 破坏性变更，主版本对齐框架 |
+| **包版本** | 21.0.3 | **22.1.0** | v22 破坏性变更主版本对齐框架；22.1.0 为对外零变更的内部重构 |
 | **peerDeps** | 4个（且版本滞后） | 7个 | 补齐 `@angular/cdk` / `date-fns` / `lodash-es` |
-| **变更文件数** | - | 116个 | 净增 +5385 / -3368 行 |
+| **对外导出** | `export *` 全量 | 显式冻结 | `122 值 + 45 类型`，由 `public-api-contract.spec.ts` 逐名锁定 |
+| **变更文件数** | - | 116个 | 净增 +5385 / -3368 行（v21→v22 迁移时统计） |
 
-> **质量基线（2026-09-11 复核）**：`ng build form` ✅ · `ng build` ✅ ·
-> `ng test form --watch=false` ✅（20 文件 / 137 用例）· `ng lint` ✅（0 error）
+> **质量基线（2026-12-04 复核）**：`bunx tsc -p projects/form/tsconfig.lib.json --noEmit` ✅ ·
+> `bunx tsc -p projects/form/tsconfig.spec.json --noEmit` ✅ · `bun run test_lib` ✅（31 文件 / 314 用例）·
+> `bun run lint` ✅（0 error）· `bun run build_lib` ✅
+> 多 worker 偶发 `Worker exited unexpectedly` 属环境问题，设 `VITEST_MAX_WORKERS=1` 后稳定通过。
 
 ### 六、核心数据结构
 
@@ -255,7 +325,7 @@ export abstract class FormBase<T = any> {
 type BaseInf<T, R = { key: string }> = Omit<
   Partial<Omit<T, keyof R>> & R,
   'controlType' | 'view'
->;
+  >;
 
 // v21 使用示例
 new StringUnit({
@@ -322,19 +392,19 @@ new StringUnit({
 ### 九、CI/CD流程
 
 ```
-代码提交(projects/form/package.json变化) → GitLab CI触发 → pnpm安装依赖 → 单元测试 → 构建打包 → GitLab NPM Registry发布
+代码提交 → GitLab CI 触发（Bun 1.4.4）→ `bun install --frozen-lockfile` → spec 类型契约检查 + 单元测试 → 构建打包 → main 分支且包版本变更时发布到 GitLab NPM Registry
 ```
 
 **v22 升级：**
 - 支持 Angular 22 + Signal Forms 的构建和测试
 - 新增 `@angular/cdk ^22.1.0` / `date-fns ^4.4.0` / `lodash-es ^4.17.21` 三个 peer dependency
-- 测试用例从 42 扩到 137，覆盖从「纯校验器」扩展到「组件层 + 弹窗层 + 跨字段依赖链」
+- 测试用例从 42 扩到 314，覆盖从「纯校验器」扩展到「组件层 + 登记表 + JSON 配置 + 结构签名 + 弹窗层 + 跨字段依赖链」
 
 ### 十、面试价值总结
 
 本项目具有以下面试讲述价值：
 
-1. **架构设计能力**：五层架构、注册表模式、模板方法、策略模式
+1. **架构设计能力**：运行期五层视图 + 源码单向三层、唯一登记表、模板方法、策略模式
 2. **类型体操能力**：泛型约束、工具类型、抽象类、方法重写
 3. **Angular高级特性**：Signal响应式、动态组件、依赖注入、新控制流
 4. **响应式编程**：RxJS操作符、内存管理、跨字段验证
@@ -511,34 +581,34 @@ visibleValue(form, fbs);  // 过滤隐藏字段，保留 disabled 字段
 ```typescript
 // v21 - 绑定 FormGroup
 @Directive()
-export class FormBaseUnit<T extends FormBase<R>, R> {
-  readonly fb = input.required<T>();
-  readonly formGroup = input.required<FormGroup>();  // FormGroup 输入
-  
-  setValue(value: R): void {
-    this.formGroup().get(this.fb().key)!.setValue(value);
+  export class FormBaseUnit<T extends FormBase<R>, R> {
+    readonly fb = input.required<T>();
+    readonly formGroup = input.required<FormGroup>();  // FormGroup 输入
+
+    setValue(value: R): void {
+      this.formGroup().get(this.fb().key)!.setValue(value);
+    }
+
+    getValue(): R {
+      return this.formGroup().get(this.fb().key)!.value;
+    }
   }
-  
-  getValue(): R {
-    return this.formGroup().get(this.fb().key)!.value;
-  }
-}
 
 // v22 - 绑定 Field
 @Directive()
-export class FormBaseUnit<T extends FormBase<R>, R> {
-  readonly fb = input.required<T>();
-  readonly field = input.required<Field<R>>();  // Field 输入
-  readonly state = computed(() => this.field()());  // 字段状态
-  
-  setValue(value: R): void {
-    this.field()().value.set(value);  // Signal 写入
+  export class FormBaseUnit<T extends FormBase<R>, R> {
+    readonly fb = input.required<T>();
+    readonly field = input.required<Field<R>>();  // Field 输入
+    readonly state = computed(() => this.field()());  // 字段状态
+
+    setValue(value: R): void {
+      this.field()().value.set(value);  // Signal 写入
+    }
+
+    getValue(): R {
+      return this.field()().value();  // Signal 读取
+    }
   }
-  
-  getValue(): R {
-    return this.field()().value();  // Signal 读取
-  }
-}
 ```
 
 #### 4.2 模板绑定变更
@@ -547,8 +617,8 @@ export class FormBaseUnit<T extends FormBase<R>, R> {
 <!-- v21 - formControlName -->
 <abyom-string-unit [fb]="fb" [formGroup]="form" />
 
-<!-- v22 - formField -->
-<abyom-string-unit [fb]="fb" [field]="form[fb.key]()" />
+  <!-- v22 - formField -->
+  <abyom-string-unit [fb]="fb" [field]="form[fb.key]()" />
 ```
 
 #### 4.3 内置控件绑定变更
@@ -558,9 +628,9 @@ export class FormBaseUnit<T extends FormBase<R>, R> {
 <input [formControlName]="fb().key" />
 <nz-select [formControlName]="fb().key" ...>
 
-<!-- v22 -->
-<input [formField]="field()" [id]="fb().key" />
-<nz-select [formField]="field()" ...>
+  <!-- v22 -->
+  <input [formField]="field()" [id]="fb().key" />
+  <nz-select [formField]="field()" ...>
 ```
 
 ### 五、验证器系统变更
@@ -606,13 +676,13 @@ export const equalTo = (fb: FormBase): ValidatorFn => {
   let subscribe = false;
   return (control: AbstractControl): ValidResult => {
     if (isEmptyInputValue(control.value)) return null;
-    
+
     // 延迟订阅，避免循环调用
     if (!subscribe) {
       subscribe = true;
       fb.control.valueChanges.subscribe(() => control.updateValueAndValidity());
     }
-    
+
     return fb.control.value === control.value
       ? null
       : { equalTo: `The input value should be equal ${fb.label} value` };
@@ -723,8 +793,8 @@ resetForm(this.data.form!, this.data.fbs);
 #### 9.1 破坏性变更统计
 
 > 已登记 **B1–B27 共 27 项**，其中 B23 / B24 / B25 / B26 属于「框架升级带来的连带破坏」，
-> 仅靠升级文档容易漏掉，是实际迁移中最容易翻车的部分。完整清单见 `docs/wiki.md`
-> 「v21 → v22 升级指南」，逐项解法见本文 [v22 升级实战：问题 → 根因 → 解决方案](#v22-升级实战问题--根因--解决方案)。
+> 仅靠升级说明容易漏掉，是实际迁移中最容易翻车的部分。
+> 逐项解法见本文 [v22 升级实战：问题 → 根因 → 解决方案](#v22-升级实战问题--根因--解决方案)。
 
 | 变更类型 | 数量 | 代表条目 | 严重程度 |
 |----------|------|----------|----------|
@@ -821,7 +891,7 @@ required(path, {
 });
 ```
 
-**回归保护**：`tool/form.spec.ts` —「required 的布尔字段值为 false 时视为已填写」。
+**回归保护**：`builder/form.spec.ts` —「required 的布尔字段值为 false 时视为已填写」。
 
 ---
 
@@ -845,7 +915,7 @@ validate(path, (ctx) => {
   return Array.isArray(value) && value.length === 0
     ? { kind: 'required', ...(message ? { message } : null) }
     : undefined;
-});
+    });
 ```
 
 **回归保护**：`form.spec.ts` 中「空数组命中 required」用例。
@@ -1182,42 +1252,426 @@ Phase 8  验证：条件渲染 · 跨字段重校验 · 弹窗取 visibleValue �
 
 ---
 
+## JSON 配置驱动表单深度设计（json-form）
+
+> 本章并入 JSON 动态表单的完整设计说明。模块位于 `projects/form/src/lib/json-form/`，
+> 已随 `@axyom-ui/form@22.1.0` 作为 json-form 第一正式版本发布。设计参照 Angular 官方
+> “Dynamic forms with JSON” 指南，但判别属性、字段名与渲染机制按本库既有约定落地。
+
+### J1. 背景与目标
+
+静态表单的字段结构在编译期确定。以下场景只有在运行期才知道字段集合：
+
+- 后端按用户角色 / 功能开关 / 业务规则决定字段集合
+- 非开发人员通过管理后台 / CMS 配置表单
+- 多租户应用为每个租户存储独立配置
+- 表单需演进但不重新部署前端
+
+目标：提供一条 **JSON 配置 → 可用表单** 的转换管线，且满足：
+
+1. **单一数据源**：模型、schema、渲染全部从同一份 `JsonFieldConfig[]` 派生，不会漂移
+2. **零新概念**：不引入平行于 Signal Forms 的第二套机制，复用 `FormBase` / `toModel` /
+   `toSchema` / `toForm` / `<axyom-form>`
+3. **边界安全**：外部配置不可信，进入系统前统一校验，fail fast
+4. **向官方写法靠齐**：判别属性用 `kind`，配置形状、条件规则、边界校验均对照官方指南
+
+非目标：不做可视化表单设计器；不替代静态表单（结构已知时静态表单类型检查更完整）；
+不支持可重复数组字段（`array` 单元已移除）。
+
+### J2. 与官方指南的概念对照
+
+| 官方指南                         | 本库实现                                   | 说明                                                                    |
+| :------------------------------- | :----------------------------------------- | :---------------------------------------------------------------------- |
+| `FieldConfig`（`kind` 判别联合） | `JsonFieldConfig`                          | `kind` 即判别属性，值取渲染单元的类型标识                               |
+| `buildModel(configs)`            | 复用 `toModel(fbs)`                        | 各单元 `emptyValue()` 兜底空值，规避 `NG01921`                          |
+| `buildSchema(configs)`           | 复用 `toSchema(fbs)`                       | 每个单元通过 `FormBase.applyRules` 声明规则                             |
+| `form(model, schema)`            | 复用 `toForm(fbs)`                         | `toForm = signal(toModel) + form(model, toSchema)`                      |
+| `@for` + `@switch` 按 kind 渲染  | 复用 `<axyom-form>`                        | 注册表按 `fb.controlType` 选组件，无模板层分支                          |
+| `asTextField(name)` 索引断言     | 不需要                                     | 官方因 `form[name]` 在 `@switch` 中不收窄而需断言；本库在 TS 侧转换     |
+| `applyWhen(root, cond, rules)`   | `hidden` 的 `WhenFn` / `Signal`；`valid` 函数内门控 | 见 J7                                                            |
+| `applyEach(arrayPath, rule)`     | 无对应（`array` 单元已移除）               | 不支持可重复数组字段                                                    |
+| `validateConfigs(configs)`       | `validateJsonConfigs(configs)`             | 不可信入口内部校验                                                      |
+
+### J3. 架构总览与模块文件
+
+```
+JSON 配置(JsonFieldConfig[])
+  → validateJsonConfigs 边界校验（不合法即 throw，fail fast）
+  → jsonToFbs：kind → 单元类，new UnitClass(op)
+  → FormBase[] (fbs)
+      ├─ toModel(fbs)  → signal 模型
+      └─ toSchema(fbs) → SchemaFn
+  → toForm(fbs) → FieldTree
+  → <axyom-form> 按 controlType 渲染
+  → visibleValue(form, fbs) 提交（过滤隐藏字段）
+```
+
+`jsonToFbs` 的关键步骤：① `getJsonFormUnitClass(kind)` → `Type<FormBase>`（未登记回退 `StringUnit`）；
+② `new UnitClass(op)` 前 `delete kind` / `delete display`，其余键原样透传（函数 / Signal 不变）；
+③ 返回 `FormBase[]` 交给既有 `toForm` 管线。
+
+```
+projects/form/src/lib/json-form/
+├── json-field-config.ts       # 配置类型：JsonFieldConfig / FormUnitKind / UnitExtras（自动派生）
+├── json-config-schema.ts      # 单一 per-key 描述表 PROPERTY_SPECS + 属性类型校验
+├── json-unit-registry.ts      # UNIT_CLASS_MAP + kind 注册表（registerJsonFormUnit 等）
+├── json-to-fbs.ts             # 转换管线：五个入口 + assertConfigs 边界校验
+├── json-form-structure.ts     # jsonStructureSignature 结构签名（热更新判定）
+└── *.spec.ts                  # 转换 / 可用性 / 字段配置 / 结构签名 / rule 版测试
+```
+
+### J4. 配置 Schema 设计
+
+#### J4.1 判别联合 `kind`
+
+官方指南用 `kind` 作判别属性；本库同样以 `kind` 判别：
+
+```ts
+type KnownKind = keyof UnitExtras | keyof JsonFormUnitExtras;
+
+type ExtrasOf<K> = K extends keyof UnitExtras
+  ? UnitExtras[K]
+  : K extends keyof JsonFormUnitExtras
+    ? { key: string } & JsonFormUnitExtras[K]
+    : never;
+
+export type JsonFieldConfig =
+  | SerializableJsonFieldConfig // 纯 JSON：SerializableConfig<T> 派生的可序列化键
+  | JsonUnitFieldConfig;        // 单元原生参数：new XxxUnit({...}) 完整构造参数（剔除 display）
+```
+
+两种形态可在同一份配置里混用：`SerializableJsonFieldConfig` 只含可序列化键（`hidden` / `readonly` /
+`disabled` 收窄为 `boolean`）；`JsonUnitFieldConfig` 是 `kind` + 完整构造参数，`WhenFn` / `Signal` /
+校验器 / `rules` / `load` 都可直接写。`UnitExtras` 用映射类型而非手写联合分支，新增单元只需在
+`UNIT_CLASS_MAP` 加一行，联合类型与配置键自动扩展。
+
+**决策 D1：`kind` 值沿用单元 `controlType` 标识，而非官方的 `'text' | 'number' | 'array'`。**
+
+| 考虑               | 结论                                                            |
+| :----------------- | :-------------------------------------------------------------- |
+| 官方 `'text'` 是单行输入 | 本库对应 `'string'`；本库 `'text'` 已是多行文本域，直接套用会冲突 |
+| `kind` 值 = 渲染注册表键 | JSON 侧与渲染侧 1:1，`<axyom-form>` 零适配                       |
+| 迁移成本           | 使用者已熟悉 `controlType` 取值                                 |
+
+代价：照抄官方示例需把 `kind: 'text'` 改为 `kind: 'string'`。
+
+**决策 D2：字段名用 `key` 而非官方的 `name`。** `FormBase.key` 是数据模型属性名，贯穿 `toModel` /
+`toSchema` / `visibleValue` / `track`；改名 `name` 会造成「模型键」与「配置键」两套命名。
+
+#### J4.2 `FormUnitKind` 与自定义 kind 的类型登记
+
+`kind` 是**封闭联合**：`keyof UnitExtras | keyof JsonFormUnitExtras`。不用 `(string & {})` 逃逸口——
+联合里只要有带索引签名的成员，对象字面量的 excess property check 就整体失效，
+`{ kind: 'number', min: '8' }`、`{ kind: 'nmber' }` 这类错误会全部放行。
+
+自定义 kind 通过**模块扩充**登记类型（`JsonFormUnitExtras` 是预留的空接口）：
+
+```ts
+declare module '@axyom-ui/form' {
+  interface JsonFormUnitExtras {
+    // SerializableConfig 的入参是构造参数类型，不是类实例类型
+    color: SerializableConfig<ConstructorParameters<typeof ColorUnit>[0]>;
+  }
+}
+registerJsonFormUnit('color', ColorUnit); // 运行期注册
+```
+
+登记后 `kind: 'color'` 才合法。实测（`tsc --strict`）：拼错 kind 报 `TS2820`（带 “Did you mean”
+提示）、给 `number` 塞 `maxLength` 报 `TS2353`、自定义 kind 塞未声明的键同样报错。
+代价：`interface` 才能合并，库内该行与使用方的 `declare module` 需就地关闭
+`consistent-type-definitions`（仓库内为 `warn` 级，不阻塞提交）。不可信数据走
+`jsonToFbsFromJson(data: unknown)`，`JsonFieldConfig` 断言收敛在函数内部，无论是否登记类型都能用。
+
+#### J4.3 函数值属性与纯 JSON 的边界
+
+JSON 无法承载函数 / Signal，纯 JSON 配置自动剔除所有函数值属性：
+
+```ts
+type JsonValue<T> = Exclude<
+  T,
+  Signal<unknown> | ((...args: never[]) => unknown) | null | undefined
+>;
+
+type JsonKeys<T> = {
+  [K in keyof T]: [JsonValue<T[K]>] extends [never] ? never : K;
+}[keyof T];
+
+export type SerializableConfig<T> = { key: string } & {
+  [K in JsonKeys<Omit<T, 'key' | 'display' | 'valid' | 'rules'>>]?: JsonValue<T[K]>;
+};
+```
+
+规则：`valid` / `rules` 因函数数组形态无法被类型工具区分而显式剔除；`display` 已弃用显式剔除；
+其余纯函数属性（`load` / `loadMore` / `disabledDate` / `disabledTime` / `validateStatus`）经 `JsonValue`
+收窄为 `never` 整键剔除；`hidden` / `readonly` / `disabled`（`boolean | Signal | WhenFn`）自动收窄为 `boolean`。
+
+**收益**：新增可序列化入参（如 `separatorOnViewMode` / `accept`）时 JSON 类型自动获得该键；
+`options` 自动拿到 `OptionInf` 的宽松形态（`['a','b']` 与 `[{label,value}]` 都合法）。
+
+| 静态配置                                                      | 纯 JSON                               |
+| :------------------------------------------------------------ | :------------------------------------ |
+| `hidden` / `readonly` / `disabled`: `boolean \| Signal \| WhenFn` | 三个键均为 `boolean`（仅静态值）     |
+| `valid: AxyomValidator \| AxyomValidator[]`                   | 不含该键                              |
+| `rules: FormRulesFn \| FormRulesFn[]`                         | 不含该键                              |
+| `load` / `loadMore` / `disabledDate` / `disabledTime`（函数） | 不含该键                              |
+
+校验规则与条件显隐只能在可信配置（`JsonUnitFieldConfig`）里用函数提供。`jsonStructureSignature`
+对可信配置里的函数按对象身份编码，防止热更新时规则静默失效。
+
+#### J4.4 与 `new Unit` 配置的键对齐
+
+设计目标：JSON 配置与静态写法 `new XxxUnit({...})` 共用同一套键，除 `kind` 外属性名完全一致。
+`UnitExtras` 从 `UNIT_CLASS_MAP` 的**单元构造参数类型**派生（不是实例类型——实例的 `options` 已归一化为
+`Option[]`，构造参数的 `options?: OptionInf` 才是写配置时的形态）。
+`key: 'name'` 这类与 `Function` 属性同名的字段只在 **TS 字面量访问**时有问题（`tree['name']` 被推导为
+`string`），运行期 Proxy 访问正常，因此不做校验拦截。
+
+### J5. 转换管线设计
+
+#### J5.1 `validateJsonConfigs(data)` — 边界校验
+
+入参 `unknown`，是不可信数据的唯一入口；强类型断言只发生在校验通过之后（返回值）。
+
+| 检查项                             | 原因                                                                 |
+| :--------------------------------- | :------------------------------------------------------------------- |
+| 顶层是数组                         | 配置必须是 `JsonFieldConfig[]`                                       |
+| `key` 非空字符串                   | 模型属性名缺失会导致整条配置不可用                                   |
+| `key` 不重复                       | 重复会覆盖模型条目，破坏模板 `track`                                 |
+| `kind` 已注册                      | 拼错的 kind 静默回退 string 难以定位                                 |
+| 不得声明 `display`                 | 已弃用，运行期声明直接抛错并提示改用 `hidden`                        |
+| 条件键非对象形态                   | `hidden` / `readonly` / `disabled` 写成对象（`WhenCondition` 残留）即拒绝 |
+| 函数槽位键拒绝                     | `rules` / `valid` / `load` / `loadMore` / `disabledDate` / `disabledTime` 只在可信入口 |
+| 任意层级无函数 / Signal / 循环引用 | 纯 JSON 不可承载；`assertJsonValue` 递归拒绝                         |
+
+策略：fail fast，首个错误即 throw，消息带字段 `key` 与原因。`jsonToFbs` 内部自动调用，
+不可信数据走 `parseJsonForm(payload)` / `jsonToFbsFromJson(payload)`。
+
+#### J5.2 `jsonToFbs(configs)` — 配置 → 单元数组
+
+```ts
+function toFormBase(config: JsonFieldConfig): FormBase {
+  const source = config as unknown as Record<string, unknown>;
+  const unitClass = getJsonFormUnitClass(source['kind'] as string);
+  const op: Record<string, unknown> = { ...source }; // ① 整份配置铺平透传
+  delete op['kind'];                                  // ② 剥离 JSON 专有键
+  delete op['display'];
+  return new unitClass(op);                           // ③ 构造单元
+}
+```
+
+关键设计是**铺平透传**：各单元构造函数本就用 `plainToClass` 只拾取自己认识的键，多余键被安全忽略，
+因此 `min` / `max` / `options` / `placeholder` / `separatorOnViewMode` 无需逐个手工搬运；新增单元时
+转换代码零改动。函数 / Signal 形态的值（`hidden` 的 `WhenFn`、`valid` 校验器、`rules` 回调）原样透传。
+代价是拼错的配置键会被静默忽略，不要据此假设声明过的键一定生效。
+
+#### J5.3 五个入口对照
+
+| 入口                                | 入参                | 返回                            | 场景                                              |
+| :---------------------------------- | :------------------ | :------------------------------ | :------------------------------------------------ |
+| `jsonToFbs(configs)`                | `JsonFieldConfig[]` | `FormBase[]`                    | 手写配置（编译期已校验，可接受函数 / Signal）     |
+| `toFormFromJson(configs, options?)` | `JsonFieldConfig[]` | `AxyomFieldTree`                | 手写配置一步建表单                                |
+| `validateJsonConfigs(data)`         | `unknown`           | `SerializableJsonFieldConfig[]` | 不可信数据边界校验                                |
+| `jsonToFbsFromJson(payload)`        | `unknown`           | `FormBase[]`                    | 只要 fbs 的不可信数据                             |
+| `parseJsonForm(payload)`            | `unknown`           | `{ configs, fbs }`              | 既要 fbs 又要强类型配置（算结构签名等）           |
+
+前两者是**可信入口**，允许函数 / Signal，`valid` / `rules` 必须是函数或函数数组；后三者是**不可信入口**，
+入参 `unknown`、只允许纯 JSON。`parseJsonForm` 只校验一次，避免「先 `validateJsonConfigs` 再 `jsonToFbs`」
+的重复校验。`toFormFromJson` 在构造函数 / 字段初始化器中调用可省略 `options.injector`；在点击回调等
+非注入上下文中调用必须传 `injector`（否则 `form()` 抛 `NG0203`）。
+
+#### J5.4 `jsonStructureSignature(configs)` — 热更新判定
+
+schema 只在 `form()` 时编译一次，因此「配置变了但只换 `fbs`」会让规则静默失效。判定采用
+**deny-by-default**：
+
+- 纯渲染键 `DISPLAY_ONLY_KEYS`（46 个：`label` / `placeholder` / `options` / `width` / `format` /
+  `ranges` …）不参与签名；其余全部参与（`required` / `disabled` / `hidden` / `error` / `min`/`max` /
+  `minLength`/`maxLength` / `maxRange` …）
+- 序列化前递归按键名排序，`{field, equals}` 与 `{equals, field}` 视为同一结构
+- 非常规值带类型标签：`NaN` / `±Infinity`、大整数、Symbol、显式 `undefined`、`Date`、以 `\u0000`
+  开头的普通字符串分别编码；`Map` / `Set` / `RegExp` / 循环引用直接抛错
+- 函数按 `WeakMap` **对象身份**编号（`\u0000fn:id`）：同一引用签名稳定，换实例（即使源码相同、
+  闭包参数不同）必触发重建；对象用 `Object.create(null)` 构造，避免嵌套 `__proto__` 键撞签名
+
+这样新增单元的规则键无需登记也不会漏判；白名单误列的代价是「配置改了没生效」。`readonly` / `hidden` /
+`disabled` 均由 `applyRules` 编译成 schema 规则，刻意不列入白名单。2026-12-04 起白名单由
+`PROPERTY_SPECS` 的 `displayOnly` 标记派生，`RULE_KEYS_ARE_STRUCTURAL` 编译期断言阻止规则键被误列为纯渲染键。
+
+```ts
+const { configs, fbs } = parseJsonForm(payload);
+const next = jsonStructureSignature(configs);
+if (next === this.signature) {
+  this.fbs = fbs; // 只换实例：状态与已填值全部保留
+} else {
+  this.form = toForm(fbs, { injector, model: this.form().value() }); // 重建并合并旧值
+  this.signature = next;
+}
+```
+
+### J6. 模型与 Schema 的委托机制
+
+| 环节   | 委托对象        | JSON 侧职责                                            |
+| :----- | :-------------- | :----------------------------------------------------- |
+| 模型   | `toModel(fbs)`  | 无——各单元 `emptyValue()` 决定空值（`''` / `null` / `[]`） |
+| Schema | `toSchema(fbs)` | 无——各单元 `applyRules` 声明必填 / 禁用 / 显隐 / 校验   |
+| 渲染   | `<axyom-form>`  | 无——渲染注册表按 `fb.controlType` 选组件               |
+
+两个官方指南没有保证的性质：① **空值安全**——signal forms 对文本输入收到 `null` 会告警 `NG01921`，
+库内由各单元 `emptyValue()` 兜底；② **模型 / schema / 配置不漂移**——三者同源于 `fbs`，且 `fbs` 是强类型对象而非裸 JSON。
+
+### J7. 条件规则与校验语义
+
+| 配置键                  | 形态                                     | 运行期行为                                                                     |
+| :---------------------- | :--------------------------------------- | :----------------------------------------------------------------------------- |
+| `hidden`                | `boolean \| Signal<boolean> \| WhenFn`   | `true` 隐藏；隐藏字段校验被抑制，提交时由 `visibleValue` 过滤                  |
+| `readonly` / `disabled` | `boolean \| Signal<boolean> \| WhenFn`   | 经 `applyRules` 编译成 schema 规则；依赖字段变化自动重算                       |
+| `valid`                 | `AxyomValidator \| AxyomValidator[]`     | 校验器；函数体内读 `ctx.valueOf(root[...])` 门控，条件不成立返回 `null` 清错   |
+| `rules`                 | `FormRulesFn \| FormRulesFn[]`           | 在 `applyRules` 之后追加任意 schema 规则（`ipRule` / `bigRangeRule` 等）        |
+
+要点：`hidden: true` 表示隐藏，与已弃用的 `display: true`（显示）语义相反，运行期声明 `display` 会抛错；
+`WhenFn` 为 `(root, valueOf) => boolean`，依赖字段变化自动重算；校验器返回 `AxyomValidationResult`
+（`null` 表示通过），条件门控直接写在函数体内；纯 JSON 里三个条件键只接受 `boolean`。
+
+```ts
+{ kind: 'string', key: 'note', hidden: (root, valueOf) => valueOf(root['mode']) !== 'auto' }
+{ kind: 'string', key: 'ip', valid: ip('ipv4') }
+```
+
+### J8. 注册（三处）设计
+
+| 位置                              | 键            | 值                   | 消费方                      |
+| :-------------------------------- | :------------ | :------------------- | :-------------------------- |
+| `JsonFormUnitExtras`（类型扩充）  | `kind`        | 该 kind 的配置键类型 | 编译器（`JsonFieldConfig`） |
+| `json-unit-registry`              | `kind`        | `Type<FormBase>`     | `jsonToFbs`                 |
+| `FormUnitRegistryService`（既有） | `controlType` | 控件组件 `Type`      | `<axyom-form>`              |
+
+```ts
+declare module '@axyom-ui/form' {
+  interface JsonFormUnitExtras {
+    color: SerializableConfig<ConstructorParameters<typeof ColorUnit>[0]>;
+  }
+}
+registerJsonFormUnit('color', ColorUnit);                              // 只改单元类槽位
+inject(FormUnitRegistryService).register('color', ColorUnitComponent); // 渲染
+```
+
+不登记类型：只能用 `jsonToFbsFromJson`（`unknown` 入口）绕过编译检查。只注册单元类：配置可用但渲染
+回退 string；只注册渲染组件：`jsonToFbs` 抛「Unknown kind」并提示注册方式——配置侧拼错 kind 必须早失败、
+渲染侧回退是既有兼容行为，这个不对称是**有意**的。
+
+### J9. 错误处理策略
+
+- **抛错而非告警**：配置错误（重复 key、未知 kind）直接 `throw`，消息形如
+  `Unknown kind "selecct" in field "country". Register it first via registerJsonFormUnit(), or use one of: string, password, …`
+- **错误带定位信息**：所有消息包含字段 `key`，便于在几十个字段的配置中定位
+- **演示面板示范**：try/catch 后在卡片内展示错误文本，表单保持上一次可用状态不被破坏
+
+### J10. 测试设计与演示面板
+
+5 个 spec 文件（Vitest + `TestBed.runInInjectionContext`）：
+
+| 文件                          | 覆盖点                                                                                                       |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `json-to-fbs.spec.ts`         | kind → 单元类映射、配置透传、边界校验（缺失 / 重复 key、未知 kind、fail fast）、可信 / 不可信入口、端到端     |
+| `json-availability.spec.ts`   | `hidden` / `readonly` / `disabled` 在纯 JSON 只接受 `boolean`、对象形态被拒绝、可信入口允许 `WhenFn` / `Signal` |
+| `json-field-config.spec.ts`   | 自定义 kind 经 `JsonFormUnitExtras` 登记后可用、未登记被封闭联合拒绝、内置 kind 配置键仍受约束              |
+| `json-form-structure.spec.ts` | 纯渲染键变化不改签名、结构键变化改签名、嵌套键序无关、字段增删参与签名                                       |
+| `json-rules.spec.ts`          | 可信入口 `valid` / `rules` 必须是函数、不可信入口拒绝函数槽位、`display` 拒绝                                |
+
+演示面板：每个演示页底部复用 `JsonDemoPanelComponent`（用 `presetId` 选对应 preset）。可展开卡片含 JSON
+编辑器（textarea）+ Apply / Reset Form，右侧 `axyom-form` + Submit + `dirty` / `invalid` / `value()` 实时预览；
+函数 / Signal 属性以源码字符串显示，按 key 暂存真实函数。Apply 流程：
+`validateJsonConfigs` → 合并函数属性 → `jsonToFbs` → `jsonStructureSignature` 比对 → 仅纯渲染键变化只换
+`fbs`，结构变化则重建并合并旧模型。
+
+### J11. 与官方指南的差异汇总
+
+| #   | 差异点       | 官方指南                             | 本库                                        | 理由                                        |
+| :-- | :----------- | :----------------------------------- | :------------------------------------------ | :------------------------------------------ |
+| 1   | kind 取值    | `'text' / 'number' / 'array'`        | 单元 `controlType` 标识（`'string'` 等）    | 与渲染注册表 1:1，避免第二套命名            |
+| 2   | 字段名       | `name`                               | `key`                                       | 与 `FormBase.key` / 模型键一致              |
+| 3   | 渲染         | 模板 `@for` + `@switch` + 访问器断言 | 复用 `<axyom-form>`                         | 无模板分支、无索引访问逃生舱                |
+| 4   | 模型 / schema| `buildModel` / `buildSchema`         | 库级 `toModel` / `toSchema`                 | 复用既有管线，空值兜底等边界已处理          |
+| 5   | 配置键       | 指南自有词汇（`name` / `when`）      | 与 `new Unit` 完全一致 + `kind`             | 同一套键两种用法；函数键在纯 JSON 自动剔除  |
+| 6   | 数组字段     | `array` + `applyEach`                | 不支持（`array` 单元已移除）                | 可重复字段另行设计                          |
+| 7   | 校验器       | `required()` / `min()` / `max()`     | 函数 `valid` / `rules` 回调（`ip` 等）      | JSON 无法承载函数，用库导出的函数而非名称   |
+| 8   | 条件门控粒度 | `applyWhen` 门控任意规则             | `hidden` 的 `WhenFn` / `Signal` + `valid` 函数门控 | 覆盖显隐与校验两类场景              |
+
+### J12. 公共 API
+
+| 导出                                                                                                                                                                                             | 职责                                                  |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| `jsonToFbs(configs): FormBase[]`                                                                                                                                                                 | 可信入口：配置 → 单元数组（内部 fail-fast 校验）      |
+| `jsonToFbsFromJson(data: unknown): FormBase[]`                                                                                                                                                   | 不可信数据入口（只要 fbs）                            |
+| `parseJsonForm(data: unknown)`                                                                                                                                                                   | 不可信数据入口，返回 `{ configs, fbs }`（只校验一次） |
+| `jsonStructureSignature(configs): string`                                                                                                                                                        | 结构签名：判断配置变化是否需要重建表单                |
+| `toFormFromJson<T>(configs, options?)`                                                                                                                                                           | 可信入口：一步建表单                                  |
+| `validateJsonConfigs(data: unknown)`                                                                                                                                                             | 不可信入口边界校验（返回强类型纯 JSON 配置）          |
+| `registerJsonFormUnit(kind, unit)` / `resetJsonFormUnitRegistry()`                                                                                                                               | 注册自定义单元 / 复位内置注册表（测试用）             |
+| `getJsonFormUnitClass(kind)` / `isKnownKind(kind)` / `knownKinds()`                                                                                                                              | 注册表查询                                            |
+| `UNIT_CLASS_MAP`                                                                                                                                                                                 | kind → 单元类映射（`UnitExtras` 的派生来源）          |
+| 类型：`JsonFieldConfig` / `JsonFormConfig` / `SerializableJsonFieldConfig` / `JsonUnitFieldConfig` / `FormUnitKind` / `UnitExtras` / `SerializableConfig` / `JsonFormUnitExtras` / `JsonRulesFn` | 配置类型（后两个用于自定义 kind 的类型登记）          |
+
+### J13. 优化空间与已知限制
+
+已实现：条件规则门控（`hidden` 的 `WhenFn` / `Signal` + `valid` 内 `ctx.valueOf` 门控）、热更新保留输入
+（`jsonStructureSignature` deny-by-default）、配置键与 `new Unit` 自动对齐（`UnitExtras` 从构造参数派生）、
+自定义 kind 编译期安全（封闭联合 + 模块扩充，`TS2820` / `TS2353`）、`<axyom-json-form>` 组件
+（已重构为 `JsonDemoPanelComponent`）、校验器参数工厂自校验、`disabled` 条件化（可信配置直接写函数）。
+
+待办：`WeakMap<configs, fbs>` 配置 memoize；`{ name }` 别名兼容官方指南；错误文案 i18n（全局 message
+registry）；配置顶层 `version` + 迁移函数链；`collectConfigErrors(configs)` 聚合错误；`httpResource`
+服务端驱动完整示例。
+
+已知限制：
+
+1. 配置变化（增删字段、改 `required` / `hidden` / `disabled` / `valid` / `min` / `maxLength` 等）必须重新
+   `jsonToFbs` + `toForm`——schema 只在 `form()` 时编译一次；仅改纯渲染键无需重建
+2. 重建会保留已填值（`toForm(fbs, { model: previous })`），但 touched / dirty 状态仍会重置
+3. 不支持可重复数组字段：`array` 单元已移除，可重复字段需另行设计
+4. 纯 JSON 不可承载函数 / Signal；校验规则与单元函数只能走可信入口
+5. 自定义 kind 需登记三处且名称一致；缺类型登记时可用 `parseJsonForm` / `jsonToFbsFromJson` 绕过编译检查
+6. `key` 取 `name` / `length` / `toString` 等运行期可用（`FieldTree` 是 Proxy），只有 TS 字面量访问
+   `tree['name']` 会被 `Function.name` 的类型遮蔽——用变量下标 `tree[config.key]` 或改名
+7. 自动派生联合类型较大，全量类型检查耗时高于手写映射（实测测试 +约 20s / 构建 +≈1s，可接受）
+8. `22.1.0` 起 json-form 为第一正式版本：名称化校验器 DSL、`WhenCondition` 条件对象与 `display` 已移除，
+   JSON 配置与 `new XxxUnit` 参数完全对齐
+
+---
+
 ## 一、核心设计模式与架构亮点
 
 ### 1.1 注册表模式 (Registry Pattern)
 
 ```typescript
-// form-unit-registry.service.ts
+// v22.1.0 —— 唯一事实源是 form-unit/form-unit-def.ts 的双槽位登记表
+export type FormUnitDef = {
+  readonly kind: string;
+  readonly unit: Type<FormBase> | null;       // 单元类：applyRules / emptyValue / toView
+  readonly component: AnyUnitComponent | null; // 渲染组件：控件本身
+};
+// BUILT_IN_UNIT_DEFS 同时登记 kind → 单元类 与 kind → 渲染组件；
+// UNIT_KIND_SETS_MATCH 编译期阻止两处漂移。
+
+// FormUnitRegistryService 只管 component 槽的「覆盖层」
 @Injectable({ providedIn: 'root' })
 export class FormUnitRegistryService {
-  private units: Record<string, Type<any>> = {
-    string: StringUnitComponent,
-    number: NumberUnitComponent,
-    select: SelectUnitComponent,
-    cascader: CascaderUnitComponent,
-    upload: UploadUnitComponent,
-    view: ViewUnitComponent,
-    // ... 21种组件
-  };
-
-  getFormUnit(type: string): Type<any> {
-    return this.units[type] ?? this.units['string']; // 兜底策略
+  getFormUnit(type: string): AnyUnitComponent {
+    /* 覆盖层优先 → 内置 BUILT_IN_UNIT_DEFS → 未知 kind 回退 / 严格抛错 */
   }
-
-  register(type: string, formUnit: Type<any>): void {
-    this.units[type] = formUnit;
-  }
+  register(type: string, formUnit: AnyUnitComponent): void { /* 写覆盖层 */ }
 }
 
-// v22 - 使用示例
+// 使用示例
 const component = this.registry.getFormUnit('string');  // StringUnitComponent
-const component = this.registry.getFormUnit('unknown'); // StringUnitComponent (兜底)
+const component = this.registry.getFormUnit('unknown'); // 回退 StringUnitComponent（默认）
 ```
 
 **设计亮点：**
-- 开闭原则：新增组件无需修改现有代码
-- 运行时可扩展：支持第三方组件注册
-- 优雅降级：未知类型自动回退到 string 类型
+- 开闭原则：新增组件只需在唯一登记表加一行，无需改动现有分发代码
+- 运行时可扩展：`register()` 改组件槽、`registerJsonFormUnit()` 改单元类槽，二者正交互不影响
+- 优雅降级：未知类型默认回退到 string（`unknownKind: 'throw'` 可切严格模式）
+- JSON 驱动闭环：同一份 `kind` 登记同时供渲染层与 JSON 配置实例化使用
 
 ### 1.2 模板方法模式 (Template Method)
 
@@ -1826,7 +2280,7 @@ export function provideAxyomFormConfig(config: AxyomFormConfig) {
 @Injectable({ providedIn: 'root' })
 export class DynamicModalService {
   private config = inject(AXYOM_FORM_CONFIG, { optional: true });
-  
+
   confirm(modal: DialogModal): NzModalRef {
     modal.mergeDialogConfig(this.config?.dialog ?? {});
     return this.modalService.confirm({ ... });
@@ -1881,9 +2335,11 @@ export class DynamicModalService {
 #### Q1: 请描述你的表单库架构设计
 
 **回答要点：**
-1. **五层架构**：基础设施层 → 基类层 → 组件层 → 调度层 → 容器层
-2. **设计模式**：注册表模式、模板方法、策略模式、plainToClass 模式
-3. **扩展性**：支持自定义组件注册、自定义验证器、全局配置注入
+1. **双视角分层**：运行期纵向五层（基础设施 → 基类 → 组件 → 调度 → 容器）；
+   源码内部按依赖方向收敛为**单向三层** `form-unit → builder → axyom-form`
+2. **设计模式**：唯一登记表（双槽位）、模板方法、策略模式、plainToClass 模式
+3. **扩展性**：支持自定义组件注册、自定义单元类、自定义校验器、全局配置注入、
+   JSON 配置驱动的 `kind` 扩展，以及被契约冻结的公开导出
 
 ---
 
@@ -2178,18 +2634,20 @@ import { StringUnit, toForm } from '@axyom-ui/form';
 
 ```yaml
 # .gitlab-ci.yml
+image: oven/bun:1.4.4
 stages:
   - test
   - build
 
 before_script:
-  - corepack enable
-  - pnpm install --frozen-lockfile
+  - bun install --frozen-lockfile
 
 test:
   stage: test
   script:
-    - npm run test_lib
+    # spec 只被 Vitest 转译执行、import type 会被擦除，必须单独做类型检查才能守住导出契约
+    - bunx tsc -p projects/form/tsconfig.spec.json --noEmit
+    - bun run test_lib
 
 deploy:
   stage: build
@@ -2202,17 +2660,19 @@ deploy:
     - job: test
       artifacts: false
   script:
-    - npm run build_lib
+    - bun run build_lib
     - cd dist/form
-    - npm publish
+    - echo //gitlab.axyomcore.internal/.../:_authToken=${CI_JOB_TOKEN} > .npmrc
+    - echo @axyom-ui:registry=https://gitlab.axyomcore.internal/.../ >> .npmrc
+    - bun publish
 ```
 
 **工程化亮点：**
 1. **测试先行**：test 阶段必须通过才能 deploy
-2. **条件发布**：仅 main 分支 + 包版本变更时发布
-3. **GitLab NPM Registry**：私有包管理
-4. **依赖锁定**：`pnpm install --frozen-lockfile` 保证可复现构建
-5. **v22 升级**：支持 Angular 22 + Signal Forms 的构建和测试
+2. **类型契约守护**：spec 类型检查在单测之前，`import type` 冻结的导出清单才能真正生效
+3. **条件发布**：仅 main 分支 + 包版本变更时发布
+4. **GitLab NPM Registry**：私有包管理
+5. **依赖锁定**：Bun 1.4.4 + `bun install --frozen-lockfile` 保证可复现构建
 
 ---
 
@@ -2252,18 +2712,21 @@ describe('ip validator', () => {
 });
 ```
 
-**当前测试分布（20 文件 / 137 用例）：**
+**当前测试分布（31 文件 / 314 用例）：**
 
-| 层级 | 文件 | 用例 | 覆盖内容 |
-|:---|:---|:---:|:---|
-| 引擎层 | `tool/form.spec.ts` | 17 | `hidden()` 依赖其它字段 / 外部 signal 的重算；`disabled` 三种形态与禁用字段不参与校验；`visibleValue` 语义；`NEVER_DATE`；`value` 传 `undefined` 兜底；`toModel` / `patchForm` |
-| 工具层 | `tool/tool.spec.ts`、`is-empty-input-value.spec.ts` | 6 | `plainToClass` / `mergeDefault` / `toOptions` / 空值判定 |
-| 单元分发 | `form-unit.component.spec.ts` | 9 | `validateStatus` 派生（含 Signal 形态）；禁用字段契约；`nz-form-control` 桥接；NG01921 回归 |
-| 例外单元 | `range-picker-unit.component.spec.ts` | 10 | `ngModel` 手工同步的 touched / dirty / disabled 契约；`ok()` 的 nextMonth 与引用相等 |
-| 日期下拉 | `date-dropdown-unit.component.spec.ts` | 22 | 快捷选项 / 自定义区间 / `maxSpan` 跨度校验 / Apply 写回 |
-| 选项单元 | `tree-select-unit.component.spec.ts` | 3 | 多选类控件行为、`showParent` 路径顺序（`根 → 子`） |
-| 弹窗层 | `form-modal.component.spec.ts` | 5 | `submit()` 的四条提交路径（合法 / 非法 / 失败 / 非 Observable） |
-| 校验器 | 12 个 `valid/*.spec.ts` | 65 | 各校验器与跨字段依赖链（含「改基准字段 → 目标字段重校验」反向用例） |
+| 层级 | 文件 | 覆盖内容 |
+|:---|:---|:---|
+| 公开契约 | `public-api-contract.spec.ts` | 冻结 122 值 + 45 类型导出（类型侧由 tsc 守护） |
+| 引擎层 | `builder/form.spec.ts` | `hidden()` 依赖其它字段 / 外部 signal 的重算；`disabled` 三种形态与禁用字段不参与校验；`visibleValue` 语义；`NEVER_DATE`；`value` 传 `undefined` 兜底；`toModel` / `patchForm` |
+| 工具层 | `tool/tool.spec.ts`、`is-empty-input-value.spec.ts` | `plainToClass` / `mergeDefault` / `toOptions` / 空值判定 |
+| 登记表 | `form-unit/unit-registry.spec.ts` | 双槽位、别名、伪单元、严格模式、复位隔离 |
+| 单元分发 | `form-unit.component.spec.ts`、`display-required.spec.ts` | `validateStatus` 派生与 Signal 形态；禁用字段契约；`display × required × 8 种值形态` 行为矩阵 |
+| 例外单元 | `range-picker-unit.component.spec.ts`、`date-dropdown-unit.component.spec.ts` | `ngModel` 三态手工同步契约；快捷选项 / 自定义区间 / `maxSpan` / Apply 写回 |
+| 选项单元 | `tree-select-unit.component.spec.ts`、`date-picker-unit.component.spec.ts` | 多选类控件行为、`showParent` 路径顺序、日期选择行为 |
+| 弹窗层 | `form-modal.component.spec.ts` | `submit()` 的四条提交路径（合法 / 非法 / 失败 / 非 Observable） |
+| JSON 配置 | `json-to-fbs.spec.ts`、`json-config-schema.spec.ts`、`json-field-config.spec.ts`、`json-availability.spec.ts` | 函数槽位 / 原型键 / 条件键边界、属性类型与 `TemplateRef` 透传、字段配置、可用性 |
+| 结构签名 | `json-form-structure.spec.ts`、`json-rules.spec.ts` | deny-by-default、白名单对抗、非常规值编码、`__proto__`、rule 版配置联动 |
+| 校验器 | 13 个 `valid/*.spec.ts`（含 `rule.spec.ts`） | 各校验器与跨字段依赖链（含「改基准字段 → 目标字段重校验」反向用例）、`applyRule` 漏传 root 诊断 |
 
 **测试策略：**
 - **纯逻辑测试**：校验器、工具函数是纯函数，无需 TestBed，直接构造 `ctx` 调用
@@ -2395,12 +2858,15 @@ private errorMessage(data: unknown): string {
 
 #### 开场白（30秒）
 
-> "我做了一个基于 ng-zorro 封装的配置驱动型动态表单框架，核心解决的问题是：**用 TypeScript 配置替代手写重复的模板代码**。通过声明式的配置类描述表单字段，自动生成对应的 UI 表单。目前支持 21 种组件类型、15 种内置校验器，支持条件显示、异步选项加载、跨字段校验、表单弹窗等能力。v22 版本从 Reactive Forms 完整重构为 Signal Forms——21 个 spec / 137 个用例全绿，lint 0 error。"
+> "我做了一个基于 ng-zorro 封装的配置驱动型动态表单框架，核心解决的问题是：**用 TypeScript 配置替代手写重复的模板代码**。通过声明式的配置类描述表单字段，自动生成对应的 UI 表单。目前支持 21 种组件类型、15 种内置校验器，支持条件显示、异步选项加载、跨字段校验、表单弹窗等能力；还提供 JSON 配置驱动入口和公开的导出契约。v22 版本从 Reactive Forms 完整重构为 Signal Forms——31 个 spec / 314 个用例全绿，lint 0 error。"
 
 #### 技术深度展示（选择 2-3 个点深入）
 
 **点1：架构设计**
-> "我采用了五层架构设计，底层是 FormBase 抽象类定义数据模型，中间层是注册表服务实现动态组件分发，顶层是容器组件管理布局。这种分层使得新增组件类型只需：1) 继承 FormBase 定义配置类；2) 继承 FormBaseUnit 实现 UI 组件；3) 在注册表中注册。完全符合开闭原则。"
+> "运行期看是五层：底层 FormBase 定义数据模型，中间注册表服务做动态组件分发，顶层容器组件管理布局；
+> 源码内部则按依赖方向收敛为单向三层 form-unit → builder → axyom-form，声明层禁止反向引用上层。
+> 新增组件类型只需：1) 继承 FormBase 定义配置类；2) 继承 FormBaseUnit 实现 UI 组件；
+> 3) 在唯一登记表 BUILT_IN_UNIT_DEFS 填一行（kind / unit / component 双槽位）。完全符合开闭原则。"
 
 **点2：类型安全**
 > "通过 TypeScript 泛型和工具类型，实现了配置对象的完整类型推导。比如 `BaseInf<T>` 类型，它使用 `Omit` 和 `Partial` 组合，让配置对象只需要传 `key` 属性，其他属性可选，同时屏蔽了库内部使用的 `controlType`、`view` 等属性。"
@@ -2565,7 +3031,7 @@ private errorMessage(data: unknown): string {
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │  架构设计能力                                               │  │
 │  │  注册表模式 · 模板方法 · 策略模式 · plainToClass模式       │  │
-│  │  五层架构 · 依赖注入 · 组件/服务分离                        │  │
+│  │  运行期五层 / 源码三层 · 依赖注入 · 组件服务分离             │  │
 │  └───────────────────────────────────────────────────────────┘  │
 │                                                                 │
 │  ┌───────────────────────────────────────────────────────────┐  │
@@ -2640,7 +3106,7 @@ private errorMessage(data: unknown): string {
 | `date-extra` 统一方案 | 为 `'never'` 设计 sentinel 常量，尝试回归 `formField` | ⚠️ 一半：`NEVER_DATE` 已抽出，仍在 `ngModel` 上 |
 | `range-picker` 回归 `formField` | 尝试「延迟绑定」与 `debounce()` 两条路径 | ❌ 技术上不可行，结论已写入组件注释 |
 | 组件级测试 | TestBed + Vitest | ✅ 已补齐（组件层 4 个 spec / 44 用例） |
-| JSON Schema 驱动 | 支持 JSON Schema 自动生成表单 | ⬜ 待办 |
+| JSON Schema 标准驱动 | 按 JSON Schema（draft 标准）自动生成表单；与已实现的自定义 JSON 配置格式是两回事 | ⬜ 待办（自定义 JSON 配置格式已实现，见 §4.2 ③） |
 | 国际化 | 多语言错误消息 | ⬜ 待办 |
 
 ### 长期
@@ -2651,7 +3117,7 @@ private errorMessage(data: unknown): string {
 | 使用 `resource` | 替代 `select-load` / `auto-complete` 的手动 `subscribe` + `takeUntilDestroyed` | ⬜ 待评估 |
 | Schema 组合 / 继承 | schema 变复杂时支持复用 | ⬜ 待办 |
 | 异步校验 | 出现服务端校验时用 `validateAsync`（`submit()` 已能正确处理 pending） | ⬜ 待办 |
-| 对齐包版本号 | 与破坏性变更匹配 | ✅ 已升至 `22.0.0` |
+| 对齐包版本号 | 与破坏性变更匹配 | ✅ 已升至 `22.1.0`（22.1.0 为对外零变更的内部重构） |
 | 改用官方 `submit()` | 弹窗 `ok()` 交由 `submit()` 标记 touched 并拦截无效提交 | ✅ 已完成 |
 | 可视化表单设计器 | 拖拽式构建 | ⬜ 规划中 |
 | 微前端 / 跨框架 | 组件共享、React/Vue 版引擎 | ⬜ 规划中 |
