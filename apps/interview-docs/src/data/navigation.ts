@@ -10,60 +10,60 @@ export const navConfig: NavItem[] = [
   {
     icon: '📚',
     items: [
-      { text: 'HTML', icon: '🌐', link: '/S1-基础夯实/01-HTML' },
-      { text: 'CSS', icon: '🎨', link: '/S1-基础夯实/02-CSS' },
-      { text: '数据类型与 ES6', icon: '💻', link: '/S1-基础夯实/JavaScript核心/01-数据类型与ES6' },
+      { icon: '🌐', link: '/S1-基础夯实/01-HTML', text: 'HTML' },
+      { icon: '🎨', link: '/S1-基础夯实/02-CSS', text: 'CSS' },
+      { icon: '💻', link: '/S1-基础夯实/JavaScript核心/01-数据类型与ES6', text: '数据类型与 ES6' },
       {
-        text: 'JavaScript 基础',
         icon: '✨',
         link: '/S1-基础夯实/JavaScript核心/02-JavaScript基础',
+        text: 'JavaScript 基础',
       },
       {
-        text: '原型、作用域与 this',
         icon: '🔍',
         link: '/S1-基础夯实/JavaScript核心/03-原型作用域与this',
+        text: '原型、作用域与 this',
       },
-      { text: '异步编程', icon: '⏳', link: '/S1-基础夯实/JavaScript核心/04-异步编程' },
+      { icon: '⏳', link: '/S1-基础夯实/JavaScript核心/04-异步编程', text: '异步编程' },
       {
-        text: '垃圾回收/事件循环/新特性',
         icon: '♻️',
         link: '/S1-基础夯实/JavaScript核心/05-垃圾回收事件循环与新特性',
+        text: '垃圾回收/事件循环/新特性',
       },
       {
-        text: 'TypeScript 高频题',
         icon: '📘',
         link: '/S1-基础夯实/JavaScript核心/06-TypeScript高频题',
+        text: 'TypeScript 高频题',
       },
-      { text: '浏览器 Web API', icon: '🖥️', link: '/S1-基础夯实/JavaScript代码篇/01-浏览器WebAPI' },
-      { text: '手写代码实现', icon: '✍️', link: '/S1-基础夯实/JavaScript代码篇/02-手写实现' },
-      { text: '代码输出题', icon: '🧪', link: '/S1-基础夯实/JavaScript代码篇/03-代码输出题' },
+      { icon: '🖥️', link: '/S1-基础夯实/JavaScript代码篇/01-浏览器WebAPI', text: '浏览器 Web API' },
+      { icon: '✍️', link: '/S1-基础夯实/JavaScript代码篇/02-手写实现', text: '手写代码实现' },
+      { icon: '🧪', link: '/S1-基础夯实/JavaScript代码篇/03-代码输出题', text: '代码输出题' },
     ],
     text: '基础夯实',
   },
   {
     icon: '⚛️',
     items: [
-      { text: '阶段概览', icon: '📖', link: '/S2-框架深入/' },
-      { text: '框架对比（含设计思想）', icon: '⚖️', link: '/S2-框架深入/04-框架对比' },
-      { text: 'Angular22', icon: '🅰️', link: '/S2-框架深入/03-Angular22' },
-      { text: 'React19', icon: '⚛️', link: '/S2-框架深入/02-React19' },
-      { text: 'React深入浅出解析', icon: '🔍', link: '/S2-框架深入/06-React深入浅出解析' },
-      { text: 'Vue3', icon: '💚', link: '/S2-框架深入/01-Vue3' },
-      { text: 'Vue3源码解析', icon: '🔧', link: '/S2-框架深入/05-Vue3.0源码深度解析' },
+      { icon: '📖', link: '/S2-框架深入/', text: '阶段概览' },
+      { icon: '⚖️', link: '/S2-框架深入/04-框架对比', text: '框架对比（含设计思想）' },
+      { icon: '🅰️', link: '/S2-框架深入/03-Angular22', text: 'Angular22' },
+      { icon: '⚛️', link: '/S2-框架深入/02-React19', text: 'React19' },
+      { icon: '🔍', link: '/S2-框架深入/06-React深入浅出解析', text: 'React深入浅出解析' },
+      { icon: '💚', link: '/S2-框架深入/01-Vue3', text: 'Vue3' },
+      { icon: '🔧', link: '/S2-框架深入/05-Vue3.0源码深度解析', text: 'Vue3源码解析' },
     ],
     text: '框架深入',
   },
   {
     icon: '🚀',
     items: [
-      { text: '阶段概览', icon: '📖', link: '/S3-进阶提升/' },
-      { text: '算法题解', icon: '💡', link: '/S3-进阶提升/04-算法题解' },
-      { text: '前端工程化', icon: '🏗️', link: '/S3-进阶提升/03-前端工程化' },
-      { text: '计算机网络', icon: '🌐', link: '/S3-进阶提升/05-计算机网络' },
-      { text: '性能优化', icon: '🚀', link: '/S3-进阶提升/02-性能优化' },
-      { text: '前端监控与埋点', icon: '📊', link: '/S3-进阶提升/06-前端监控与埋点' },
-      { text: '浏览器原理', icon: '🌍', link: '/S3-进阶提升/01-浏览器原理' },
-      { text: 'Node.js与服务端', icon: '📦', link: '/S3-进阶提升/07-Node.js与服务端' },
+      { icon: '📖', link: '/S3-进阶提升/', text: '阶段概览' },
+      { icon: '💡', link: '/S3-进阶提升/04-算法题解', text: '算法题解' },
+      { icon: '🏗️', link: '/S3-进阶提升/03-前端工程化', text: '前端工程化' },
+      { icon: '🌐', link: '/S3-进阶提升/05-计算机网络', text: '计算机网络' },
+      { icon: '🚀', link: '/S3-进阶提升/02-性能优化', text: '性能优化' },
+      { icon: '📊', link: '/S3-进阶提升/06-前端监控与埋点', text: '前端监控与埋点' },
+      { icon: '🌍', link: '/S3-进阶提升/01-浏览器原理', text: '浏览器原理' },
+      { icon: '📦', link: '/S3-进阶提升/07-Node.js与服务端', text: 'Node.js与服务端' },
     ],
     text: '进阶提升',
   },
@@ -71,7 +71,6 @@ export const navConfig: NavItem[] = [
     icon: '🎯',
     items: [
       {
-        text: '项目深度复盘',
         icon: '📁',
         items: [
           {
@@ -116,34 +115,34 @@ export const navConfig: NavItem[] = [
           },
           { text: 'Prometheus+Grafana', icon: '📈', link: '/S4-面试冲刺/项目/Prometheus+Grafana' },
         ],
+        text: '项目深度复盘',
       },
-      { text: '阶段概览', icon: '📖', link: '/S4-面试冲刺/' },
-      { text: '简历', icon: '📝', link: '/S4-面试冲刺/01-简历' },
-      { text: '简历问题', icon: '⚛️', link: '/S4-面试冲刺/02-简历问题' },
-      { text: '反向面试', icon: '📌', link: '/S4-面试冲刺/05-反向面试' },
-      { text: '面试官视角复盘', icon: '👁️', link: '/S4-面试冲刺/06-面试官视角-22场技术面复盘' },
+      { icon: '📖', link: '/S4-面试冲刺/', text: '阶段概览' },
+      { icon: '📝', link: '/S4-面试冲刺/01-简历', text: '简历' },
+      { icon: '⚛️', link: '/S4-面试冲刺/02-简历问题', text: '简历问题' },
+      { icon: '📌', link: '/S4-面试冲刺/05-反向面试', text: '反向面试' },
+      { icon: '👁️', link: '/S4-面试冲刺/06-面试官视角-22场技术面复盘', text: '面试官视角复盘' },
       {
-        text: 'React 中高级面试通关指南',
         icon: '⚛️',
         link: '/S4-面试冲刺/React-中高级前端面试通关指南',
+        text: 'React 中高级面试通关指南',
       },
       {
-        text: 'Angular 中高级面试通关指南',
         icon: '🅰️',
         link: '/S4-面试冲刺/Angular-中高级前端面试通关指南',
+        text: 'Angular 中高级面试通关指南',
       },
-      { text: '面试技术亮点汇总', icon: '📈', link: '/S4-面试冲刺/00-面试技术亮点汇总' },
-      { text: 'ToC 转型面试策略', icon: '🔄', link: '/S4-面试冲刺/03-ToC转型面试策略' },
-      { text: 'ToB 前端可视化面试', icon: '🖼️', link: '/S4-面试冲刺/04-ToB前端可视化面试通关指南' },
+      { icon: '📈', link: '/S4-面试冲刺/00-面试技术亮点汇总', text: '面试技术亮点汇总' },
+      { icon: '🔄', link: '/S4-面试冲刺/03-ToC转型面试策略', text: 'ToC 转型面试策略' },
+      { icon: '🖼️', link: '/S4-面试冲刺/04-ToB前端可视化面试通关指南', text: 'ToB 前端可视化面试' },
     ],
     text: '面试冲刺',
   },
   {
     icon: '🤖',
     items: [
-      { text: '阶段概览 · 总纲', icon: '📖', link: '/S5-AI/' },
+      { icon: '📖', link: '/S5-AI/', text: '阶段概览 · 总纲' },
       {
-        text: '导学 · 学什么 / 怎么选',
         icon: '🎯',
         items: [
           { text: '导学概览', icon: '📖', link: '/S5-AI/00-导学/' },
@@ -155,9 +154,9 @@ export const navConfig: NavItem[] = [
           { text: 'AI 应用市场与生态', icon: '🌐', link: '/S5-AI/00-导学/02-AI应用市场与生态' },
           { text: '技术选型速查', icon: '⚖️', link: '/S5-AI/00-导学/03-技术选型速查' },
         ],
+        text: '导学 · 学什么 / 怎么选',
       },
       {
-        text: '① 流式对话',
         icon: '💬',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/01-第一关-流式对话/' },
@@ -187,9 +186,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/01-第一关-流式对话/附-AI聊天室完整实现',
           },
         ],
+        text: '① 流式对话',
       },
       {
-        text: '② 知识增强 RAG',
         icon: '📚',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/02-第二关-知识增强RAG/' },
@@ -215,9 +214,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/02-第二关-知识增强RAG/附-RAG全栈技术实战',
           },
         ],
+        text: '② 知识增强 RAG',
       },
       {
-        text: '③ Agent 与工具',
         icon: '🤖',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/03-第三关-Agent与工具/' },
@@ -247,9 +246,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/03-第三关-Agent与工具/附-AI编程智能体实战',
           },
         ],
+        text: '③ Agent 与工具',
       },
       {
-        text: '④ 企业级工程化 ★',
         icon: '🏭',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/04-第四关-企业级工程化/' },
@@ -294,9 +293,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/04-第四关-企业级工程化/附-生产化与工程化手册',
           },
         ],
+        text: '④ 企业级工程化 ★',
       },
       {
-        text: '⑤ 协议与多 Agent',
         icon: '🔌',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/05-第五关-协议与多Agent/' },
@@ -326,9 +325,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/05-第五关-协议与多Agent/附-MCP+A2A全栈实战',
           },
         ],
+        text: '⑤ 协议与多 Agent',
       },
       {
-        text: '⑥ 前端 AI 交互层',
         icon: '🎨',
         items: [
           { text: '关卡概览', icon: '📖', link: '/S5-AI/06-第六关-前端AI交互层/' },
@@ -349,9 +348,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/06-第六关-前端AI交互层/附-Agent全栈开发实战',
           },
         ],
+        text: '⑥ 前端 AI 交互层',
       },
       {
-        text: '⑦ Go 后端参考实现（副线）',
         icon: '🐹',
         items: [
           { text: '支线总览', icon: '📖', link: '/S5-AI/07-Go后端参考实现/' },
@@ -376,9 +375,9 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/07-Go后端参考实现/阶段4-8-扩展部署与实战',
           },
         ],
+        text: '⑦ Go 后端参考实现（副线）',
       },
       {
-        text: '⑧ 资料库（归档）',
         icon: '🗄️',
         items: [
           { text: '资料库总览', icon: '📖', link: '/S5-AI/08-资料库/' },
@@ -397,9 +396,9 @@ export const navConfig: NavItem[] = [
           },
           { text: 'AI 推荐学习', icon: '📖', link: '/S5-AI/08-资料库/06-AI推荐学习' },
         ],
+        text: '⑧ 资料库（归档）',
       },
       {
-        text: '⑨ 面试篇',
         icon: '🎤',
         items: [
           { text: '面试篇概览', icon: '📖', link: '/S5-AI/09-面试篇/' },
@@ -415,10 +414,11 @@ export const navConfig: NavItem[] = [
           { text: '框架与工程', icon: '🔧', link: '/S5-AI/09-面试篇/05-框架与工程篇' },
           { text: '前沿趋势', icon: '🔮', link: '/S5-AI/09-面试篇/06-前沿趋势篇' },
           { text: '项目表述模板', icon: '📋', link: '/S5-AI/09-面试篇/07-项目表述模板' },
+          { text: 'Vibe Coding', icon: '✨', link: '/S5-AI/09-面试篇/08-VibeCoding篇' },
         ],
+        text: '⑨ 面试篇',
       },
       {
-        text: '⑩ 编码 Agent 专题',
         icon: '⌨️',
         items: [
           { text: '专题概览', icon: '📖', link: '/S5-AI/10-编码Agent专题/' },
@@ -458,18 +458,18 @@ export const navConfig: NavItem[] = [
             link: '/S5-AI/10-编码Agent专题/附-hello-agents精读',
           },
         ],
+        text: '⑩ 编码 Agent 专题',
       },
-      { text: '写作约定', icon: '✍️', link: '/S5-AI/99-写作约定' },
+      { icon: '✍️', link: '/S5-AI/99-写作约定', text: '写作约定' },
     ],
     text: 'AI 前沿',
   },
   {
     icon: '🐹',
     items: [
-      { text: '阶段概览', icon: '📖', link: '/S6-Go/' },
-      { text: '学习路径与知识地图', icon: '🗺️', link: '/S6-Go/00-总纲-学习路径与知识地图' },
+      { icon: '📖', link: '/S6-Go/', text: '阶段概览' },
+      { icon: '🗺️', link: '/S6-Go/00-总纲-学习路径与知识地图', text: '学习路径与知识地图' },
       {
-        text: '篇一 · 语言内功',
         icon: '🧱',
         items: [
           {
@@ -481,9 +481,9 @@ export const navConfig: NavItem[] = [
           { text: '03 并发编程', icon: '⚡', link: '/S6-Go/1-03-并发编程' },
           { text: '04 标准库与工程化基础', icon: '📦', link: '/S6-Go/1-04-标准库与工程化基础' },
         ],
+        text: '篇一 · 语言内功',
       },
       {
-        text: '篇二 · 底层原理',
         icon: '⚙️',
         items: [
           { text: '05 GMP 调度模型', icon: '🧭', link: '/S6-Go/2-05-GMP调度模型' },
@@ -491,9 +491,9 @@ export const navConfig: NavItem[] = [
           { text: '07 核心数据结构底层', icon: '🔬', link: '/S6-Go/2-07-核心数据结构底层' },
           { text: '08 手写代码与算法实战', icon: '✍️', link: '/S6-Go/2-08-手写代码与算法实战' },
         ],
+        text: '篇二 · 底层原理',
       },
       {
-        text: '篇三 · 服务端工程',
         icon: '🚀',
         items: [
           { text: '09 Web 框架与 API 设计', icon: '🌐', link: '/S6-Go/3-09-Web框架与API设计' },
@@ -504,9 +504,9 @@ export const navConfig: NavItem[] = [
           { text: '14 微服务架构', icon: '🧩', link: '/S6-Go/3-14-微服务架构' },
           { text: '15 容器技术与云原生', icon: '🐳', link: '/S6-Go/3-15-容器与云原生' },
         ],
+        text: '篇三 · 服务端工程',
       },
       {
-        text: '篇四 · 系统与分布式',
         icon: '🌍',
         items: [
           { text: '16 网络与操作系统原理', icon: '🔌', link: '/S6-Go/4-16-网络与操作系统' },
@@ -514,9 +514,9 @@ export const navConfig: NavItem[] = [
           { text: '18 分布式系统原理', icon: '🕸️', link: '/S6-Go/4-18-分布式系统原理' },
           { text: '19 高可用架构设计', icon: '🛡️', link: '/S6-Go/4-19-高可用架构设计' },
         ],
+        text: '篇四 · 系统与分布式',
       },
       {
-        text: '篇五 · 工程效能',
         icon: '🔧',
         items: [
           { text: '20 性能优化实战', icon: '🚄', link: '/S6-Go/5-20-性能优化实战' },
@@ -528,9 +528,9 @@ export const navConfig: NavItem[] = [
           { text: '26 Go 版本演进与新特性', icon: '🆕', link: '/S6-Go/5-26-Go版本演进与新特性' },
           { text: '27 Go 生态与开源', icon: '🌱', link: '/S6-Go/5-27-Go生态与开源' },
         ],
+        text: '篇五 · 工程效能',
       },
       {
-        text: '篇六 · 面试实战',
         icon: '🎯',
         items: [
           { text: '28 跨语言对比与技术选型', icon: '⚖️', link: '/S6-Go/6-28-跨语言对比与技术选型' },
@@ -542,9 +542,9 @@ export const navConfig: NavItem[] = [
           { text: '30 面试真题与系统设计', icon: '🏗️', link: '/S6-Go/6-30-面试真题与系统设计' },
           { text: '31 面试技巧与职业规划', icon: '🧭', link: '/S6-Go/6-31-面试技巧与职业规划' },
         ],
+        text: '篇六 · 面试实战',
       },
       {
-        text: '📎 实战附录（新增）',
         icon: '🛠️',
         items: [
           {
@@ -558,6 +558,7 @@ export const navConfig: NavItem[] = [
             link: '/S6-Go/附-实战附录-支付状态机与并发模式',
           },
         ],
+        text: '📎 实战附录（新增）',
       },
     ],
     text: 'Go 语言',
