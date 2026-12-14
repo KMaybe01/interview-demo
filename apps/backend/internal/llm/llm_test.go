@@ -3,6 +3,11 @@ package llm
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -201,6 +206,106 @@ func TestPricingEstimation(t *testing.T) {
 	table.UpdatePrice("gpt-4o-mini", Price{Input: 1, Output: 2})
 	if got := table.Estimate("gpt-4o-mini", Usage{PromptTokens: 1_000_000}); got.Input != 1 {
 		t.Errorf("价格覆盖未生效: %+v", got)
+	}
+}
+
+func TestCompatProviderChatEmptyChoices(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"chatcmpl-empty","object":"chat.completion","model":"gpt-4o-mini","choices":[],"usage":{"prompt_tokens":1,"completion_tokens":0,"total_tokens":1}}`))
+	}))
+	defer srv.Close()
+
+	p := NewCompatProvider(CompatConfig{
+		ID:          "test-provider",
+		DisplayName: "Test Provider",
+		APIKey:      "sk-test",
+		BaseURL:     srv.URL,
+		Models:      []ModelInfo{{ID: "gpt-4o-mini", Provider: "test-provider"}},
+	})
+	_, err := p.Chat(context.Background(), Request{
+		Model:    "gpt-4o-mini",
+		Messages: []Message{{Role: RoleUser, Content: "hi"}},
+	})
+	if err == nil {
+		t.Fatal("空 choices 应返回错误而不是 panic")
+	}
+	if !strings.Contains(err.Error(), "test-provider") {
+		t.Errorf("错误应包含 provider 上下文，实际: %v", err)
+	}
+}
+
+func TestProviderTransportSettings(t *testing.T) {
+	tr := newProviderTransport()
+	if tr.MaxIdleConnsPerHost <= 0 || tr.MaxIdleConns <= 0 {
+		t.Errorf("应启用连接池: MaxIdleConns=%d MaxIdleConnsPerHost=%d", tr.MaxIdleConns, tr.MaxIdleConnsPerHost)
+	}
+	if tr.ResponseHeaderTimeout <= 0 {
+		t.Error("应设置 ResponseHeaderTimeout")
+	}
+	if tr.IdleConnTimeout <= 0 {
+		t.Error("应设置 IdleConnTimeout")
+	}
+}
+
+func TestListModelsConcurrentWithWrites(t *testing.T) {
+	reg := NewRegistry()
+	reg.Register(NewCompatProvider(CompatConfig{
+		ID: "openai", APIKey: "sk-test",
+		Models: []ModelInfo{{ID: "gpt-4o-mini", Provider: "openai"}},
+	}), true)
+
+	// 写者持续等待写锁时，旧实现在 ListModels 内部再次获取读锁会自死锁。
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				if len(reg.ListModels()) == 0 {
+					t.Error("ListModels 不应为空")
+					return
+				}
+			}
+		}()
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < 100; j++ {
+				_ = reg.BindModel(fmt.Sprintf("m-%d-%d", i, j), "openai")
+			}
+		}(i)
+	}
+
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("并发读写时 ListModels 疑似自死锁")
+	}
+}
+
+func TestPricingPrefixMatchIsDeterministic(t *testing.T) {
+	table := NewPricingTable()
+	// gpt-4o-mini-2024-07-18 同时命中 "gpt-4o" 与 "gpt-4o-mini"，
+	// 必须稳定命中更长（更具体）的前缀。
+	const model = "gpt-4o-mini-2024-07-18"
+	want, _ := table.prices["gpt-4o-mini"]
+	for i := 0; i < 100; i++ {
+		got, ok := table.Lookup(model)
+		if !ok {
+			t.Fatalf("前缀匹配应命中: %s", model)
+		}
+		if got != want {
+			t.Fatalf("第 %d 次前缀匹配结果不稳定: got %+v, want %+v", i, got, want)
+		}
+	}
+
+	// 更新更具体的价格后，仍应优先命中它而不是短前缀。
+	table.UpdatePrice("gpt-4o-mini", Price{Input: 0.9, Output: 3.6})
+	got, ok := table.Lookup(model)
+	if !ok || got.Input != 0.9 {
+		t.Fatalf("应优先命中更长的前缀，实际: %+v (ok=%v)", got, ok)
 	}
 }
 

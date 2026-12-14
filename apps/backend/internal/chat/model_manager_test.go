@@ -8,6 +8,8 @@ import (
 	"interview-demo/backend/internal/model"
 )
 
+// 本文件的测试针对 DEMO 假客户端（写死的本地桩）及其演示数据，
+// 断言的是"管理器接口是否可用"，不是任何真实 provider 的联网行为。
 func TestDefaultModelManager(t *testing.T) {
 	m := DefaultModelManager()
 	if m == nil {
@@ -44,6 +46,7 @@ func TestModelManagerRegisterAndGet(t *testing.T) {
 	}
 }
 
+// 演示桩返回固定文案，这里只校验非空，不校验真实模型回复质量。
 func TestModelManagerChat(t *testing.T) {
 	m := NewModelManager()
 	m.RegisterModel(&ModelConfig{
@@ -114,6 +117,7 @@ func TestModelSelector(t *testing.T) {
 	}
 }
 
+// 仅验证演示桩的元数据自洽；provider 名称不代表真实接入。
 func TestModelClients(t *testing.T) {
 	cfg := &ModelConfig{
 		ID:        "test",

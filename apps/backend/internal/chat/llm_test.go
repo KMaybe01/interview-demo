@@ -2,6 +2,8 @@ package chat
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -92,6 +94,26 @@ func TestChatErrorHandling(t *testing.T) {
 	// Should error since no real API call will succeed
 	if err == nil && resp != nil {
 		t.Log("unexpected success - API key may be set in env")
+	}
+}
+
+func TestLLMServiceEmptyChoices(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[],"usage":{}}`))
+	}))
+	defer srv.Close()
+
+	cfg := openai.DefaultConfig("test")
+	cfg.BaseURL = srv.URL
+	s := &LLMService{client: openai.NewClientWithConfig(cfg)}
+	messages := []model.Message{{Role: "user", Content: "hi"}}
+
+	if _, err := s.Chat(context.Background(), messages, "gpt-4o-mini"); err == nil {
+		t.Error("Chat: 空 choices 应返回显式错误")
+	}
+	if _, err := s.ChatWithTools(context.Background(), messages, "gpt-4o-mini", nil); err == nil {
+		t.Error("ChatWithTools: 空 choices 应返回显式错误")
 	}
 }
 

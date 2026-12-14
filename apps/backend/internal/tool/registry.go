@@ -15,7 +15,9 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"interview-demo/backend/internal/llm"
 )
@@ -93,7 +95,7 @@ type Handler func(ctx context.Context, args map[string]any) (string, error)
 type Entry struct {
 	Definition
 	handler Handler
-	calls   int64 // 调用次数统计
+	calls   atomic.Int64 // 调用次数统计（无锁递增）
 }
 
 // ExecuteOptions 是执行一次工具调用的上下文约束。
@@ -102,6 +104,8 @@ type ExecuteOptions struct {
 	Tier Level
 	// Approved 为 true 表示本次调用已经过人工确认（HITL 放行）。
 	Approved bool
+	// ApprovalID 是服务端审批工单 ID；L3 及以上必须提供并与调用绑定。
+	ApprovalID string
 	// User 是调用方标识，写入审计日志。
 	User string
 	// TraceID 用于把工具执行挂到某条 LLM 调用链路上。
@@ -125,6 +129,8 @@ type Registry struct {
 	audit   *AuditLog
 	limiter *Limiter
 	now     func() time.Time
+	// wg 跟踪超时后可能仍在运行的工具 goroutine，便于优雅退出时等待。
+	wg sync.WaitGroup
 }
 
 // NewRegistry 创建一个空的注册中心。
@@ -229,13 +235,17 @@ func (r *Registry) Execute(ctx context.Context, name string, args map[string]any
 		})
 		return nil, fmt.Errorf("%w: 工具 %s 需要 %s 权限", ErrPermissionDenied, name, entry.Level)
 	}
-	// L3 及以上：即使已确认，也要求显式二次校验标记
-	if entry.Level >= LevelHighRisk && !opts.Approved {
-		return nil, fmt.Errorf("%w: 工具 %s 属于高风险操作", ErrApprovalRequired, name)
+	// L3 及以上：不再只看 Approved 布尔值，必须绑定服务端审批工单 ID
+	if entry.Level >= LevelHighRisk && opts.ApprovalID == "" {
+		r.audit.Append(AuditEvent{
+			Tool: name, User: opts.User, TraceID: opts.TraceID,
+			Outcome: "blocked_permission", Detail: "高风险工具必须绑定审批工单 ID 进行二次校验",
+		})
+		return nil, fmt.Errorf("%w: 工具 %s 属于高风险操作，必须绑定审批工单 ID", ErrApprovalRequired, name)
 	}
 
 	// ② 参数净化
-	if reason := DetectInjection(args); reason != "" {
+	if reason := DetectInjection(args, entry.Parameters); reason != "" {
 		r.audit.Append(AuditEvent{
 			Tool: name, User: opts.User, TraceID: opts.TraceID,
 			Outcome: "blocked_injection", Detail: reason,
@@ -252,7 +262,7 @@ func (r *Registry) Execute(ctx context.Context, name string, args map[string]any
 		return nil, fmt.Errorf("%w: 工具 %s 调用过于频繁", ErrRateLimited, name)
 	}
 
-	// ④ 超时执行
+	// ④ 超时执行：goroutine 用 WaitGroup 跟踪；超时后仍未终止则记录告警
 	start := r.now()
 	execCtx, cancel := context.WithTimeout(ctx, entry.TimeoutOrDefault())
 	defer cancel()
@@ -262,13 +272,18 @@ func (r *Registry) Execute(ctx context.Context, name string, args map[string]any
 		err error
 	}
 	done := make(chan execResult, 1)
+	var finished atomic.Bool
+	r.wg.Add(1)
 	go func() {
+		defer r.wg.Done()
 		defer func() {
 			if rec := recover(); rec != nil {
+				finished.Store(true)
 				done <- execResult{err: fmt.Errorf("工具 panic: %v", rec)}
 			}
 		}()
 		out, err := entry.handler(execCtx, args)
+		finished.Store(true)
 		done <- execResult{out: out, err: err}
 	}()
 
@@ -279,12 +294,18 @@ func (r *Registry) Execute(ctx context.Context, name string, args map[string]any
 		content, execErr = res.out, res.err
 	case <-execCtx.Done():
 		execErr = fmt.Errorf("%w: 工具 %s 超过 %v", ErrTimeout, name, entry.TimeoutOrDefault())
+		if !finished.Load() {
+			// handler 没有响应 ctx 取消，goroutine 可能仍在运行：写告警审计
+			r.audit.Append(AuditEvent{
+				Tool: name, User: opts.User, TraceID: opts.TraceID,
+				Outcome: "timeout_goroutine_leak",
+				Detail:  fmt.Sprintf("工具 %s 超时后未终止，goroutine 由 WaitGroup 跟踪", name),
+			})
+		}
 	}
 	duration := r.now().Sub(start)
 
-	r.mu.Lock()
-	entry.calls++
-	r.mu.Unlock()
+	entry.calls.Add(1)
 
 	// ⑤ 审计
 	event := AuditEvent{
@@ -316,13 +337,16 @@ func (r *Registry) Stats() map[string]int64 {
 	defer r.mu.RUnlock()
 	out := make(map[string]int64, len(r.entries))
 	for name, e := range r.entries {
-		out[name] = e.calls
+		out[name] = e.calls.Load()
 	}
 	return out
 }
 
 // Audit 返回审计日志（只读接口）。
 func (r *Registry) Audit() *AuditLog { return r.audit }
+
+// Wait 等待所有超时后仍在运行的工具 goroutine 结束（优雅退出或测试收尾用）。
+func (r *Registry) Wait() { r.wg.Wait() }
 
 // sanitizeForAudit 对写入审计的参数做截断与脱敏，避免敏感信息落盘。
 func sanitizeForAudit(args map[string]any) map[string]any {
@@ -338,13 +362,20 @@ func sanitizeForAudit(args map[string]any) map[string]any {
 	return out
 }
 
-// truncate 按 rune 截断文本并追加省略标记。
+// truncate 按 rune 截断文本并追加省略标记；只统计不分配全量 []rune。
 func truncate(s string, max int) string {
-	runes := []rune(s)
-	if len(runes) <= max {
+	if utf8.RuneCountInString(s) <= max {
 		return s
 	}
-	return string(runes[:max]) + "…"
+	idx := 0
+	for n := 0; n < max; n++ {
+		_, size := utf8.DecodeRuneInString(s[idx:])
+		if size == 0 {
+			break
+		}
+		idx += size
+	}
+	return s[:idx] + "…"
 }
 
 // Subset 返回名称在 names 中的工具定义，用于按场景挂载工具（减少上下文占用）。

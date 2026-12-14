@@ -74,6 +74,12 @@ func copyOrder(o *Order) Order {
 	return *o
 }
 
+// scopedIdempotencyKey 将幂等键按登录用户隔离，避免不同用户复用同一个 Key 时互相命中缓存。
+// gin context 中的 sub 由 auth 中间件写入；未登录场景保持空前缀以兼容演示接口。
+func scopedIdempotencyKey(c *gin.Context, key string) string {
+	return c.GetString("sub") + "\x00" + key
+}
+
 // CreatePayment  godoc
 // @Summary     创建支付订单
 // @Description 创建支付订单，支持幂等 Key 防止重复创建
@@ -95,9 +101,11 @@ func CreatePayment(c *gin.Context) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	// Idempotency-Key check
+	// Idempotency-Key check，按用户隔离
+	cacheKey := ""
 	if req.IdempotencyKey != "" {
-		if cached, ok := idempotentCache[req.IdempotencyKey]; ok {
+		cacheKey = scopedIdempotencyKey(c, req.IdempotencyKey)
+		if cached, ok := idempotentCache[cacheKey]; ok {
 			c.JSON(http.StatusOK, gin.H{
 				"cached":  true,
 				"order":   cached,
@@ -126,8 +134,8 @@ func CreatePayment(c *gin.Context) {
 
 	paymentOrders[order.ID] = order
 
-	if req.IdempotencyKey != "" {
-		idempotentCache[req.IdempotencyKey] = order
+	if cacheKey != "" {
+		idempotentCache[cacheKey] = order
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -165,18 +173,29 @@ func ProcessPayment(c *gin.Context) {
 		return
 	}
 
+	// 先短暂持锁置 PROCESSING，随后释放全局锁，避免模拟扣款延迟阻塞其它订单。
 	order.Status = StatusProcessing
 	order.Version++
 	order.UpdatedAt = time.Now()
+	expectedVersion := order.Version
+	mu.Unlock()
 
-	// Simulate processing delay
+	// Simulate processing delay（锁外）
 	time.Sleep(time.Duration(500+rand.Intn(500)) * time.Millisecond)
 
+	finalStatus := StatusFail
 	if rand.Float32() > 0.3 {
-		order.Status = StatusSuccess
-	} else {
-		order.Status = StatusFail
+		finalStatus = StatusSuccess
 	}
+
+	// 重新加锁后按 Version 做 CAS；并发转换或订单被替换时不覆盖其它状态。
+	mu.Lock()
+	if paymentOrders[orderID] != order || order.Version != expectedVersion || order.Status != StatusProcessing {
+		mu.Unlock()
+		c.JSON(http.StatusConflict, gin.H{"error": "订单状态已被并发修改"})
+		return
+	}
+	order.Status = finalStatus
 	order.Version++
 	order.UpdatedAt = time.Now()
 	respOrder := copyOrder(order)
@@ -331,8 +350,9 @@ func IdempotencyTest(c *gin.Context) {
 		return
 	}
 
+	cacheKey := scopedIdempotencyKey(c, req.Key)
 	mu.Lock()
-	cached, exists := idempotentCache[req.Key]
+	cached, exists := idempotentCache[cacheKey]
 	if exists {
 		respOrder := copyOrder(cached)
 		mu.Unlock()
@@ -358,7 +378,7 @@ func IdempotencyTest(c *gin.Context) {
 		UpdatedAt:      now,
 	}
 
-	idempotentCache[req.Key] = order
+	idempotentCache[cacheKey] = order
 	paymentOrders[order.ID] = order
 	respOrder := copyOrder(order)
 	mu.Unlock()
@@ -417,7 +437,7 @@ func SecurityCheck(c *gin.Context) {
 	}
 
 	if ok && orderAmount != req.Amount {
-		checks = append(checks, fmt.Sprintf("❌ 金额校验: 请求金额=%d, 订单金额=%d", req.Amount, order.Amount))
+		checks = append(checks, fmt.Sprintf("❌ 金额校验: 请求金额=%d, 订单金额=%d", req.Amount, orderAmount))
 		passed = false
 	} else if ok {
 		checks = append(checks, "✅ 金额二次校验通过")

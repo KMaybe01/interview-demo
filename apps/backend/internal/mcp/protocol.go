@@ -62,6 +62,9 @@ const (
 	ErrCodeMethodNotFound = -32601
 	ErrCodeInvalidParams  = -32602
 	ErrCodeInternal       = -32603
+
+	// ErrCodeIdempotencyConflict 表示同一用户复用了幂等键但请求内容不同。
+	ErrCodeIdempotencyConflict = -32009
 )
 
 // Request 是 JSON-RPC 请求信封。

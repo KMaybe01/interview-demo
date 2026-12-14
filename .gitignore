@@ -43,3 +43,4 @@ apps/interview-docs/dist/
 *.tsbuildinfo
 .claude
 .trae
+.workbuddy/*

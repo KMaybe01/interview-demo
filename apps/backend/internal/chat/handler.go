@@ -135,14 +135,14 @@ func (h *Handler) Chat(c *gin.Context) {
 		agt := h.lookupAgent(req.AgentID)
 
 		if req.AgentID != "" && agt != nil {
-			response, err = agt.Execute(context.Background(), req.Content)
+			response, err = agt.Execute(c.Request.Context(), req.Content)
 		} else {
 			agentType := req.AgentType
 			if agentType == "" {
 				agentType = "react"
 			}
 			agt = h.createAgent(agentType, "聊天助手")
-			response, err = agt.Execute(context.Background(), req.Content)
+			response, err = agt.Execute(c.Request.Context(), req.Content)
 		}
 	} else {
 		modelName := req.Model
@@ -150,7 +150,7 @@ func (h *Handler) Chat(c *gin.Context) {
 			modelName = "gpt-3.5-turbo"
 		}
 		svc := h.selectLLMService(modelName)
-		resp, chatErr := svc.Chat(context.Background(), messages, modelName)
+		resp, chatErr := svc.Chat(c.Request.Context(), messages, modelName)
 		if chatErr != nil {
 			err = chatErr
 		} else {
@@ -248,23 +248,30 @@ func (h *Handler) ChatStream(c *gin.Context) {
 		log.Printf("[ChatStream] API error: %v", err)
 		go MockChatStreamReason(ctx, req.Content, err.Error(), ch)
 	} else {
-		go ReadStream(stream, ch)
+		// stream 由本 handler 创建，必须在此关闭；否则上游连接会一直占用。
+		defer stream.Close()
+		go ReadStreamWithContext(ctx, stream, ch)
 	}
 
 	var fullContent string
 
 	c.Stream(func(w io.Writer) bool {
-		chunk, ok := <-ch
-		if !ok {
+		// 客户端断开时 ctx 会被取消，避免永久阻塞在 <-ch 上。
+		select {
+		case <-ctx.Done():
 			return false
+		case chunk, ok := <-ch:
+			if !ok {
+				return false
+			}
+			if chunk.Done {
+				fmt.Fprintf(w, "data: [DONE]\n\n")
+				return false
+			}
+			fullContent += chunk.Content
+			fmt.Fprintf(w, "data: {\"content\": %q}\n\n", chunk.Content)
+			return true
 		}
-		if chunk.Done {
-			fmt.Fprintf(w, "data: [DONE]\n\n")
-			return false
-		}
-		fullContent += chunk.Content
-		fmt.Fprintf(w, "data: {\"content\": %q}\n\n", chunk.Content)
-		return true
 	})
 
 	if fullContent != "" {

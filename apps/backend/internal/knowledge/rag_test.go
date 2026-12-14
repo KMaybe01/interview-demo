@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"fmt"
 	"testing"
 
 	"interview-demo/backend/internal/model"
@@ -172,5 +173,76 @@ func TestCalculateSimilarity(t *testing.T) {
 	sim2 := s.calculateSimilarity("hello world", "zzzzzzz")
 	if sim2 < 0 {
 		t.Errorf("expected non-negative similarity, got %f", sim2)
+	}
+}
+
+// 检索必须受 topK 限制且按分数降序返回，同时文档元信息通过 O(1) 索引补全
+func TestSearchRespectsTopKAndOrder(t *testing.T) {
+	s := NewRAGService()
+	kb := s.CreateKnowledgeBase("topk", "")
+	for i := 0; i < 10; i++ {
+		s.AddDocument(kb.ID, model.Document{
+			Title:   fmt.Sprintf("doc-%02d", i),
+			Content: "querytoken common",
+		})
+	}
+
+	const topK = 3
+	response := s.Search("querytoken", kb.ID, topK)
+	if len(response.Results) != topK {
+		t.Fatalf("expected exactly %d results, got %d", topK, len(response.Results))
+	}
+	for i := 1; i < len(response.Results); i++ {
+		if response.Results[i-1].Score < response.Results[i].Score {
+			t.Fatalf("results not sorted descending: %f < %f",
+				response.Results[i-1].Score, response.Results[i].Score)
+		}
+	}
+	for _, result := range response.Results {
+		if result.DocTitle == "" {
+			t.Error("expected DocTitle to be resolved via document index")
+		}
+	}
+}
+
+// topK 大于候选数时不应越界
+func TestSearchTopKLargerThanCandidates(t *testing.T) {
+	s := NewRAGService()
+	kb := s.CreateKnowledgeBase("topk-large", "")
+	s.AddDocument(kb.ID, model.Document{Title: "one", Content: "querytoken content"})
+
+	response := s.Search("querytoken", kb.ID, 100)
+	if len(response.Results) != 1 {
+		t.Fatalf("expected 1 result, got %d", len(response.Results))
+	}
+}
+
+// 文档删除后 O(1) 索引同步清理
+func TestFindDocumentUsesIndexAndCleansOnDelete(t *testing.T) {
+	s := NewRAGService()
+	kb := s.CreateKnowledgeBase("index", "")
+	doc := s.AddDocument(kb.ID, model.Document{Title: "indexed", Content: "querytoken"})
+
+	got, exists := s.findDocument(doc.ID)
+	if !exists || got.Title != "indexed" {
+		t.Fatalf("expected indexed document, got %q exists=%v", got.Title, exists)
+	}
+
+	if !s.DeleteDocument(kb.ID, doc.ID) {
+		t.Fatal("expected delete to succeed")
+	}
+	if _, exists := s.findDocument(doc.ID); exists {
+		t.Fatal("expected document removed from index after delete")
+	}
+}
+
+// keywordScore 接收调用方预计算的小写 token
+func TestKeywordScoreWithLowercasedTokens(t *testing.T) {
+	s := NewRAGService()
+	if score := s.keywordScore([]string{"hello", "world"}, "HELLO there WORLD"); score != 1 {
+		t.Errorf("expected score 1, got %f", score)
+	}
+	if score := s.keywordScore(nil, "anything"); score != 0 {
+		t.Errorf("expected score 0 for empty tokens, got %f", score)
 	}
 }

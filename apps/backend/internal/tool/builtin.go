@@ -14,6 +14,16 @@ import (
 	"github.com/google/uuid"
 )
 
+// checkCtx 让内置工具在执行前响应取消信号，超时后能尽快退出，避免 goroutine 泄漏。
+func checkCtx(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+		return nil
+	}
+}
+
 // KnowledgeSearcher 是知识库检索能力的抽象，由 internal/knowledge 适配实现。
 // 这样工具层不反向依赖 RAG 包，保持依赖方向单向。
 type KnowledgeSearcher interface {
@@ -64,6 +74,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 2 * time.Second, Idempotent: false,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		now := clock()
 		if tz, ok := args["timezone"].(string); ok && tz != "" {
 			loc, err := time.LoadLocation(tz)
@@ -100,6 +113,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 2 * time.Second, Idempotent: true,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		expr, ok := args["expression"].(string)
 		if !ok || strings.TrimSpace(expr) == "" {
 			return "", fmt.Errorf("参数 expression 必填，例如 {\"expression\": \"1+2*3\"}")
@@ -124,6 +140,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 3 * time.Second, Idempotent: true,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		text, ok := args["text"].(string)
 		if !ok {
 			return "", fmt.Errorf("参数 text 必填")
@@ -165,6 +184,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 3 * time.Second, Idempotent: true,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		raw, ok := args["json"]
 		if !ok {
 			return "", fmt.Errorf("参数 json 必填")
@@ -210,6 +232,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 2 * time.Second, Idempotent: false,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		count := 1
 		switch v := args["count"].(type) {
 		case float64:
@@ -254,6 +279,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 		},
 		Level: LevelRead, Timeout: 3 * time.Second, Idempotent: true,
 	}, func(ctx context.Context, args map[string]any) (string, error) {
+		if err := checkCtx(ctx); err != nil {
+			return "", err
+		}
 		raw, ok := args["json"]
 		if !ok {
 			return "", fmt.Errorf("参数 json 必填")
@@ -316,6 +344,9 @@ func RegisterBuiltins(reg *Registry, opts BuiltinOptions) {
 			},
 			Level: LevelRead, Timeout: 8 * time.Second, Source: "knowledge", Idempotent: true,
 		}, func(ctx context.Context, args map[string]any) (string, error) {
+			if err := checkCtx(ctx); err != nil {
+				return "", err
+			}
 			query, ok := args["query"].(string)
 			if !ok || strings.TrimSpace(query) == "" {
 				return "", fmt.Errorf("参数 query 必填")

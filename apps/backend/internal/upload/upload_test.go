@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -319,6 +320,114 @@ func TestDownloadUpload_NotFound(t *testing.T) {
 
 	if w.Code != 404 {
 		t.Fatalf("expected 404, got %d", w.Code)
+	}
+}
+
+func TestInitUpload_RejectsOversizedMetadata(t *testing.T) {
+	uploadCleanup(t)
+	originalFileSize, originalChunkSize, originalChunks := maxUploadFileSize, maxUploadChunkSize, maxUploadChunks
+	defer func() {
+		maxUploadFileSize, maxUploadChunkSize, maxUploadChunks = originalFileSize, originalChunkSize, originalChunks
+	}()
+	maxUploadFileSize, maxUploadChunkSize, maxUploadChunks = 1024, 512, 4
+
+	body := `{"filename":"big.txt","fileSize":2048,"chunkSize":512,"totalChunks":4}`
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/upload/init", strings.NewReader(body))
+	c.Request.Header.Set("Content-Type", "application/json")
+
+	InitUpload(c)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for oversized file, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestUploadChunk_RejectsOutOfRangeIndex(t *testing.T) {
+	uploadCleanup(t)
+	uploadID := uploadInit(t, "range.txt")
+
+	var buf bytes.Buffer
+	mp := multipart.NewWriter(&buf)
+	mp.WriteField("uploadId", uploadID)
+	mp.WriteField("chunkIndex", "2")
+	mp.WriteField("hash", sha256Hex([]byte("data")))
+	part, _ := mp.CreateFormFile("chunk", "chunk_2")
+	part.Write([]byte("data"))
+	mp.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/upload/chunk", &buf)
+	c.Request.Header.Set("Content-Type", mp.FormDataContentType())
+
+	UploadChunk(c)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for out-of-range chunk index, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestUploadChunk_RejectsOversizedChunk(t *testing.T) {
+	uploadCleanup(t)
+	originalChunkSize := maxUploadChunkSize
+	defer func() { maxUploadChunkSize = originalChunkSize }()
+	maxUploadChunkSize = 4
+
+	id := fmt.Sprintf("upload_%d", time.Now().UnixNano())
+	uploadSessions.Store(id, &UploadSession{
+		ID: id, Filename: "small.txt", FileSize: 8, ChunkSize: 4, TotalChunks: 2,
+		Received: make(map[int]bool), CreatedAt: time.Now(),
+	})
+
+	data := []byte("12345")
+	var buf bytes.Buffer
+	mp := multipart.NewWriter(&buf)
+	mp.WriteField("uploadId", id)
+	mp.WriteField("chunkIndex", "0")
+	mp.WriteField("hash", sha256Hex(data))
+	part, _ := mp.CreateFormFile("chunk", "chunk_0")
+	part.Write(data)
+	mp.Close()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/upload/chunk", &buf)
+	c.Request.Header.Set("Content-Type", mp.FormDataContentType())
+
+	UploadChunk(c)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for oversized chunk, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestSanitizeFilenameAndSafePath(t *testing.T) {
+	if got := sanitizeFilename("../../etc/passwd"); got != "passwd" {
+		t.Fatalf("expected sanitized filename passwd, got %s", got)
+	}
+	if _, err := safeUploadPath("../escape.txt"); err == nil {
+		t.Fatal("expected path traversal to be rejected")
+	}
+}
+
+func TestFlushSessionsWritesSnapshot(t *testing.T) {
+	uploadCleanup(t)
+	originalSessionsFile := sessionsFile
+	sessionsFile = filepath.Join(t.TempDir(), "sessions.json")
+	defer func() {
+		flushSessionsIfDirty()
+		sessionsFile = originalSessionsFile
+	}()
+
+	uploadInit(t, "persist.txt")
+	saveSessions()
+	flushSessionsIfDirty()
+
+	raw, err := os.ReadFile(sessionsFile)
+	if err != nil {
+		t.Fatalf("failed to read sessions file: %v", err)
+	}
+	if !strings.Contains(string(raw), "persist.txt") {
+		t.Fatal("expected persisted session filename in sessions snapshot")
 	}
 }
 

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"testing"
+	"time"
 
 	"interview-demo/backend/internal/model"
 )
@@ -94,6 +95,66 @@ func TestCalculateImportance(t *testing.T) {
 	important := s.Add("imp", model.Message{Role: "user", Content: "请记住这个重要信息"})
 	if important.Importance <= normal.Importance {
 		t.Errorf("expected higher importance for important content, got %f", important.Importance)
+	}
+}
+
+func TestSlidingWindowLimitsMemoriesPerConversation(t *testing.T) {
+	original := maxMemoriesPerConversation
+	defer func() { maxMemoriesPerConversation = original }()
+	maxMemoriesPerConversation = 3
+
+	s := NewService()
+	for i := 0; i < 6; i++ {
+		s.Add("window", model.Message{Role: "user", Content: "msg"})
+	}
+	history := s.History("window", 10)
+	if len(history) != 3 {
+		t.Fatalf("expected sliding window of 3 memories, got %d", len(history))
+	}
+	for _, item := range history {
+		if item.Content != "msg" {
+			t.Fatalf("unexpected content in window: %s", item.Content)
+		}
+	}
+}
+
+func TestExpiredMemoriesArePruned(t *testing.T) {
+	originalTTL := memoryTTL
+	defer func() { memoryTTL = originalTTL }()
+	memoryTTL = 10 * time.Millisecond
+
+	s := NewService()
+	s.Add("expired", model.Message{Role: "user", Content: "天气"})
+	time.Sleep(20 * time.Millisecond)
+
+	if got := s.History("expired", 10); len(got) != 0 {
+		t.Fatalf("expected expired memories to be pruned, got %d", len(got))
+	}
+	if got := s.Search("expired", "天气", 5); len(got) != 0 {
+		t.Fatalf("expected no search hits after TTL, got %d", len(got))
+	}
+}
+
+func TestSearchUpdatesStoredAccessInfo(t *testing.T) {
+	s := NewService()
+	s.Add("access", model.Message{Role: "user", Content: "重要 天气"})
+
+	first := s.Search("access", "天气", 1)
+	if len(first) != 1 {
+		t.Fatal("expected one search hit")
+	}
+	if first[0].AccessCount != 1 {
+		t.Fatalf("expected returned access count 1, got %d", first[0].AccessCount)
+	}
+
+	stored := s.History("access", 1)
+	if len(stored) != 1 || stored[0].AccessCount != 1 {
+		t.Fatalf("expected stored access count 1, got %+v", stored)
+	}
+
+	second := s.Search("access", "天气", 1)
+	if len(second) != 1 || second[0].AccessCount != 2 {
+		t.Fatalf("expected access count 2 after second search, got %+v", second)
 	}
 }
 

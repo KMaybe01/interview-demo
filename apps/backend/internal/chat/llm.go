@@ -87,6 +87,9 @@ func (s *LLMService) Chat(ctx context.Context, messages []model.Message, modelNa
 	if err != nil {
 		return nil, fmt.Errorf("API 调用失败: %w", err)
 	}
+	if len(resp.Choices) == 0 {
+		return nil, fmt.Errorf("API 响应为空（choices 长度为 0）")
+	}
 
 	return &model.ChatResponse{
 		Message: model.Message{
@@ -124,48 +127,57 @@ func (s *LLMService) ChatStream(ctx context.Context, messages []model.Message, m
 	return stream, nil
 }
 
+// sendChunk 向 ch 发送一个分块；ctx 取消（客户端断开）时立即放弃发送，
+// 避免在没有接收方时永久阻塞在 channel 写入上。
+func sendChunk(ctx context.Context, ch chan<- model.StreamChunk, chunk model.StreamChunk) {
+	select {
+	case ch <- chunk:
+	case <-ctx.Done():
+	}
+}
+
+// ReadStream 保留原有签名以兼容外部调用方，内部使用 background ctx。
+// 需要响应客户端断连的场景请使用 ReadStreamWithContext。
 func ReadStream(stream *openai.ChatCompletionStream, ch chan<- model.StreamChunk) {
+	ReadStreamWithContext(context.Background(), stream, ch)
+}
+
+// ReadStreamWithContext 把流式响应写入 ch；ctx 取消时退出，
+// 防止客户端断开后仍向无人接收的 channel 写入造成 goroutine 泄漏。
+func ReadStreamWithContext(ctx context.Context, stream *openai.ChatCompletionStream, ch chan<- model.StreamChunk) {
 	defer close(ch)
 
 	for {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
 		response, err := stream.Recv()
 		if err == io.EOF {
-			ch <- model.StreamChunk{Done: true}
+			sendChunk(ctx, ch, model.StreamChunk{Done: true})
 			return
 		}
 
 		if err != nil {
-			ch <- model.StreamChunk{
+			sendChunk(ctx, ch, model.StreamChunk{
 				Content: fmt.Sprintf("错误: %v", err),
 				Done:    true,
-			}
+			})
 			return
 		}
 
 		if len(response.Choices) > 0 {
-			ch <- model.StreamChunk{
+			sendChunk(ctx, ch, model.StreamChunk{
 				Content: response.Choices[0].Delta.Content,
 				Done:    false,
-			}
+			})
 		}
 	}
 }
 
-func MockChatStream(ctx context.Context, input string, ch chan<- model.StreamChunk) {
-	defer close(ch)
-
-	mockResponses := []string{
-		"你好！我是 AI 助手。",
-		"我已经收到你的消息: ",
-		input,
-		"\n\n这是一个模拟的流式响应。由于没有配置 OPENAI_API_KEY，",
-		"系统使用本地模拟模式生成回复。",
-		"\n\n你可以设置 OPENAI_API_KEY 环境变量来启用真实的 AI 对话。",
-	}
-	doMock(ctx, ch, mockResponses)
-}
-
-// MockChatStreamReason 与 MockChatStream 类似，但支持传入自定义原因说明
+// MockChatStreamReason 在真实 API 不可用时生成降级的模拟流式响应（仅用于演示）。
 func MockChatStreamReason(ctx context.Context, input string, reason string, ch chan<- model.StreamChunk) {
 	defer close(ch)
 
@@ -179,12 +191,10 @@ func MockChatStreamReason(ctx context.Context, input string, reason string, ch c
 }
 
 func doMock(ctx context.Context, ch chan<- model.StreamChunk, responses []string) {
-
 	for _, text := range responses {
 		for _, r := range []rune(text) {
 			select {
 			case <-ctx.Done():
-				ch <- model.StreamChunk{Done: true}
 				return
 			case ch <- model.StreamChunk{Content: string(r), Done: false}:
 			}
@@ -192,7 +202,7 @@ func doMock(ctx context.Context, ch chan<- model.StreamChunk, responses []string
 		}
 	}
 
-	ch <- model.StreamChunk{Done: true}
+	sendChunk(ctx, ch, model.StreamChunk{Done: true})
 }
 
 type ResponseWithTools struct {
@@ -232,9 +242,12 @@ func (s *LLMService) ChatWithTools(ctx context.Context, messages []model.Message
 	if err != nil {
 		return nil, fmt.Errorf("API 调用失败: %w", err)
 	}
+	if len(resp.Choices) == 0 {
+		return nil, fmt.Errorf("API 响应为空（choices 长度为 0，无法提取工具调用）")
+	}
 
 	var toolCalls []model.ToolCall
-	if len(resp.Choices) > 0 && resp.Choices[0].Message.ToolCalls != nil {
+	if resp.Choices[0].Message.ToolCalls != nil {
 		for _, tc := range resp.Choices[0].Message.ToolCalls {
 			var args map[string]interface{}
 			if err := json.Unmarshal([]byte(tc.Function.Arguments), &args); err != nil {

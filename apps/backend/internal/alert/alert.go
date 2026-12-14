@@ -6,8 +6,8 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
-	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -16,21 +16,31 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+// allowedWSSOrigin is the exact Origin accepted for WebSocket upgrades.
+// An empty value rejects every request that carries an Origin header
+// (i.e. all cross-site browser connections).
 var allowedWSSOrigin string
 
-func init() {
-	allowedWSSOrigin = os.Getenv("CORS_ORIGIN")
-	if allowedWSSOrigin == "" {
-		allowedWSSOrigin = "*"
+// ConfigureAlertWS sets the exact origin allowed to open the alerts WebSocket.
+// main must call it after loading .env and before registering routes.
+// Passing an empty string (or "*") keeps cross-site upgrades disabled.
+func ConfigureAlertWS(origin string) {
+	origin = strings.TrimSpace(origin)
+	if origin == "*" {
+		origin = ""
 	}
+	allowedWSSOrigin = origin
 }
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		if allowedWSSOrigin == "*" {
-			return true
+		origin := r.Header.Get("Origin")
+		if allowedWSSOrigin == "" {
+			// Unconfigured: accept non-browser clients with no Origin, but
+			// never allow a cross-site browser connection.
+			return origin == ""
 		}
-		return r.Header.Get("Origin") == allowedWSSOrigin
+		return origin == allowedWSSOrigin
 	},
 }
 

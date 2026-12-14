@@ -17,6 +17,10 @@ func init() {
 
 func newTestAuth(t *testing.T) *Service {
 	t.Helper()
+	// Never rely on NewService's runtime-generated secret/password in tests.
+	t.Setenv("JWT_SECRET", "unit-test-jwt-secret-0123456789abcdef")
+	t.Setenv("AUTH_USERNAME", "admin")
+	t.Setenv("AUTH_PASSWORD", "admin123")
 	return NewService()
 }
 
@@ -42,6 +46,16 @@ func readBody(t *testing.T, w *httptest.ResponseRecorder, v any) {
 	t.Helper()
 	if err := json.Unmarshal(w.Body.Bytes(), v); err != nil {
 		t.Fatalf("json.Unmarshal: %v", err)
+	}
+}
+
+func TestTokenStore_MarkIfUnused(t *testing.T) {
+	s := newTokenStore(10)
+	if !s.MarkIfUnused("tok") {
+		t.Fatal("first MarkIfUnused should succeed")
+	}
+	if s.MarkIfUnused("tok") {
+		t.Fatal("second MarkIfUnused should fail (replay detected)")
 	}
 }
 
@@ -179,6 +193,29 @@ func TestRefreshToken_Replay(t *testing.T) {
 	}
 }
 
+func TestRefreshToken_MissingSessionIsRejected(t *testing.T) {
+	auth := newTestAuth(t)
+	nonce := "test-nonce-no-session"
+	rt := testRefreshToken(t, auth, "user_without_session", nonce)
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/auth/refresh",
+		strings.NewReader(`{"refresh_token":"`+rt+`"}`))
+	c.Request.Header.Set("Content-Type", "application/json")
+
+	auth.RefreshToken(c)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 when session is missing, got %d: %s", w.Code, w.Body.String())
+	}
+	var body map[string]any
+	readBody(t, w, &body)
+	if code, _ := body["code"].(string); code != "SESSION_REPLACED" {
+		t.Fatalf("expected code SESSION_REPLACED, got %q", code)
+	}
+}
+
 func TestRefreshToken_InvalidToken(t *testing.T) {
 	auth := newTestAuth(t)
 
@@ -257,6 +294,23 @@ func TestCheckToken_Valid(t *testing.T) {
 	readBody(t, w, &body)
 	if v, _ := body["valid"].(bool); !v {
 		t.Fatal("expected valid=true")
+	}
+}
+
+func TestCheckToken_WrongScheme(t *testing.T) {
+	auth := newTestAuth(t)
+	at := testAccessToken(t, auth, "user_check", "")
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodGet, "/api/auth/check", nil)
+	// A malformed scheme must be rejected even when a valid JWT follows it.
+	c.Request.Header.Set("Authorization", "Basic "+at)
+
+	auth.CheckToken(c)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
 	}
 }
 
@@ -406,9 +460,10 @@ func TestAuthMiddleware_SessionReplaced(t *testing.T) {
 	}
 }
 
-func TestAuthMiddleware_NoSessionRecord(t *testing.T) {
+func TestAuthMiddleware_MissingSessionRejected(t *testing.T) {
 	auth := newTestAuth(t)
-	// No sessions entry for this user — should pass through
+	// No sessions entry for this user — a token without a matching nonce
+	// must be rejected rather than silently accepted.
 	at := testAccessToken(t, auth, "user_unknown", "some-nonce")
 
 	mw := auth.AuthMiddleware()
@@ -419,10 +474,33 @@ func TestAuthMiddleware_NoSessionRecord(t *testing.T) {
 
 	mw(c)
 
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected 200 (pass through), got %d: %s", w.Code, w.Body.String())
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
 	}
-	if c.IsAborted() {
-		t.Fatal("expected context NOT to be aborted")
+	if !c.IsAborted() {
+		t.Fatal("expected context to be aborted")
+	}
+}
+
+func TestAuthMiddleware_WrongScheme(t *testing.T) {
+	auth := newTestAuth(t)
+	nonce := "test-mw-scheme"
+	auth.sessions.Store("user_scheme", nonce)
+	t.Cleanup(func() { auth.sessions.Delete("user_scheme") })
+	at := testAccessToken(t, auth, "user_scheme", nonce)
+
+	mw := auth.AuthMiddleware()
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodGet, "/api/test", nil)
+	c.Request.Header.Set("Authorization", "Basic "+at)
+
+	mw(c)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d: %s", w.Code, w.Body.String())
+	}
+	if !c.IsAborted() {
+		t.Fatal("expected context to be aborted")
 	}
 }

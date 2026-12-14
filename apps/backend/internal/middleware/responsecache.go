@@ -1,12 +1,9 @@
 package middleware
 
 import (
-	"bytes"
 	"crypto/md5"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -30,11 +27,7 @@ type ResponseCache struct {
 	ttl     time.Duration
 }
 
-var defaultCache *ResponseCache
-
-func init() {
-	defaultCache = NewResponseCache(200, 30*time.Second)
-}
+var defaultCache = NewResponseCache(200, 30*time.Second)
 
 func NewResponseCache(maxSize int, ttl time.Duration) *ResponseCache {
 	return &ResponseCache{
@@ -45,32 +38,29 @@ func NewResponseCache(maxSize int, ttl time.Duration) *ResponseCache {
 	}
 }
 
+// cacheKey is only meaningful for idempotent GET requests. It never reads the
+// request body (which cannot be replayed safely) and includes the query string
+// so distinct parameter sets do not share a cache entry.
 func cacheKey(c *gin.Context) string {
-	body := ""
-	if c.Request.Body != nil {
-		bodyBytes, _ := io.ReadAll(c.Request.Body)
-		_ = c.Request.Body.Close()
-		c.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
-		body = string(bodyBytes)
-	}
-	raw := fmt.Sprintf("%s:%s:%s", c.Request.Method, c.Request.URL.Path, body)
+	raw := fmt.Sprintf("%s:%s:%s", c.Request.Method, c.Request.URL.Path, c.Request.URL.RawQuery)
 	hash := md5.Sum([]byte(raw))
 	return hex.EncodeToString(hash[:])
 }
 
+// isCacheablePath excludes read/write-mixed endpoints that must never be
+// served from a response cache (LLM chats, tool calls, MCP/A2A, SSE streams).
+func isCacheablePath(path string) bool {
+	return !strings.HasPrefix(path, "/api/chat") &&
+		!strings.HasPrefix(path, "/api/agents") &&
+		!strings.HasPrefix(path, "/api/ai/") &&
+		!strings.HasPrefix(path, "/api/sse/")
+}
+
 func ResponseCacher() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet && c.Request.Method != http.MethodPost {
-			c.Next()
-			return
-		}
-
-		// /api/ai/* 是 LLM/MCP/A2A 的读写混合端点：
-		// 聊天、工具调用、MCP tools/call 都不能被响应缓存命中，否则会返回过期答案。
-		if strings.HasPrefix(c.Request.URL.Path, "/api/chat") ||
-			strings.HasPrefix(c.Request.URL.Path, "/api/agents") ||
-			strings.HasPrefix(c.Request.URL.Path, "/api/ai/") ||
-			strings.HasPrefix(c.Request.URL.Path, "/api/sse/") {
+		// Only idempotent GET requests are eligible for caching. POST/PUT/DELETE
+		// (and "unsafe" GET paths) pass through without any body interception.
+		if c.Request.Method != http.MethodGet || !isCacheablePath(c.Request.URL.Path) {
 			c.Next()
 			return
 		}
@@ -90,6 +80,8 @@ func ResponseCacher() gin.HandlerFunc {
 			return
 		}
 
+		// Wrap the writer only for the GET that may actually be cached, so
+		// other requests do not pay the cost of copying every response body.
 		writer := &cacheWriter{body: &strings.Builder{}, ResponseWriter: c.Writer}
 		c.Writer = writer
 
@@ -129,9 +121,4 @@ func (w *cacheWriter) WriteString(s string) (int, error) {
 }
 
 func (w *cacheWriter) WriteHeaderNow() {
-}
-
-func InitCache() {
-	defaultCache = NewResponseCache(200, 30*time.Second)
-	_ = json.NewEncoder(nil)
 }

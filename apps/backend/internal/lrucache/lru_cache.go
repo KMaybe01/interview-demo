@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -38,6 +39,31 @@ var serviceStatuses = []string{"healthy", "warning", "critical"}
 var logLevelsLRU = []string{"INFO", "WARN", "ERROR", "DEBUG"}
 var logSources = []string{"api-gateway", "user-svc", "order-svc", "payment-svc", "cache-svc"}
 
+// 固定文本只格式化一次，避免每次请求重复构造相同字符串。
+var (
+	serviceNames = func() []string {
+		names := make([]string, 30)
+		for i := range names {
+			names[i] = "service-" + fmt.Sprintf("%03d", i+1)
+		}
+		return names
+	}()
+	logLevelTags = func() []string {
+		tags := make([]string, len(logLevelsLRU))
+		for i, level := range logLevelsLRU {
+			tags[i] = "[" + level + "]"
+		}
+		return tags
+	}()
+	logTraceIDs = func() []string {
+		ids := make([]string, 200)
+		for i := range ids {
+			ids[i] = "trace-" + fmt.Sprintf("%06d", i+1)
+		}
+		return ids
+	}()
+)
+
 // GetServices  godoc
 // @Summary     服务列表
 // @Description 返回模拟的服务实例列表（含名称、状态、区域、QPS、P99），用于演示 LRU 缓存
@@ -51,7 +77,7 @@ func Services(c *gin.Context) {
 	for i := range 30 {
 		services[i] = ServiceItem{
 			ID:     i + 1,
-			Name:   "service-" + fmt.Sprintf("%03d", i+1),
+			Name:   serviceNames[i],
 			Status: serviceStatuses[i%3],
 			Region: serviceRegions[i%5],
 			QPS:    rand.Intn(5000) + 500,
@@ -94,11 +120,12 @@ func Logs(c *gin.Context) {
 	for i := range 200 {
 		lvl := logLevelsLRU[i%4]
 		logs[i] = LogEntry{
-			ID:      i + 1,
-			Level:   lvl,
-			Time:    now.Add(-time.Duration(i) * time.Minute).Format("15:04:05"),
-			Source:  logSources[i%5],
-			Message: fmt.Sprintf("[%s] request processed in %dms — trace-%06d", lvl, rand.Intn(100)+1, i+1),
+			ID:     i + 1,
+			Level:  lvl,
+			Time:   now.Add(-time.Duration(i) * time.Minute).Format("15:04:05"),
+			Source: logSources[i%5],
+			Message: logLevelTags[i%len(logLevelsLRU)] + " request processed in " +
+				strconv.Itoa(rand.Intn(100)+1) + "ms — " + logTraceIDs[i],
 		}
 	}
 	c.JSON(http.StatusOK, gin.H{"logs": logs})

@@ -12,6 +12,33 @@ import (
 
 // Helper functions (parseRate, computeBatchConfig, etc.)
 
+func TestAlertWSCheckOrigin(t *testing.T) {
+	req := func(origin string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/ws/alerts", nil)
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		return r
+	}
+
+	ConfigureAlertWS("")
+	if upgrader.CheckOrigin(req("https://evil.example")) {
+		t.Fatal("cross-site request must be rejected when no origin is configured")
+	}
+	if !upgrader.CheckOrigin(req("")) {
+		t.Fatal("request without Origin should be accepted (non-browser client)")
+	}
+
+	ConfigureAlertWS("https://app.example")
+	t.Cleanup(func() { ConfigureAlertWS("") })
+	if !upgrader.CheckOrigin(req("https://app.example")) {
+		t.Fatal("configured origin must be accepted")
+	}
+	if upgrader.CheckOrigin(req("https://evil.example")) {
+		t.Fatal("unconfigured origin must be rejected")
+	}
+}
+
 func TestParseRate_Default(t *testing.T) {
 	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodGet, "/api/alerts", nil)

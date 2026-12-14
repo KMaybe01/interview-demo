@@ -10,6 +10,12 @@ import (
 	"interview-demo/backend/internal/model"
 )
 
+// 每会话保留的最近消息数与存活时间；进程内演示使用，超出即淘汰。
+var (
+	maxMemoriesPerConversation = 200
+	memoryTTL                  = 24 * time.Hour
+)
+
 type Service struct {
 	memories map[string][]model.Memory
 	mu       sync.RWMutex
@@ -19,6 +25,34 @@ func NewService() *Service {
 	return &Service{
 		memories: make(map[string][]model.Memory),
 	}
+}
+
+// pruneExpiredLocked 清理单会话中已超过 TTL 的记忆，调用方必须持有写锁。
+func (s *Service) pruneExpiredLocked(conversationID string, now time.Time) {
+	if memoryTTL <= 0 {
+		return
+	}
+	items := s.memories[conversationID]
+	if len(items) == 0 {
+		return
+	}
+	kept := items[:0]
+	for _, item := range items {
+		if now.Sub(item.CreatedAt) <= memoryTTL {
+			kept = append(kept, item)
+		}
+	}
+	if len(kept) == 0 {
+		delete(s.memories, conversationID)
+		return
+	}
+	s.memories[conversationID] = kept
+}
+
+func (s *Service) pruneExpired(conversationID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pruneExpiredLocked(conversationID, time.Now())
 }
 
 func (s *Service) Add(conversationID string, msg model.Message) model.Memory {
@@ -36,26 +70,45 @@ func (s *Service) Add(conversationID string, msg model.Message) model.Memory {
 		AccessCount:    0,
 	}
 
+	s.pruneExpiredLocked(conversationID, time.Now())
 	s.memories[conversationID] = append(s.memories[conversationID], memory)
+	if maxMemoriesPerConversation > 0 && len(s.memories[conversationID]) > maxMemoriesPerConversation {
+		items := s.memories[conversationID]
+		s.memories[conversationID] = items[len(items)-maxMemoriesPerConversation:]
+	}
 	return memory
 }
 
 func (s *Service) Search(conversationID string, query string, topK int) []model.Memory {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	memories, exists := s.memories[conversationID]
-	if !exists {
+	if topK <= 0 {
 		return []model.Memory{}
 	}
+	s.pruneExpired(conversationID)
+	now := time.Now()
+
+	// 读锁下只复制候选快照，打分与排序在锁外完成。
+	s.mu.RLock()
+	memories, exists := s.memories[conversationID]
+	if !exists || len(memories) == 0 {
+		s.mu.RUnlock()
+		return []model.Memory{}
+	}
+	candidates := make([]model.Memory, 0, len(memories))
+	for _, m := range memories {
+		if memoryTTL > 0 && now.Sub(m.CreatedAt) > memoryTTL {
+			continue
+		}
+		candidates = append(candidates, m)
+	}
+	s.mu.RUnlock()
 
 	type scoredMemory struct {
 		memory model.Memory
 		score  float64
 	}
 
-	var scored []scoredMemory
-	for _, m := range memories {
+	scored := make([]scoredMemory, 0, len(candidates))
+	for _, m := range candidates {
 		score := s.calculateRelevanceScore(m.Content, query)
 		if score > 0 {
 			scored = append(scored, scoredMemory{memory: m, score: score})
@@ -70,17 +123,31 @@ func (s *Service) Search(conversationID string, query string, topK int) []model.
 		topK = len(scored)
 	}
 
-	result := make([]model.Memory, topK)
-	for i := 0; i < topK; i++ {
-		result[i] = scored[i].memory
-		result[i].AccessedAt = time.Now()
-		result[i].AccessCount++
+	// 命中记录原地更新访问信息并写回底层 slice，不再只改返回值副本。
+	result := make([]model.Memory, 0, topK)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	stored := s.memories[conversationID]
+	for _, item := range scored[:topK] {
+		for i := range stored {
+			if stored[i].ID != item.memory.ID {
+				continue
+			}
+			stored[i].AccessedAt = now
+			stored[i].AccessCount++
+			result = append(result, stored[i])
+			break
+		}
 	}
-
 	return result
 }
 
 func (s *Service) History(conversationID string, limit int) []model.Memory {
+	if limit <= 0 {
+		return []model.Memory{}
+	}
+	s.pruneExpired(conversationID)
+
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -102,6 +169,8 @@ func (s *Service) History(conversationID string, limit int) []model.Memory {
 }
 
 func (s *Service) Summarize(conversationID string) string {
+	s.pruneExpired(conversationID)
+
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 

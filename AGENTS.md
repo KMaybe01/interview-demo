@@ -195,7 +195,7 @@ interface DynamicFormHandle {
 | 文件 | 职责 |
 |------|------|
 | `stores/authStore.ts` | Zustand 认证状态 (user, isLoggedIn, login/logout) |
-| `pages/Login.tsx` | 登录表单 (admin/admin123)，使用 CSS Module |
+| `pages/Login.tsx` | 登录表单（前端仍预填 admin/admin123；后端口令由 `AUTH_PASSWORD` 控制，未设置时随机生成），使用 CSS Module |
 | `components/AuthGuard.tsx` | 路由守卫，ref 同步初始化免闪烁，未登录重定向 /login |
 | `utils/fetchClient.ts` | Axios 封装，自动 Bearer Token、401 无感刷新、失败后清除 Token 跳转 /login |
 | `utils/token.ts` | localStorage 管理 access_token / refresh_token |
@@ -232,15 +232,15 @@ PageTracker (App.tsx 中包裹每个路由)
 |----|------|
 | `agent` | 智能体引擎（ReAct / Function Calling / Multi-Agent） |
 | `alert` | 多协议告警（WebSocket / SSE / HTTP Polling 统一分发） |
-| `auth` | JWT 双 Token 认证（登录/刷新/重放检测/ Session Nonce） |
+| `auth` | JWT 双 Token 认证（登录/刷新/原子重放检测/Session Nonce，缺会话即拒绝，密钥与口令无硬编码默认值） |
 | `chat` | LLM 对话（流式 / 模型管理 / 对话历史 / OpenAI/DeepSeek/Ollama） |
 | `encryptedlog` | 加密日志流（RSA 密钥交换 + AES-256-GCM 加密） |
-| `gis` | GIS 随机点位生成（上限 50 万点） |
+| `gis` | GIS 随机点位生成（json.Encoder 流式输出，单次上限 20 万点） |
 | `health` | 健康检查端点 |
 | `knowledge` | RAG 知识库（文档加载 / 分块 / 嵌入 / 向量搜索） |
 | `lrucache` | LRU 缓存演示（服务列表 / 配置 / 日志） |
 | `memory` | 对话记忆管理 |
-| `middleware` | CORS 中间件 |
+| `middleware` | CORS（默认禁用跨域，Origin 加载 .env 后注入）/ PromptGuard（复用 guard 规则源）/ ResponseCache（仅 GET） |
 | `model` | 领域类型（按 domain 拆分 7 个文件） |
 | `payment` | 支付状态机（7 状态 × 6 驱动）+ 幂等性 + 指数退避重试 + 安全校验 |
 | `rbac` | RBAC 位运算权限校验 |

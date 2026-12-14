@@ -461,21 +461,27 @@ func (s *MultiAgentSystem) RouteMessage(input string) *Agent {
 }
 
 func (s *MultiAgentSystem) ExecuteWorkflow(ctx context.Context, workflow []WorkflowStep) (string, error) {
-	var results []string
+	results := make([]string, 0, len(workflow))
 
-	for _, step := range workflow {
-		agent := s.Agents[step.AgentID]
+	for i := range workflow {
+		s.mu.RLock()
+		agent := s.Agents[workflow[i].AgentID]
+		s.mu.RUnlock()
 		if agent == nil {
-			return "", fmt.Errorf("智能体 %s 不存在", step.AgentID)
+			return "", fmt.Errorf("智能体 %s 不存在", workflow[i].AgentID)
 		}
 
-		result, err := agent.Execute(ctx, step.Input)
+		result, err := agent.Execute(ctx, workflow[i].Input)
 		if err != nil {
 			return "", fmt.Errorf("步骤执行失败: %v", err)
 		}
 
 		results = append(results, result)
-		step.Input = result
+		// 写回调用方 slice，下一步使用本步结果形成链式工作流。
+		workflow[i].Input = result
+		if i+1 < len(workflow) {
+			workflow[i+1].Input = result
+		}
 	}
 
 	return strings.Join(results, "\n"), nil

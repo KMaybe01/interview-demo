@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -164,20 +165,19 @@ func (l *DocLoader) loadFilesAsKB(mdFiles []string, basePath, kbName, kbDesc str
 			},
 		}
 
-		l.ragService.AddDocument(kb.ID, doc)
-
-		chunks := l.chunkerManager.ChunkDocument(string(content), mimeType)
-		for _, chunk := range chunks {
+		// 复用 AddDocument 已生成的分块，避免二次分块并保持 chunk ID 一致
+		addedDoc := l.ragService.AddDocument(kb.ID, doc)
+		chunks := l.ragService.DocumentChunks(kb.ID, addedDoc.ID)
+		for i := range chunks {
+			chunk := chunks[i]
 			result, err := l.embeddingSvc.EmbedText(chunk.Content)
 			if err != nil {
-				fmt.Printf("⚠️  生成嵌入失败 [%s]: %v\n", title, err)
+				log.Printf("生成嵌入失败 [%s/%s]: %v", title, chunk.ID, err)
 				continue
 			}
-			_ = l.vectorDB.InsertVector(kb.ID, result.Vector, chunk.Metadata, &model.DocumentChunk{
-				ID:         fmt.Sprintf("%d", chunk.Index),
-				Content:    chunk.Content,
-				ChunkIndex: chunk.Index,
-			})
+			if err := l.vectorDB.InsertVector(kb.ID, result.Vector, chunk.Metadata, &chunk); err != nil {
+				log.Printf("存储向量失败 [%s/%s]: %v", title, chunk.ID, err)
+			}
 		}
 
 		totalChunks += len(chunks)

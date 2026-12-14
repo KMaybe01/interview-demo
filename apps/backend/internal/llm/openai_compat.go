@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -51,12 +52,31 @@ type CompatProvider struct {
 	lastErr error
 }
 
+// newProviderTransport 构造 provider 专用的 HTTP Transport。
+//
+// go-openai 默认用 &http.Client{}（零值 Transport），不限制每主机空闲连接数、
+// 也不设置响应头超时；高并发下会堆积连接，慢端点还可能一直挂住请求。
+// 注意 ResponseHeaderTimeout 只约束“收到响应头”的耗时，不会影响 SSE 流式读取。
+func newProviderTransport() *http.Transport {
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   16,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 30 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
+}
+
 // NewCompatProvider 创建一个 OpenAI 兼容 provider。
 func NewCompatProvider(cfg CompatConfig) *CompatProvider {
 	oc := openai.DefaultConfig(cfg.APIKey)
 	if cfg.BaseURL != "" {
 		oc.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	}
+	// 显式注入连接池与超时，不依赖 go-openai 的默认 HTTP 客户端配置。
+	oc.HTTPClient = &http.Client{Transport: newProviderTransport()}
 	client := openai.NewClientWithConfig(oc)
 	return &CompatProvider{cfg: cfg, client: client}
 }
@@ -114,20 +134,20 @@ func (p *CompatProvider) Chat(ctx context.Context, req Request) (*Response, erro
 	}
 	p.record(nil)
 
+	// 必须先校验 choices：部分兼容端点在限流/空回复时会返回 200 + 空 choices。
+	if len(resp.Choices) == 0 {
+		return nil, fmt.Errorf("[%s] 对话响应为空（choices 长度为 0）", p.cfg.ID)
+	}
 	out := &Response{
-		Model:     resp.Model,
-		Provider:  p.cfg.ID,
-		Usage:     Usage{PromptTokens: resp.Usage.PromptTokens, CompletionTokens: resp.Usage.CompletionTokens, TotalTokens: resp.Usage.TotalTokens},
-		ToolCalls: convertToolCalls(resp.Choices[0].Message.ToolCalls),
+		Model:        resp.Model,
+		Provider:     p.cfg.ID,
+		Usage:        Usage{PromptTokens: resp.Usage.PromptTokens, CompletionTokens: resp.Usage.CompletionTokens, TotalTokens: resp.Usage.TotalTokens},
+		ToolCalls:    convertToolCalls(resp.Choices[0].Message.ToolCalls),
+		Content:      resp.Choices[0].Message.Content,
+		FinishReason: string(resp.Choices[0].FinishReason),
 	}
-	if resp.Model != "" {
-		out.Model = resp.Model
-	} else {
+	if resp.Model == "" {
 		out.Model = req.Model
-	}
-	if len(resp.Choices) > 0 {
-		out.Content = resp.Choices[0].Message.Content
-		out.FinishReason = string(resp.Choices[0].FinishReason)
 	}
 	return out, nil
 }
@@ -349,12 +369,15 @@ func MergeToolCallDeltas(deltas []ToolCallDelta) []ToolCall {
 		return nil
 	}
 	byIndex := make(map[int]*ToolCall)
+	// 参数分片可能很多，用 strings.Builder 逐片追加，避免 += 造成 O(n²) 拷贝。
+	argsBuilder := make(map[int]*strings.Builder)
 	order := make([]int, 0, len(deltas))
 	for _, d := range deltas {
 		tc, ok := byIndex[d.Index]
 		if !ok {
 			tc = &ToolCall{Type: "function"}
 			byIndex[d.Index] = tc
+			argsBuilder[d.Index] = &strings.Builder{}
 			order = append(order, d.Index)
 		}
 		if tc.ID == "" && d.ID != "" {
@@ -363,11 +386,13 @@ func MergeToolCallDeltas(deltas []ToolCallDelta) []ToolCall {
 		if tc.Function.Name == "" && d.Name != "" {
 			tc.Function.Name = d.Name
 		}
-		tc.Function.Arguments += d.Arguments
+		argsBuilder[d.Index].WriteString(d.Arguments)
 	}
 	out := make([]ToolCall, 0, len(order))
 	for _, idx := range order {
-		out = append(out, *byIndex[idx])
+		tc := *byIndex[idx]
+		tc.Function.Arguments = argsBuilder[idx].String()
+		out = append(out, tc)
 	}
 	return out
 }

@@ -106,3 +106,56 @@ func TestTextPreprocessor(t *testing.T) {
 		t.Errorf("expected multiple sentences, got %d", len(sentences))
 	}
 }
+
+// 重叠大于切出长度时也不能原地打转（rune 边界用 DecodeRuneInString 推进）
+func TestRecursiveChunkerOverlapLargerThanChunk(t *testing.T) {
+	c := &TextChunker{
+		Strategy:     ChunkingRecursive,
+		ChunkSize:    10,
+		ChunkOverlap: 20,
+		Separators:   []string{"。", ""},
+	}
+	text := strings.Repeat("中文句子。", 30)
+	chunks := c.ChunkText(text)
+	if len(chunks) == 0 {
+		t.Fatal("expected chunks for multibyte recursive text")
+	}
+	for _, chunk := range chunks {
+		if !strings.Contains(text, strings.TrimSpace(chunk.Content)) {
+			t.Errorf("chunk content not from source: %q", chunk.Content)
+		}
+	}
+}
+
+// markdown 分块改用 Builder 后内容不能丢失
+func TestMarkdownChunkerKeepsAllContent(t *testing.T) {
+	c := NewTextChunker(ChunkingMarkdown)
+	text := "# Title\n\n" + strings.Repeat("content line\n", 200) + "\n## Section\n\nlast line"
+	chunks := c.ChunkText(text)
+	if len(chunks) < 2 {
+		t.Fatalf("expected multiple chunks, got %d", len(chunks))
+	}
+	var joined strings.Builder
+	for _, chunk := range chunks {
+		joined.WriteString(chunk.Content)
+		joined.WriteString("\n")
+	}
+	all := joined.String()
+	for _, want := range []string{"# Title", "content line", "## Section", "last line"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("expected combined chunks to contain %q", want)
+		}
+	}
+}
+
+// 预编译正则复用：重复调用结果一致
+func TestTextPreprocessorRepeatedCalls(t *testing.T) {
+	p := NewTextPreprocessor()
+	text := "  hello <script>   world  "
+	first := p.Clean(text)
+	for i := 0; i < 100; i++ {
+		if got := p.Clean(text); got != first {
+			t.Fatalf("Clean result changed across calls: %q != %q", got, first)
+		}
+	}
+}

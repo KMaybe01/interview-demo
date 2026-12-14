@@ -19,10 +19,11 @@ import (
 func (s *Service) Chat(ctx context.Context, req ChatRequest) (*ChatOutcome, error) {
 	started := s.now()
 	trace := s.recorder.StartTrace("ai.chat")
+	// 覆盖所有提前 return（护栏拦截 / 无 provider / 降级失败）
+	defer s.recorder.EndTrace(trace)
 
 	messages, hits, guardErr := s.resolveMessages(ctx, req)
 	if guardErr != nil {
-		s.recorder.EndTrace(trace)
 		return &ChatOutcome{
 			Blocked:     true,
 			BlockReason: guardErr.Reason,
@@ -75,7 +76,6 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest) (*ChatOutcome, erro
 				resp = fbResp
 				outcome.Degraded = true
 			} else {
-				s.recorder.EndTrace(trace)
 				return nil, err
 			}
 		}
@@ -127,7 +127,8 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest) (*ChatOutcome, erro
 				callRec.Result = result.Content
 				callRec.IsError = result.IsError
 				callRec.DurationMs = result.Duration.Milliseconds()
-				callRec.Approved = req.AutoApprove
+				// 放行状态来自服务端审批记录，不采信请求体布尔值
+				_, callRec.Approved = s.approvals.ApprovedForCall(call.ID, call.Function.Name, call.ArgumentsMap())
 			}
 			rec.ToolCalls = append(rec.ToolCalls, callRec)
 			s.recorder.EndSpan(toolSpan, execErr)
@@ -190,7 +191,6 @@ func (s *Service) Chat(ctx context.Context, req ChatRequest) (*ChatOutcome, erro
 		Degraded:         outcome.Degraded,
 	}
 	s.recorder.RecordRun(run)
-	s.recorder.EndTrace(trace)
 	outcome.RunID = run.ID
 	return outcome, nil
 }
@@ -216,6 +216,8 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 
 	go func() {
 		defer close(out)
+		// 覆盖护栏拦截、降级失败、ctx 取消等所有提前 return
+		defer s.recorder.EndTrace(trace)
 
 		started := s.now()
 		emit := func(ev StreamEvent) bool {
@@ -229,24 +231,31 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 
 		messages, hits, guardErr := s.resolveMessages(ctx, req)
 		if guardErr != nil {
-			s.recorder.EndTrace(trace)
-			emit(streamEvent(EventError, ErrorData{Message: guardErr.Reason, Code: "input_blocked", TraceID: trace.TraceID}))
+			if !emit(streamEvent(EventError, ErrorData{
+				Message: guardErr.Reason, Code: "input_blocked", TraceID: trace.TraceID,
+			})) {
+				return
+			}
 			return
 		}
 
 		// runId 提前生成并下发：前端可在首帧就拿到它，用于后续关联 trace 与反馈
 		runID := newRunID()
-		emit(streamEvent(EventStart, StartData{
+		if !emit(streamEvent(EventStart, StartData{
 			RunID:     runID,
 			TraceID:   trace.TraceID,
 			Model:     model,
 			Provider:  provider.ID(),
 			MaxSteps:  s.cfg.MaxSteps,
 			ToolCount: len(toolSchema),
-		}))
+		})) {
+			return
+		}
 
 		if len(hits) > 0 {
-			emit(streamEvent(EventSources, SourcesData{Items: hits, TopK: len(hits)}))
+			if !emit(streamEvent(EventSources, SourcesData{Items: hits, TopK: len(hits)})) {
+				return
+			}
 		}
 
 		totalUsage := llm.Usage{}
@@ -275,7 +284,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 					chunks = fbChunks
 					degraded = true
 				} else {
-					emit(streamEvent(EventError, ErrorData{Message: err.Error(), TraceID: trace.TraceID}))
+					if !emit(streamEvent(EventError, ErrorData{Message: err.Error(), TraceID: trace.TraceID})) {
+						return
+					}
 					return
 				}
 			}
@@ -286,7 +297,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 
 			for chunk := range chunks {
 				if chunk.Err != nil {
-					emit(streamEvent(EventError, ErrorData{Message: chunk.Err.Error(), TraceID: trace.TraceID}))
+					if !emit(streamEvent(EventError, ErrorData{Message: chunk.Err.Error(), TraceID: trace.TraceID})) {
+						return
+					}
 					s.recorder.EndSpan(span, chunk.Err)
 					return
 				}
@@ -295,12 +308,30 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 						firstDeltaAt = s.now()
 					}
 					content.WriteString(chunk.Content)
-					if !emit(streamEvent(EventDelta, DeltaData{Text: chunk.Content})) {
+					// 输出护栏：与 Chat 共用 guard.InspectOutput，命中即替换文本
+					deltaText := chunk.Content
+					switch inspected := guard.InspectOutput(chunk.Content); inspected.Verdict {
+					case guard.VerdictBlock:
+						finishReason = "blocked_pii"
+						deltaText = "输出包含敏感信息已被拦截。"
+					case guard.VerdictRewrite:
+						deltaText = inspected.Text
+					}
+					if !emit(streamEvent(EventDelta, DeltaData{Text: deltaText})) {
 						return
 					}
 				}
 				if chunk.Reasoning != "" {
-					emit(streamEvent(EventReasoning, DeltaData{Text: chunk.Reasoning}))
+					reasonText := chunk.Reasoning
+					if inspected := guard.InspectOutput(chunk.Reasoning); inspected.Verdict != guard.VerdictAllow {
+						reasonText = inspected.Text
+						if inspected.Verdict == guard.VerdictBlock {
+							finishReason = "blocked_pii"
+						}
+					}
+					if !emit(streamEvent(EventReasoning, DeltaData{Text: reasonText})) {
+						return
+					}
 				}
 				if len(chunk.ToolCallDeltas) > 0 {
 					deltas = append(deltas, chunk.ToolCallDeltas...)
@@ -315,7 +346,7 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 					degraded = true
 				}
 			}
-			if stepFinish != "" {
+			if stepFinish != "" && finishReason != "blocked_pii" {
 				finishReason = stepFinish
 			}
 			s.recorder.EndSpan(span, nil)
@@ -326,7 +357,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 				break
 			}
 
-			emit(streamEvent(EventStep, StepData{Index: step, MaxSteps: s.cfg.MaxSteps, ToolCalls: len(calls)}))
+			if !emit(streamEvent(EventStep, StepData{Index: step, MaxSteps: s.cfg.MaxSteps, ToolCalls: len(calls)})) {
+				return
+			}
 
 			pending := 0
 			limit := len(calls)
@@ -335,25 +368,29 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 			}
 			for _, call := range calls[:limit] {
 				toolCalls++
-				emit(streamEvent(EventToolCall, ToolCallData{
+				if !emit(streamEvent(EventToolCall, ToolCallData{
 					ID:        call.ID,
 					Name:      call.Function.Name,
 					Arguments: call.ArgumentsMap(),
-				}))
+				})) {
+					return
+				}
 
 				toolSpan := s.recorder.StartSpan(trace.TraceID, "tool."+call.Function.Name, obs.SpanTool, span.SpanID)
 				result, ticket, execErr := s.executeToolCall(ctx, call, req, trace.TraceID)
 
 				if ticket != nil {
 					pending++
-					emit(streamEvent(EventApprovalRequired, ApprovalData{
+					if !emit(streamEvent(EventApprovalRequired, ApprovalData{
 						TicketID:   ticket.ID,
 						ToolCallID: call.ID,
 						Name:       call.Function.Name,
 						Arguments:  call.ArgumentsMap(),
 						Level:      ticket.Level.String(),
 						Reason:     ticket.Reason,
-					}))
+					})) {
+						return
+					}
 					s.recorder.EndSpan(toolSpan, nil)
 					continue
 				}
@@ -368,7 +405,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 					payload.DurationMs = result.Duration.Milliseconds()
 					payload.AuditID = result.AuditID
 				}
-				emit(streamEvent(EventToolResult, payload))
+				if !emit(streamEvent(EventToolResult, payload)) {
+					return
+				}
 				s.recorder.EndSpan(toolSpan, execErr)
 
 				messages = append(messages, llm.Message{
@@ -380,7 +419,7 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 			}
 
 			if pending > 0 {
-				// 等待人工确认：前端带 approvedToolCalls 重新发起
+				// 等待人工确认：服务端审批记录落地后重新发起
 				finishReason = "awaiting_approval"
 				break
 			}
@@ -388,7 +427,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 
 		latency := s.now().Sub(started).Milliseconds()
 		cost := llm.EstimateCost(model, totalUsage)
-		emit(streamEvent(EventUsage, usageData(totalUsage, model)))
+		if !emit(streamEvent(EventUsage, usageData(totalUsage, model))) {
+			return
+		}
 
 		status := "ok"
 		if degraded {
@@ -416,9 +457,8 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 			Degraded:         degraded,
 		}
 		s.recorder.RecordRun(run)
-		s.recorder.EndTrace(trace)
 
-		emit(streamEvent(EventDone, DoneData{
+		if !emit(streamEvent(EventDone, DoneData{
 			FinishReason: finishReason,
 			Degraded:     degraded,
 			Steps:        steps,
@@ -426,7 +466,9 @@ func (s *Service) ChatStream(ctx context.Context, req ChatRequest) (<-chan Strea
 			LatencyMs:    latency,
 			TraceID:      trace.TraceID,
 			RunID:        run.ID,
-		}))
+		})) {
+			return
+		}
 	}()
 
 	return out, nil

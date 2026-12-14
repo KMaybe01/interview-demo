@@ -23,6 +23,20 @@ func Percentile(values []float64, p float64) float64 {
 	}
 	sorted := append([]float64{}, values...)
 	sort.Float64s(sorted)
+	return percentileFromSorted(sorted, p)
+}
+
+// percentileFromSorted 在已排序切片上按线性插值取分位数，避免重复排序。
+func percentileFromSorted(sorted []float64, p float64) float64 {
+	if len(sorted) == 0 {
+		return 0
+	}
+	if p < 0 {
+		p = 0
+	}
+	if p > 100 {
+		p = 100
+	}
 	if len(sorted) == 1 {
 		return sorted[0]
 	}
@@ -220,19 +234,19 @@ func buildLatencyStats(values []float64) LatencyStats {
 		return LatencyStats{}
 	}
 	var sum float64
-	var max float64
 	for _, v := range values {
 		sum += v
-		if v > max {
-			max = v
-		}
 	}
+
+	// 四个分位数共用一次排序，避免 4 次 O(N log N)。
+	sorted := append([]float64(nil), values...)
+	sort.Float64s(sorted)
 	return LatencyStats{
-		P50: Percentile(values, 50),
-		P90: Percentile(values, 90),
-		P95: Percentile(values, 95),
-		P99: Percentile(values, 99),
+		P50: percentileFromSorted(sorted, 50),
+		P90: percentileFromSorted(sorted, 90),
+		P95: percentileFromSorted(sorted, 95),
+		P99: percentileFromSorted(sorted, 99),
 		Avg: sum / float64(len(values)),
-		Max: max,
+		Max: sorted[len(sorted)-1],
 	}
 }

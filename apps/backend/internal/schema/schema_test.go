@@ -290,3 +290,21 @@ func TestValidateSchema_Business_PortByType(t *testing.T) {
 		t.Fatal("expected valid=false for macro with port < 2048")
 	}
 }
+
+func TestSchemaConfig(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodGet, "/api/schema/config", nil)
+
+	SchemaConfig(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	var resp map[string]any
+	readBody(t, w, &resp)
+	if resp["schema"] == nil || resp["initialData"] == nil {
+		t.Fatal("expected schema and initialData in config response")
+	}
+}

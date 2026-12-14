@@ -1,7 +1,6 @@
 package chat
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -105,7 +104,7 @@ func (h *ModelHandler) Chat(c *gin.Context) {
 		return
 	}
 
-	response, err := h.manager.Chat(context.Background(), modelID, req.Messages)
+	response, err := h.manager.Chat(c.Request.Context(), modelID, req.Messages)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

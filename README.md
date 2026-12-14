@@ -72,6 +72,8 @@ cd apps/interview-docs && bun run dev # 文档站 :5000
 cd apps/backend && go run ./cmd/server/    # :8080
 ```
 
+> 后端默认只对登录/刷新/验签/健康检查开放白名单，其余 `/api` 端点均需 Bearer Token。本地 demo 需在 `apps/backend/` 下设置 `JWT_SECRET`、`AUTH_PASSWORD`（如 `admin123`）与 `CORS_ORIGIN=http://localhost:5173`；未设置时JWT 密钥和管理员口令会随机生成并打印在启动日志。SSE 场景请使用带 Authorization 的 fetch 流式读取，浏览器原生 `EventSource` 无法携带请求头。详见 [apps/backend/README.md](apps/backend/README.md)。
+
 ### Docker Compose (完整环境)
 
 ```bash

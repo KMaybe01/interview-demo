@@ -164,6 +164,15 @@ func TestCosineSimilarity(t *testing.T) {
 	}
 }
 
+// cosineSimilarity 别名必须与唯一的 Cosine 实现结果一致
+func TestCosineAliasConsistency(t *testing.T) {
+	a := []float64{1, 2, 3, 4}
+	b := []float64{4, 3, 2, 1}
+	if got, want := cosineSimilarity(a, b), Cosine(a, b); got != want {
+		t.Errorf("cosineSimilarity=%f, Cosine=%f", got, want)
+	}
+}
+
 func TestVectorDatabaseExportImport(t *testing.T) {
 	db := NewVectorDatabase()
 	col, _ := db.CreateCollection("export", 4)

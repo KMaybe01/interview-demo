@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"container/heap"
 	"math"
 	"sort"
 	"strings"
@@ -14,14 +15,17 @@ import (
 type RAGService struct {
 	knowledgeBases map[string]*model.KnowledgeBase
 	documents      map[string][]model.Document
-	chunks         map[string][]model.DocumentChunk
-	mu             sync.RWMutex
+	// docIndex 是文档 ID 到文档的 O(1) 索引，避免 findDocument 线性扫描全部知识库。
+	docIndex map[string]model.Document
+	chunks   map[string][]model.DocumentChunk
+	mu       sync.RWMutex
 }
 
 func NewRAGService() *RAGService {
 	return &RAGService{
 		knowledgeBases: make(map[string]*model.KnowledgeBase),
 		documents:      make(map[string][]model.Document),
+		docIndex:       make(map[string]model.Document),
 		chunks:         make(map[string][]model.DocumentChunk),
 	}
 }
@@ -74,6 +78,11 @@ func (s *RAGService) DeleteKnowledgeBase(id string) bool {
 		return false
 	}
 
+	// 同步移除该知识库下文档的 O(1) 索引项
+	for _, doc := range s.documents[id] {
+		delete(s.docIndex, doc.ID)
+	}
+
 	delete(s.knowledgeBases, id)
 	delete(s.documents, id)
 	delete(s.chunks, id)
@@ -89,6 +98,7 @@ func (s *RAGService) AddDocument(kbID string, doc model.Document) model.Document
 	doc.UpdatedAt = time.Now()
 
 	s.documents[kbID] = append(s.documents[kbID], doc)
+	s.docIndex[doc.ID] = doc
 
 	newChunks := s.chunkDocument(doc)
 	s.chunks[kbID] = append(s.chunks[kbID], newChunks...)
@@ -135,6 +145,7 @@ func (s *RAGService) DeleteDocument(kbID, docID string) bool {
 	for i, doc := range docs {
 		if doc.ID == docID {
 			s.documents[kbID] = append(docs[:i], docs[i+1:]...)
+			delete(s.docIndex, docID)
 			s.deleteChunksByDoc(kbID, docID)
 			return true
 		}
@@ -146,117 +157,146 @@ func (s *RAGService) Search(query string, kbID string, topK int) model.SearchRes
 	return s.HybridSearch(query, kbID, topK, false)
 }
 
-func (s *RAGService) HybridSearch(query string, kbID string, topK int, useHybrid bool) model.SearchResponse {
+// scoredChunk 是带有相似度分数的分块快照，检索计算全部基于快照完成。
+type scoredChunk struct {
+	chunk model.DocumentChunk
+	score float64
+}
+
+// topKHeap 是有界堆，只保留分数最高的 topK 个元素。
+// 内部采用最小堆语义（堆顶是当前保留集合中分数最低者），
+// 这样当新元素优于堆顶时可以 O(1) 替换，整体复杂度 O(N log K)，
+// 避免对全量结果做 sort.Slice（O(N log N)）。
+type topKHeap []scoredChunk
+
+func (h topKHeap) Len() int           { return len(h) }
+func (h topKHeap) Less(i, j int) bool { return h[i].score < h[j].score }
+func (h topKHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+
+func (h *topKHeap) Push(x interface{}) {
+	*h = append(*h, x.(scoredChunk))
+}
+
+func (h *topKHeap) Pop() interface{} {
+	old := *h
+	n := len(old)
+	item := old[n-1]
+	*h = old[:n-1]
+	return item
+}
+
+// snapshotChunks 在锁内只复制必要的分块快照，embeddings/相似度计算在锁外进行。
+func (s *RAGService) snapshotChunks(kbID string) []model.DocumentChunk {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	if kbID != "" {
+		return append([]model.DocumentChunk(nil), s.chunks[kbID]...)
+	}
+
+	var all []model.DocumentChunk
+	for _, chunks := range s.chunks {
+		all = append(all, chunks...)
+	}
+	return all
+}
+
+func (s *RAGService) HybridSearch(query string, kbID string, topK int, useHybrid bool) model.SearchResponse {
 	if topK <= 0 {
 		topK = 5
 	}
 
-	var allChunks []model.DocumentChunk
-	chunkToDoc := make(map[string]string)
-
-	if kbID != "" {
-		chunks := s.chunks[kbID]
-		allChunks = append(allChunks, chunks...)
-		m := s.buildChunkDocMap(kbID)
-		for k, v := range m {
-			chunkToDoc[k] = v
-		}
-	} else {
-		for id, chunks := range s.chunks {
-			allChunks = append(allChunks, chunks...)
-			m := s.buildChunkDocMap(id)
-			for k, v := range m {
-				chunkToDoc[k] = v
-			}
-		}
+	// 锁内只复制快照；后续 embedding/打分/排序全部在锁外完成
+	allChunks := s.snapshotChunks(kbID)
+	if len(allChunks) == 0 {
+		return model.SearchResponse{}
 	}
 
-	type scoredChunk struct {
-		chunk model.DocumentChunk
-		score float64
-		docID string
+	if useHybrid {
+		return s.rrfSearch(query, allChunks, topK)
 	}
 
-	if useHybrid && len(allChunks) > 0 {
-		return s.rrfSearch(query, allChunks, chunkToDoc, topK)
-	}
+	// query embedding 只计算一次
+	queryVec := s.generateSimpleEmbedding(query)
 
-	var scored []scoredChunk
+	h := &topKHeap{}
+	heap.Init(h)
 	for _, chunk := range allChunks {
-		score := s.calculateSimilarity(query, chunk.Content)
-		if score > 0.1 {
-			scored = append(scored, scoredChunk{
-				chunk: chunk,
-				score: score,
-				docID: chunk.DocumentID,
-			})
+		chunkVec := chunk.Embedding
+		if len(chunkVec) == 0 {
+			chunkVec = s.generateSimpleEmbedding(chunk.Content)
+		}
+		score := Cosine(queryVec, chunkVec)
+		if score <= 0.1 {
+			continue
+		}
+
+		item := scoredChunk{chunk: chunk, score: score}
+		if h.Len() < topK {
+			heap.Push(h, item)
+		} else if item.score > (*h)[0].score {
+			(*h)[0] = item
+			heap.Fix(h, 0)
 		}
 	}
 
-	sort.Slice(scored, func(i, j int) bool {
-		return scored[i].score > scored[j].score
-	})
-
-	if topK > len(scored) {
-		topK = len(scored)
+	// 最小堆依次弹出为升序，反转为分数降序
+	items := make([]scoredChunk, 0, h.Len())
+	for h.Len() > 0 {
+		items = append(items, heap.Pop(h).(scoredChunk))
+	}
+	for i, j := 0, len(items)-1; i < j; i, j = i+1, j-1 {
+		items[i], items[j] = items[j], items[i]
 	}
 
+	return model.SearchResponse{Results: s.buildSearchResults(items)}
+}
+
+// buildSearchResults 将打分后的分块转换为搜索结果（文档元信息走 O(1) 索引）。
+func (s *RAGService) buildSearchResults(items []scoredChunk) []model.SearchResult {
 	var results []model.SearchResult
-	for i := 0; i < topK; i++ {
-		docTitle := ""
-		docSource := ""
-		if doc, exists := s.findDocument(scored[i].docID); exists {
-			docTitle = doc.Title
-			docSource = doc.Source
+	for _, item := range items {
+		docTitle, docSource := "", ""
+		if doc, exists := s.findDocument(item.chunk.DocumentID); exists {
+			docTitle, docSource = doc.Title, doc.Source
 		}
-
 		results = append(results, model.SearchResult{
-			Chunk:     scored[i].chunk,
-			Score:     scored[i].score,
+			Chunk:     item.chunk,
+			Score:     item.score,
 			DocTitle:  docTitle,
 			DocSource: docSource,
 		})
 	}
-
-	return model.SearchResponse{Results: results}
+	return results
 }
 
-func (s *RAGService) rrfSearch(query string, chunks []model.DocumentChunk, chunkToDoc map[string]string, topK int) model.SearchResponse {
+func (s *RAGService) rrfSearch(query string, chunks []model.DocumentChunk, topK int) model.SearchResponse {
 	queryTokens := tokenizeForEmbedding(query)
+	// 预计算小写 query token，避免每个 chunk 内重复 ToLower
+	queryTokensLower := make([]string, len(queryTokens))
+	for i, token := range queryTokens {
+		queryTokensLower[i] = strings.ToLower(token)
+	}
 	queryVec := s.generateSimpleEmbedding(query)
 
-	keywordResults := make([]struct {
+	type rankPair struct {
 		chunk model.DocumentChunk
 		score float64
-	}, 0, len(chunks))
-
-	vectorResults := make([]struct {
-		chunk model.DocumentChunk
-		score float64
-	}, 0, len(chunks))
+	}
+	keywordResults := make([]rankPair, 0, len(chunks))
+	vectorResults := make([]rankPair, 0, len(chunks))
 
 	for _, chunk := range chunks {
-		kwScore := s.keywordScore(queryTokens, chunk.Content)
-		if kwScore > 0 {
-			keywordResults = append(keywordResults, struct {
-				chunk model.DocumentChunk
-				score float64
-			}{chunk, kwScore})
+		if kwScore := s.keywordScore(queryTokensLower, chunk.Content); kwScore > 0 {
+			keywordResults = append(keywordResults, rankPair{chunk, kwScore})
 		}
 
 		chunkEmbed := chunk.Embedding
-		if chunkEmbed == nil {
+		if len(chunkEmbed) == 0 {
 			chunkEmbed = s.generateSimpleEmbedding(chunk.Content)
 		}
-		vecScore := cosineSimilarity(queryVec, chunkEmbed)
-		if vecScore > 0.1 {
-			vectorResults = append(vectorResults, struct {
-				chunk model.DocumentChunk
-				score float64
-			}{chunk, vecScore})
+		if vecScore := Cosine(queryVec, chunkEmbed); vecScore > 0.1 {
+			vectorResults = append(vectorResults, rankPair{chunk, vecScore})
 		}
 	}
 
@@ -267,7 +307,7 @@ func (s *RAGService) rrfSearch(query string, chunks []model.DocumentChunk, chunk
 		return vectorResults[i].score > vectorResults[j].score
 	})
 
-	rrfK := 60.0
+	const rrfK = 60.0
 	chunkID := func(c model.DocumentChunk) string { return c.ID }
 
 	keywordRanks := make(map[string]int)
@@ -316,39 +356,28 @@ func (s *RAGService) rrfSearch(query string, chunks []model.DocumentChunk, chunk
 		topK = len(fused)
 	}
 
-	var results []model.SearchResult
+	items := make([]scoredChunk, 0, topK)
 	for i := 0; i < topK; i++ {
-		docTitle := ""
-		docSource := ""
-		if doc, exists := s.findDocument(fused[i].chunk.DocumentID); exists {
-			docTitle = doc.Title
-			docSource = doc.Source
-		}
-
-		results = append(results, model.SearchResult{
-			Chunk:     fused[i].chunk,
-			Score:     fused[i].score,
-			DocTitle:  docTitle,
-			DocSource: docSource,
-		})
+		items = append(items, scoredChunk{chunk: fused[i].chunk, score: fused[i].score})
 	}
 
-	return model.SearchResponse{Results: results}
+	return model.SearchResponse{Results: s.buildSearchResults(items)}
 }
 
-func (s *RAGService) keywordScore(queryTokens []string, content string) float64 {
+// keywordScore 计算关键词命中率。queryTokensLower 由调用方预计算为小写，
+// 避免对每个 chunk 重复执行 strings.ToLower(token)。
+func (s *RAGService) keywordScore(queryTokensLower []string, content string) float64 {
+	if len(queryTokensLower) == 0 {
+		return 0
+	}
 	contentLower := strings.ToLower(content)
 	matched := 0
-	for _, token := range queryTokens {
-		if strings.Contains(contentLower, strings.ToLower(token)) {
+	for _, token := range queryTokensLower {
+		if strings.Contains(contentLower, token) {
 			matched++
 		}
 	}
-	if len(queryTokens) == 0 {
-		return 0
-	}
-	tf := float64(matched) / float64(len(queryTokens))
-	return tf
+	return float64(matched) / float64(len(queryTokensLower))
 }
 
 func (s *RAGService) chunkDocument(doc model.Document) []model.DocumentChunk {
@@ -414,36 +443,9 @@ func (s *RAGService) generateSimpleEmbedding(text string) []float64 {
 	return embedding
 }
 
+// calculateSimilarity 保留为兼容入口，相似度统一走本包唯一的 Cosine 实现。
 func (s *RAGService) calculateSimilarity(text1, text2 string) float64 {
-	embed1 := s.generateSimpleEmbedding(text1)
-	embed2 := s.generateSimpleEmbedding(text2)
-
-	dotProduct := 0.0
-	norm1 := 0.0
-	norm2 := 0.0
-
-	for i := range embed1 {
-		dotProduct += embed1[i] * embed2[i]
-		norm1 += embed1[i] * embed1[i]
-		norm2 += embed2[i] * embed2[i]
-	}
-
-	norm1 = math.Sqrt(norm1)
-	norm2 = math.Sqrt(norm2)
-
-	if norm1 == 0 || norm2 == 0 {
-		return 0
-	}
-
-	return dotProduct / (norm1 * norm2)
-}
-
-func (s *RAGService) buildChunkDocMap(kbID string) map[string]string {
-	chunkToDoc := make(map[string]string)
-	for _, chunk := range s.chunks[kbID] {
-		chunkToDoc[chunk.ID] = chunk.DocumentID
-	}
-	return chunkToDoc
+	return Cosine(s.generateSimpleEmbedding(text1), s.generateSimpleEmbedding(text2))
 }
 
 func (s *RAGService) deleteChunksByDoc(kbID, docID string) {
@@ -487,15 +489,12 @@ func tokenizeForEmbedding(text string) []string {
 	return tokens
 }
 
+// findDocument 通过 docIndex 做 O(1) 查找，替代遍历所有知识库的线性扫描。
 func (s *RAGService) findDocument(docID string) (model.Document, bool) {
-	for _, docs := range s.documents {
-		for _, doc := range docs {
-			if doc.ID == docID {
-				return doc, true
-			}
-		}
-	}
-	return model.Document{}, false
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	doc, exists := s.docIndex[docID]
+	return doc, exists
 }
 
 func (s *RAGService) ContextForQuery(query string, kbID string) string {
@@ -505,10 +504,15 @@ func (s *RAGService) ContextForQuery(query string, kbID string) string {
 		return ""
 	}
 
-	context := "相关知识：\n"
+	var context strings.Builder
+	context.WriteString("相关知识：\n")
 	for _, result := range response.Results {
-		context += "- " + result.DocTitle + ": " + result.Chunk.Content + "\n"
+		context.WriteString("- ")
+		context.WriteString(result.DocTitle)
+		context.WriteString(": ")
+		context.WriteString(result.Chunk.Content)
+		context.WriteString("\n")
 	}
 
-	return context
+	return context.String()
 }

@@ -43,6 +43,10 @@ type ModelClient interface {
 	ModelInfo() ModelInfo
 }
 
+// 以下 ToolDefinition / ChatResponse / TokenUsage / ModelInfo 是本 demo 内部使用的
+// 简化结构，刻意与 model.* 和 llm.* 的同名类型保持独立，字段集合并不完全一致，
+// 不能安全地在仅改类型的情况下互相别名替换。它们只服务于本文件的演示客户端，
+// 不代表任何真实 provider 的对外契约。
 type ToolDefinition struct {
 	Name        string                 `json:"name"`
 	Description string                 `json:"description"`
@@ -142,6 +146,17 @@ func (m *ModelManager) ChatWithTools(ctx context.Context, modelID string, messag
 	return client.ChatWithTools(ctx, messages, tools)
 }
 
+// -----------------------------------------------------------------------------
+// 演示用假客户端（DEMO ONLY）
+//
+// 从 OpenAIClient 到 GeminiClient 的所有实现都是写死的本地桩：它们不发起任何
+// 网络请求、不读取 config.APIKey / BaseURL，返回的对话内容、token 用量和工具
+// 调用参数均为演示数据。这里出现 provider 名称只是为了展示多模型管理器的接口
+// 形态，绝不能视为对应厂商的真实 provider 接入；真实调用请走 llm.CompatProvider
+// 或 chat.LLMService。
+// -----------------------------------------------------------------------------
+
+// OpenAIClient 是 OpenAI 风格的演示桩，不连接真实 OpenAI API。
 type OpenAIClient struct {
 	config *ModelConfig
 }
@@ -198,6 +213,7 @@ func (c *OpenAIClient) ModelInfo() ModelInfo {
 	}
 }
 
+// DeepSeekClient 是 DeepSeek 风格的演示桩，不连接真实 DeepSeek API。
 type DeepSeekClient struct {
 	config *ModelConfig
 }
@@ -233,6 +249,7 @@ func (c *DeepSeekClient) ModelInfo() ModelInfo {
 	}
 }
 
+// OllamaClient 是 Ollama 风格的演示桩，不连接真实本地 Ollama 服务。
 type OllamaClient struct {
 	config *ModelConfig
 }
@@ -268,6 +285,7 @@ func (c *OllamaClient) ModelInfo() ModelInfo {
 	}
 }
 
+// GeminiClient 是 Gemini 风格的演示桩，不连接真实 Gemini API。
 type GeminiClient struct {
 	config *ModelConfig
 }
@@ -376,6 +394,8 @@ func (s *ModelSelector) ModelCapabilities(modelID string) map[string]bool {
 	}
 }
 
+// DefaultModelManager 注册一组演示用的模型配置（对应上面的假客户端）。
+// 返回的模型清单与能力字段均为静态演示数据，不反映真实 provider 的可用性。
 func DefaultModelManager() *ModelManager {
 	manager := NewModelManager()
 

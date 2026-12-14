@@ -21,13 +21,35 @@ type ServerRegistry struct {
 	resources ResourceProvider
 	prompts   PromptProvider
 	tasks     map[string]*Task
+	stopTasks func() // 停止任务清理 ticker（幂等）
 }
 
-// NewServerRegistry 创建注册表。
+// NewServerRegistry 创建注册表，并启动任务过期清理。
 func NewServerRegistry() *ServerRegistry {
-	return &ServerRegistry{
+	r := &ServerRegistry{
 		providers: make(map[string]ToolProvider),
 		tasks:     make(map[string]*Task),
+	}
+	r.stopTasks = startSweeper(time.Minute, r.purgeTasks)
+	return r
+}
+
+// purgeTasks 批量清理已超过 TTL 的任务句柄。
+func (r *ServerRegistry) purgeTasks() {
+	now := time.Now().UnixMilli()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, t := range r.tasks {
+		if t == nil || t.CreatedAt+int64(t.TTL) <= now {
+			delete(r.tasks, id)
+		}
+	}
+}
+
+// Stop 停止后台任务清理 ticker（幂等，可重复调用）。
+func (r *ServerRegistry) Stop() {
+	if r.stopTasks != nil {
+		r.stopTasks()
 	}
 }
 
@@ -180,6 +202,27 @@ func NewServer(reg *ServerRegistry, opts ...ServerOption) *Server {
 // Registry 返回底层注册表，便于运行时动态注册工具。
 func (s *Server) Registry() *ServerRegistry { return s.registry }
 
+// Stop 停止服务端持有的全部后台 ticker（幂等）。
+func (s *Server) Stop() {
+	s.idem.Stop()
+	s.registry.Stop()
+}
+
+// requestUser 从 JWT sub（gin context / 普通 context）或请求头解析调用方标识，
+// 作为幂等键作用域，避免不同用户复用同一幂等键互相回放。
+func requestUser(c *gin.Context) string {
+	if v := c.GetString("sub"); v != "" {
+		return v
+	}
+	if v := c.GetHeader("X-User-Id"); v != "" {
+		return v
+	}
+	if v, ok := c.Request.Context().Value("sub").(string); ok && v != "" {
+		return v
+	}
+	return "anonymous"
+}
+
 // Handle 是 POST /mcp 的 Gin handler。
 //
 // 协议约定：
@@ -229,7 +272,7 @@ func (s *Server) Handle(c *gin.Context) {
 		return
 	}
 
-	result, rpcErr := s.dispatch(c.Request.Context(), req, c.GetHeader(HeaderName))
+	result, rpcErr := s.dispatch(c.Request.Context(), req, c.GetHeader(HeaderName), requestUser(c))
 	if rpcErr != nil {
 		s.writeResult(c, req.ID, nil, rpcErr)
 		return
@@ -248,7 +291,7 @@ func (s *Server) writeResult(c *gin.Context, id any, result any, rpcErr *RPCErro
 }
 
 // dispatch 按方法名分发。
-func (s *Server) dispatch(ctx context.Context, req Request, headerName string) (any, *RPCError) {
+func (s *Server) dispatch(ctx context.Context, req Request, headerName, user string) (any, *RPCError) {
 	switch req.Method {
 	case MethodDiscover:
 		return DiscoverResponse{DiscoverResult: DiscoverResult{
@@ -268,7 +311,7 @@ func (s *Server) dispatch(ctx context.Context, req Request, headerName string) (
 		return ToolsListResponse{ToolsListResult: ToolsListResult{Tools: s.registry.Tools()}}, nil
 
 	case MethodToolsCall:
-		return s.callTool(ctx, req.Params, headerName)
+		return s.callTool(ctx, req.Params, headerName, user)
 
 	case MethodResourcesList:
 		p := s.resourceProvider()
@@ -343,7 +386,7 @@ func (s *Server) dispatch(ctx context.Context, req Request, headerName string) (
 }
 
 // callTool 执行 tools/call：幂等 → 解析 → 执行 → 缓存。
-func (s *Server) callTool(ctx context.Context, raw json.RawMessage, headerName string) (any, *RPCError) {
+func (s *Server) callTool(ctx context.Context, raw json.RawMessage, headerName, user string) (any, *RPCError) {
 	var params CallToolParams
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
@@ -365,13 +408,20 @@ func (s *Server) callTool(ctx context.Context, raw json.RawMessage, headerName s
 		ctx = withInputResponses(ctx, params.InputResponses)
 	}
 
-	// 幂等：副作用工具必须自带幂等键，重复调用直接回放首次结果
+	// 幂等：key 作用域 = 用户 + 客户端幂等键；请求哈希检测同键不同请求
 	idemKey := ""
 	if params.Meta != nil {
 		idemKey = params.Meta.IdempotencyKey
 	}
+	scopedKey, reqHash := "", ""
 	if idemKey != "" {
-		if cached, hit := s.idem.load(idemKey); hit {
+		scopedKey = scopeIdempotencyKey(user, idemKey)
+		reqHash = hashRequest(name, params.Arguments)
+		cached, hit, conflict := s.idem.load(scopedKey, reqHash)
+		if conflict {
+			return nil, NewRPCError(ErrCodeIdempotencyConflict, "幂等键已被不同请求使用")
+		}
+		if hit {
 			var replay CallToolResult
 			if err := json.Unmarshal(cached, &replay); err == nil {
 				return CallToolResponse{CallToolResult: replay}, nil
@@ -393,8 +443,8 @@ func (s *Server) callTool(ctx context.Context, raw json.RawMessage, headerName s
 	}
 
 	// 只有终态结果才写入幂等缓存，input_required 这类非终态不缓存
-	if idemKey != "" && result.ResultType != ResultTypeInputRequired {
-		s.idem.store(idemKey, result)
+	if scopedKey != "" && result.ResultType != ResultTypeInputRequired {
+		s.idem.store(scopedKey, reqHash, result)
 	}
 	return CallToolResponse{CallToolResult: *result}, nil
 }

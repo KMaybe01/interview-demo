@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"sort"
 	"strings"
 	"sync"
 )
@@ -73,11 +74,23 @@ func (t *PricingTable) Lookup(model string) (Price, bool) {
 	if price, ok := t.prices[key]; ok {
 		return price, true
 	}
-	// 模糊匹配：支持 gpt-4o-mini-2024-07-18 这类带日期后缀的 ID
-	for known, price := range t.prices {
+	// 模糊匹配：支持 gpt-4o-mini-2024-07-18 这类带日期后缀的 ID。
+	// map 遍历顺序是随机的，必须显式排序：先取最长前缀（更具体的模型优先于
+	// "gpt-4o" 这类短前缀），同长度再用字典序兜底，保证结果完全确定。
+	matched := make([]string, 0, 4)
+	for known := range t.prices {
 		if strings.HasPrefix(key, known) {
-			return price, true
+			matched = append(matched, known)
 		}
+	}
+	if len(matched) > 0 {
+		sort.Slice(matched, func(i, j int) bool {
+			if len(matched[i]) != len(matched[j]) {
+				return len(matched[i]) > len(matched[j])
+			}
+			return matched[i] < matched[j]
+		})
+		return t.prices[matched[0]], true
 	}
 	return t.fallback, false
 }

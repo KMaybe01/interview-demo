@@ -31,6 +31,8 @@ func NewService(llmService *chat.LLMService) *Service {
 	return service
 }
 
+// registerDefaultTools 注册演示用桩工具（demo only）：搜索/提醒等均为本地模拟，
+// 不连接真实外部服务；生产实现应替换为受控的工具中心注册。
 func (s *Service) registerDefaultTools() {
 	s.RegisterTool(model.Tool{
 		Name:        "get_current_time",
@@ -278,6 +280,7 @@ func (s *Service) executeToolCalls(ctx context.Context, toolCalls []model.ToolCa
 			Name: tc.Name,
 		}
 
+		// demo only：以下分支返回模拟结果，不代表真实知识库/互联网/提醒服务。
 		switch tc.Name {
 		case "get_current_time":
 			result.Result = time.Now().Format("2006-01-02 15:04:05")

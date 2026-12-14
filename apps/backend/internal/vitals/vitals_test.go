@@ -10,12 +10,11 @@ import (
 )
 
 func vitalsReset() {
-	vitalsMu.Lock()
-	vitalsStore = nil
-	pageMu.Lock()
-	pageStore = nil
-	pageMu.Unlock()
-	vitalsMu.Unlock()
+	vitalsStore.reset(nil)
+	telemetryStore.reset(nil)
+	monitorStore.reset(nil)
+	bundleStore.reset(nil)
+	pageStore.reset(nil)
 }
 
 func TestReportVitals_Success(t *testing.T) {
@@ -80,11 +79,11 @@ func TestGetVitalsSummary_Empty(t *testing.T) {
 func TestGetVitalsSummary_WithData(t *testing.T) {
 	vitalsReset()
 	// Insert data
-	vitalsMu.Lock()
-	vitalsStore = append(vitalsStore, VitalsRecord{Metric: "LCP", Value: 2000, Rating: "good", URL: "/"})
-	vitalsStore = append(vitalsStore, VitalsRecord{Metric: "LCP", Value: 3000, Rating: "needs-improvement", URL: "/"})
-	vitalsStore = append(vitalsStore, VitalsRecord{Metric: "CLS", Value: 0.05, Rating: "good", URL: "/"})
-	vitalsMu.Unlock()
+	vitalsStore.append(
+		VitalsRecord{Metric: "LCP", Value: 2000, Rating: "good", URL: "/"},
+		VitalsRecord{Metric: "LCP", Value: 3000, Rating: "needs-improvement", URL: "/"},
+		VitalsRecord{Metric: "CLS", Value: 0.05, Rating: "good", URL: "/"},
+	)
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -104,9 +103,7 @@ func TestGetVitalsSummary_WithData(t *testing.T) {
 
 func TestGetVitalsHistory(t *testing.T) {
 	vitalsReset()
-	vitalsMu.Lock()
-	vitalsStore = append(vitalsStore, VitalsRecord{Metric: "LCP", Value: 2000, Rating: "good", URL: "/"})
-	vitalsMu.Unlock()
+	vitalsStore.append(VitalsRecord{Metric: "LCP", Value: 2000, Rating: "good", URL: "/"})
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -121,6 +118,20 @@ func TestGetVitalsHistory(t *testing.T) {
 	readBody(t, w, &resp)
 	if len(resp) != 1 {
 		t.Fatalf("expected 1 metrics group, got %d", len(resp))
+	}
+}
+
+func TestRingStoreBoundsAndSnapshot(t *testing.T) {
+	store := newRingStore[int](3)
+	store.append(1, 2, 3, 4)
+
+	got := store.snapshot()
+	if len(got) != 3 || got[0] != 2 || got[2] != 4 {
+		t.Fatalf("expected bounded snapshot [2 3 4], got %v", got)
+	}
+	got[0] = 99
+	if store.snapshot()[0] != 2 {
+		t.Fatal("snapshot must not alias stored data")
 	}
 }
 
@@ -164,9 +175,7 @@ func TestReportPage_InvalidBody(t *testing.T) {
 }
 
 func TestGetPageSummary_Empty(t *testing.T) {
-	pageMu.Lock()
-	pageStore = nil
-	pageMu.Unlock()
+	pageStore.reset(nil)
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -185,12 +194,10 @@ func TestGetPageSummary_Empty(t *testing.T) {
 }
 
 func TestGetPageSummary_WithData(t *testing.T) {
-	pageMu.Lock()
-	pageStore = []PageRecord{
+	pageStore.reset([]PageRecord{
 		{Path: "/", PageName: "Dashboard", RenderDuration: 100, LCP: 2000, INP: 50, CLS: 0.1},
 		{Path: "/", PageName: "Dashboard", RenderDuration: 200, LCP: 3000, INP: 100, CLS: 0.2},
-	}
-	pageMu.Unlock()
+	})
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
@@ -216,12 +223,10 @@ func TestGetPageSummary_WithData(t *testing.T) {
 }
 
 func TestGetPageHistory(t *testing.T) {
-	pageMu.Lock()
-	pageStore = []PageRecord{
+	pageStore.reset([]PageRecord{
 		{Path: "/", PageName: "Dashboard", RenderDuration: 100},
 		{Path: "/login", PageName: "Login", RenderDuration: 50},
-	}
-	pageMu.Unlock()
+	})
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)

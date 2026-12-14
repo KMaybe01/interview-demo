@@ -2,6 +2,8 @@ package airouter
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -134,11 +136,14 @@ func (h *Handler) ListTools(c *gin.Context) {
 }
 
 // CallTool 直接执行一次工具（供前端调试与 MCP 网关复用）。
+//
+// 需要审批的工具不接受请求体自证：必须带服务端已 resolve 为 approve、
+// 未过期且工具名/参数都匹配的 ticketId；否则一律新建工单并返回 202。
 func (h *Handler) CallTool(c *gin.Context) {
 	var body struct {
 		Name      string         `json:"name"`
 		Arguments map[string]any `json:"arguments"`
-		Approved  bool           `json:"approved"`
+		TicketID  string         `json:"ticketId"`
 	}
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数错误：" + err.Error()})
@@ -152,14 +157,16 @@ func (h *Handler) CallTool(c *gin.Context) {
 		body.Arguments = map[string]any{}
 	}
 
-	// 需要审批的工具：先建工单，拿到放行后再调用
-	if !body.Approved {
-		def, err := h.svc.tools.Get(body.Name)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-			return
-		}
-		if def.Level > h.svc.cfg.DefaultTier {
+	def, err := h.svc.tools.Get(body.Name)
+	if err != nil {
+		writeServiceError(c, err)
+		return
+	}
+
+	approvalID := ""
+	if def.Level > h.svc.cfg.DefaultTier {
+		if body.TicketID == "" || !h.svc.approvals.IsApprovedFor(body.TicketID, body.Name, body.Arguments) {
+			// 没有有效工单 → 建单并等待人工确认，绝不直接执行
 			ticket := h.svc.approvals.Create("", body.Name, body.Arguments, def.Level,
 				"直接调用需要人工确认："+def.Level.String())
 			c.JSON(http.StatusAccepted, gin.H{
@@ -172,15 +179,17 @@ func (h *Handler) CallTool(c *gin.Context) {
 			})
 			return
 		}
+		approvalID = body.TicketID
 	}
 
 	result, err := h.svc.tools.Execute(c.Request.Context(), body.Name, body.Arguments, tool.ExecuteOptions{
-		Tier:     h.svc.cfg.DefaultTier,
-		Approved: true,
-		User:     c.GetHeader("X-User-Id"),
+		Tier:       h.svc.cfg.DefaultTier,
+		Approved:   approvalID != "",
+		ApprovalID: approvalID,
+		User:       c.GetString("sub"),
 	})
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		writeServiceError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, result)
@@ -208,15 +217,19 @@ func (h *Handler) ListApprovals(c *gin.Context) {
 }
 
 // ResolveApproval 放行或拒绝一个工单。
+// 操作人身份取 JWT 的 sub，不接受客户端自报的 X-User-Id。
 func (h *Handler) ResolveApproval(c *gin.Context) {
 	var body struct {
 		Approve bool `json:"approve"`
 	}
-	_ = c.ShouldBindJSON(&body)
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "请求参数错误：" + err.Error()})
+		return
+	}
 
-	ticket, approved := h.svc.approvals.Resolve(c.Param("id"), body.Approve)
+	ticket, approved := h.svc.approvals.Resolve(c.Param("id"), body.Approve, c.GetString("sub"))
 	if ticket == nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "工单不存在或已过期"})
+		writeServiceError(c, fmt.Errorf("%w: 工单 %s 不存在或已过期", ErrNotFound, c.Param("id")))
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{
@@ -224,7 +237,8 @@ func (h *Handler) ResolveApproval(c *gin.Context) {
 		"toolName":   ticket.ToolName,
 		"toolCallId": ticket.ToolCallID,
 		"approved":   approved,
-		"resolvedAt": time.Now(),
+		"resolvedBy": ticket.ResolvedBy,
+		"resolvedAt": ticket.ResolvedAt,
 	})
 }
 
@@ -347,13 +361,14 @@ func (h *Handler) RunEval(c *gin.Context) {
 		return resp.Content, contexts, resp.Usage.TotalTokens, cost.Total, nil
 	}
 
+	// 先按哨兵错误识别「数据集不存在」，避免靠 err.Error() 文本匹配。
+	if _, ok := h.svc.evals.GetDataset(body.DatasetID); !ok {
+		writeServiceError(c, fmt.Errorf("%w: 评测数据集 %s", ErrNotFound, body.DatasetID))
+		return
+	}
 	result, err := h.svc.evals.RunEval(c.Request.Context(), body.DatasetID, body.TopK, body.Thresholds, answerFn)
 	if err != nil {
-		status := http.StatusInternalServerError
-		if strings.Contains(err.Error(), "不存在") {
-			status = http.StatusNotFound
-		}
-		c.JSON(status, gin.H{"error": err.Error()})
+		writeServiceError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, result)
@@ -402,8 +417,17 @@ func (h *Handler) CreatePrompt(c *gin.Context) {
 	}
 	tpl := h.svc.prompts.Create(body.Name, body.Content, body.Comment, body.Tags)
 	if body.Activate {
-		_ = h.svc.prompts.Activate(body.Name, tpl.Version)
-		tpl.Active = true
+		if err := h.svc.prompts.Activate(body.Name, tpl.Version); err != nil {
+			writeServiceError(c, fmt.Errorf("激活提示词失败: %w", err))
+			return
+		}
+		// 回读真实状态，不构造虚假的 active:true
+		updated, ok := h.svc.prompts.Get(body.Name, tpl.Version)
+		if !ok {
+			writeServiceError(c, fmt.Errorf("%w: 提示词版本 %s v%d", ErrNotFound, body.Name, tpl.Version))
+			return
+		}
+		tpl = updated
 	}
 	c.JSON(http.StatusCreated, tpl)
 }
@@ -422,14 +446,52 @@ func (h *Handler) ActivatePrompt(c *gin.Context) {
 		body.Name = c.Param("name")
 	}
 	if err := h.svc.prompts.Activate(body.Name, body.Version); err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		// 用注册表状态区分「资源不存在」与「内部错误」，不解析错误文本
+		history := h.svc.prompts.History(body.Name)
+		if len(history) == 0 {
+			writeServiceError(c, fmt.Errorf("%w: 提示词 %s", ErrNotFound, body.Name))
+			return
+		}
+		exists := false
+		for _, item := range history {
+			if item.Version == body.Version {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			writeServiceError(c, fmt.Errorf("%w: 提示词版本 %s v%d", ErrNotFound, body.Name, body.Version))
+			return
+		}
+		writeServiceError(c, err)
 		return
 	}
-	tpl, _ := h.svc.prompts.Get(body.Name, body.Version)
+	tpl, ok := h.svc.prompts.Get(body.Name, body.Version)
+	if !ok {
+		writeServiceError(c, fmt.Errorf("%w: 提示词版本 %s v%d", ErrNotFound, body.Name, body.Version))
+		return
+	}
 	c.JSON(http.StatusOK, tpl)
 }
 
 // ---------------------------------------------------------------- 工具函数
+
+// writeServiceError 用哨兵错误 + errors.Is 映射状态码，禁止解析错误文本判断类型。
+func writeServiceError(c *gin.Context, err error) {
+	status := http.StatusInternalServerError
+	switch {
+	case errors.Is(err, ErrNotFound), errors.Is(err, tool.ErrNotFound):
+		status = http.StatusNotFound
+	case errors.Is(err, tool.ErrPermissionDenied), errors.Is(err, tool.ErrInjectionDetected),
+		errors.Is(err, tool.ErrApprovalRequired):
+		status = http.StatusForbidden
+	case errors.Is(err, tool.ErrRateLimited):
+		status = http.StatusTooManyRequests
+	case errors.Is(err, tool.ErrTimeout):
+		status = http.StatusGatewayTimeout
+	}
+	c.JSON(status, gin.H{"error": err.Error()})
+}
 
 // writeSSEHeaders 设置 SSE 响应头。
 func writeSSEHeaders(c *gin.Context) {

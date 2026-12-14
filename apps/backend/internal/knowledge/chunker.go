@@ -16,6 +16,13 @@ const (
 	ChunkingFixed     ChunkingStrategy = "fixed"
 )
 
+// 预编译正则：避免在 Clean / SplitSentences 的每次调用中重复 MustCompile
+var (
+	whitespaceRegex  = regexp.MustCompile(`\s+`)
+	removeCharsRegex = regexp.MustCompile(`[^\w\s\x{4e00}-\x{9fa5}\x{3000}-\x{303f}\x{ff00}-\x{ffef}.,!?;:'"()\[\]{}\-+]`)
+	sentenceRegex    = regexp.MustCompile(`[。！？.!?]+`)
+)
+
 type TextChunker struct {
 	Strategy     ChunkingStrategy
 	ChunkSize    int
@@ -89,15 +96,17 @@ func (c *TextChunker) recursiveChunk(text string, separators []string, depth int
 
 	separator := separators[depth]
 	remaining := text
+	// 缓存剩余文本的 rune 数并随循环递减，避免每轮对整个 remaining 全量计数导致近 O(n²)
+	remainingRunes := utf8.RuneCountInString(remaining)
 	var chunks []Chunk
 	index := 0
 
-	for len(remaining) > 0 {
-		if utf8.RuneCountInString(remaining) <= c.ChunkSize {
+	for remainingRunes > 0 {
+		if remainingRunes <= c.ChunkSize {
 			chunks = append(chunks, Chunk{
 				Content: strings.TrimSpace(remaining),
 				Index:   index,
-				Length:  utf8.RuneCountInString(remaining),
+				Length:  remainingRunes,
 				Metadata: map[string]interface{}{
 					"strategy": string(c.Strategy),
 					"depth":    depth,
@@ -117,12 +126,14 @@ func (c *TextChunker) recursiveChunk(text string, separators []string, depth int
 			break
 		}
 
-		chunkText := strings.TrimSpace(remaining[:pos])
+		prefix := remaining[:pos]
+		chunkRunes := utf8.RuneCountInString(prefix)
+		chunkText := strings.TrimSpace(prefix)
 		if len(chunkText) > 0 {
 			chunks = append(chunks, Chunk{
 				Content: chunkText,
 				Index:   index,
-				Length:  utf8.RuneCountInString(chunkText),
+				Length:  chunkRunes,
 				Metadata: map[string]interface{}{
 					"strategy": string(c.Strategy),
 					"depth":    depth,
@@ -131,11 +142,21 @@ func (c *TextChunker) recursiveChunk(text string, separators []string, depth int
 			index++
 		}
 
-		overlapRunes := utf8.RuneCountInString(remaining[:pos]) - c.ChunkOverlap
+		// 保留尾部 ChunkOverlap 个 rune 作为重叠，前面部分本轮消费掉
+		overlapRunes := chunkRunes - c.ChunkOverlap
 		if overlapRunes < 0 {
 			overlapRunes = 0
 		}
-		remaining = remaining[c.runeIndexToByte(remaining, overlapRunes):]
+		if overlapRunes == 0 {
+			// 重叠不小于切出的 rune 数时必须至少前进一步，否则原地打转
+			overlapRunes = chunkRunes
+		}
+		if overlapRunes == 0 {
+			break
+		}
+		advanceBytes := c.runeIndexToByte(remaining, overlapRunes)
+		remaining = remaining[advanceBytes:]
+		remainingRunes -= overlapRunes
 	}
 
 	return chunks
@@ -178,45 +199,52 @@ func (c *TextChunker) markdownChunk(text string) []Chunk {
 	lines := strings.Split(text, "\n")
 	var chunks []Chunk
 	index := 0
-	currentChunk := ""
+	// 用 Builder 累积当前块，替代当前块字符串反复 += 拼接
+	var current strings.Builder
 
 	for _, line := range lines {
-		if strings.HasPrefix(line, "#") && len(currentChunk) > 0 {
+		if strings.HasPrefix(line, "#") && current.Len() > 0 {
+			content := current.String()
 			chunks = append(chunks, Chunk{
-				Content: strings.TrimSpace(currentChunk),
+				Content: strings.TrimSpace(content),
 				Index:   index,
-				Length:  utf8.RuneCountInString(currentChunk),
+				Length:  utf8.RuneCountInString(content),
 				Metadata: map[string]interface{}{
 					"strategy": "markdown",
 					"type":     "section",
 				},
 			})
 			index++
-			currentChunk = line + "\n"
+			current.Reset()
+			current.WriteString(line)
+			current.WriteString("\n")
 		} else {
-			currentChunk += line + "\n"
+			current.WriteString(line)
+			current.WriteString("\n")
 		}
 
-		if utf8.RuneCountInString(currentChunk) >= c.ChunkSize {
+		if utf8.RuneCountInString(current.String()) >= c.ChunkSize {
+			content := current.String()
 			chunks = append(chunks, Chunk{
-				Content: strings.TrimSpace(currentChunk),
+				Content: strings.TrimSpace(content),
 				Index:   index,
-				Length:  utf8.RuneCountInString(currentChunk),
+				Length:  utf8.RuneCountInString(content),
 				Metadata: map[string]interface{}{
 					"strategy": "markdown",
 					"type":     "overflow",
 				},
 			})
 			index++
-			currentChunk = ""
+			current.Reset()
 		}
 	}
 
-	if len(currentChunk) > 0 {
+	if current.Len() > 0 {
+		content := current.String()
 		chunks = append(chunks, Chunk{
-			Content: strings.TrimSpace(currentChunk),
+			Content: strings.TrimSpace(content),
 			Index:   index,
-			Length:  utf8.RuneCountInString(currentChunk),
+			Length:  utf8.RuneCountInString(content),
 			Metadata: map[string]interface{}{
 				"strategy": "markdown",
 				"type":     "remaining",
@@ -268,14 +296,12 @@ func (c *TextChunker) findSplitPoint(text, separator string) int {
 }
 
 func (c *TextChunker) runeIndexToByte(text string, runeIndex int) int {
-	count := 0
-	for i := range text {
-		if count >= runeIndex {
-			return i
-		}
-		count++
+	byteIndex := 0
+	for count := 0; count < runeIndex && byteIndex < len(text); count++ {
+		_, size := utf8.DecodeRuneInString(text[byteIndex:])
+		byteIndex += size
 	}
-	return len(text)
+	return byteIndex
 }
 
 type ChunkerManager struct {
@@ -382,9 +408,9 @@ func NewTextPreprocessor() *TextPreprocessor {
 }
 
 func (p *TextPreprocessor) Clean(text string) string {
-	text = regexp.MustCompile(`\s+`).ReplaceAllString(text, " ")
-	text = regexp.MustCompile(`[^\w\s\x{4e00}-\x{9fa5}\x{3000}-\x{303f}\x{ff00}-\x{ffef}.,!?;:'"()\[\]{}\-+]`).ReplaceAllString(text, "")
-	text = regexp.MustCompile(`\s+`).ReplaceAllString(text, " ")
+	text = whitespaceRegex.ReplaceAllString(text, " ")
+	text = removeCharsRegex.ReplaceAllString(text, "")
+	text = whitespaceRegex.ReplaceAllString(text, " ")
 	return strings.TrimSpace(text)
 }
 
@@ -401,7 +427,7 @@ func (p *TextPreprocessor) Normalize(text string) string {
 }
 
 func (p *TextPreprocessor) SplitSentences(text string) []string {
-	sentences := regexp.MustCompile(`[。！？.!?]+`).Split(text, -1)
+	sentences := sentenceRegex.Split(text, -1)
 	var result []string
 	for _, s := range sentences {
 		s = strings.TrimSpace(s)

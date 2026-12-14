@@ -165,6 +165,45 @@ func TestAgentExecuteFunctionCalling(t *testing.T) {
 	}
 }
 
+func TestExecuteWorkflowChainsStepResults(t *testing.T) {
+	newEchoAgent := func(id, name, expectedInput string) *Agent {
+		a := NewAgent(name, TypeFunction)
+		a.ID = id
+		a.RegisterTool(Tool{
+			Name:        expectedInput,
+			Description: "echo demo tool",
+			Keywords:    []string{expectedInput},
+			Function: func(_ context.Context, input string) (string, error) {
+				return "out:" + input, nil
+			},
+		})
+		return a
+	}
+
+	system := NewMultiAgentSystem()
+	system.RegisterAgent(newEchoAgent("a1", "step1", "alpha"))
+	system.RegisterAgent(newEchoAgent("a2", "step2", "out:alpha"))
+	system.RegisterAgent(newEchoAgent("a3", "step3", "out:out:alpha"))
+
+	workflow := []WorkflowStep{
+		{AgentID: "a1", Input: "alpha"},
+		{AgentID: "a2", Input: ""},
+		{AgentID: "a3", Input: ""},
+	}
+	got, err := system.ExecuteWorkflow(context.Background(), workflow)
+	if err != nil {
+		t.Fatalf("ExecuteWorkflow failed: %v", err)
+	}
+	want := "out:alpha\nout:out:alpha\nout:out:out:alpha"
+	if got != want {
+		t.Fatalf("unexpected workflow result: got %q, want %q", got, want)
+	}
+	if workflow[0].Input != "out:alpha" || workflow[1].Input != "out:out:alpha" ||
+		workflow[2].Input != "out:out:out:alpha" {
+		t.Fatalf("workflow inputs were not chained: %+v", workflow)
+	}
+}
+
 func TestAgentExecuteReAct(t *testing.T) {
 	a := NewAgent("react-agent", TypeReAct)
 	a.RegisterTool(Tool{

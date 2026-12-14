@@ -113,10 +113,9 @@ type Run struct {
 
 // Recorder 是运行记录与链路追踪的写入口，线程安全。
 type Recorder struct {
-	mu       sync.Mutex
+	mu       sync.RWMutex
 	runs     []Run
 	traces   map[string]*Trace
-	spans    map[string][]*Span
 	runCap   int
 	traceTTL time.Duration
 	now      func() time.Time
@@ -138,7 +137,6 @@ func NewRecorder(runCap int) *Recorder {
 	return &Recorder{
 		runs:     make([]Run, 0, runCap),
 		traces:   make(map[string]*Trace),
-		spans:    make(map[string][]*Span),
 		runCap:   runCap,
 		traceTTL: 30 * time.Minute,
 		now:      time.Now,
@@ -188,7 +186,6 @@ func (r *Recorder) EndSpan(s *Span, err error) {
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.spans[s.TraceID] = append(r.spans[s.TraceID], s)
 	if t, ok := r.traces[s.TraceID]; ok {
 		t.Spans = append(t.Spans, s)
 		if err != nil {
@@ -216,8 +213,8 @@ func (r *Recorder) EndTrace(t *Trace) {
 
 // GetTrace 返回一条链路及其全部 span。
 func (r *Recorder) GetTrace(traceID string) (*Trace, bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	t, ok := r.traces[traceID]
 	if !ok {
 		return nil, false
@@ -229,8 +226,8 @@ func (r *Recorder) GetTrace(traceID string) (*Trace, bool) {
 
 // ListTraces 返回最近 limit 条链路。
 func (r *Recorder) ListTraces(limit int) []*Trace {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := make([]*Trace, 0, len(r.traces))
 	for _, t := range r.traces {
 		out = append(out, t)
@@ -277,8 +274,8 @@ func (r *Recorder) RecordRun(run Run) {
 
 // Runs 返回运行记录（最新在前）。
 func (r *Recorder) Runs(limit int) []Run {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := make([]Run, len(r.runs))
 	for i, run := range r.runs {
 		out[len(r.runs)-1-i] = run
@@ -291,8 +288,8 @@ func (r *Recorder) Runs(limit int) []Run {
 
 // RunsSince 返回指定时间之后的运行记录。
 func (r *Recorder) RunsSince(since time.Time) []Run {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := make([]Run, 0, len(r.runs))
 	for _, run := range r.runs {
 		if run.CreatedAt.After(since) {
@@ -304,8 +301,8 @@ func (r *Recorder) RunsSince(since time.Time) []Run {
 
 // Counters 返回累计计数器快照。
 func (r *Recorder) Counters() map[string]any {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	return map[string]any{
 		"requests": r.totalRequests,
 		"tokens":   r.totalTokens,
@@ -325,7 +322,6 @@ func (r *Recorder) Prune() int {
 	for id, t := range r.traces {
 		if t.Start.Before(cutoff) {
 			delete(r.traces, id)
-			delete(r.spans, id)
 			removed++
 		}
 	}

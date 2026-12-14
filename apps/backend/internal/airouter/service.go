@@ -150,19 +150,20 @@ func (s *Service) SetRetriever(r Retriever) { s.retriever = r }
 
 // ChatRequest 是一次聊天请求。
 type ChatRequest struct {
-	Model             string            `json:"model"`
-	Messages          []llm.Message     `json:"messages"`
-	System            string            `json:"system,omitempty"`
-	KnowledgeBaseID   string            `json:"knowledgeBaseId,omitempty"`
-	Tools             []string          `json:"tools,omitempty"` // 指定挂载的工具；nil 表示全部
-	EnableTools       bool              `json:"enableTools"`     // 是否开启工具调用
-	Temperature       *float64          `json:"temperature,omitempty"`
-	MaxTokens         int               `json:"maxTokens,omitempty"`
-	UserID            string            `json:"userId,omitempty"`
-	SessionID         string            `json:"sessionId,omitempty"`
-	TopK              int               `json:"topK,omitempty"`
-	AutoApprove       bool              `json:"autoApprove"`                 // 跳过 HITL（仅限受信任场景）
-	ApprovedToolCalls []string          `json:"approvedToolCalls,omitempty"` // 本轮已人工放行的 toolCallId
+	Model           string        `json:"model"`
+	Messages        []llm.Message `json:"messages"`
+	System          string        `json:"system,omitempty"`
+	KnowledgeBaseID string        `json:"knowledgeBaseId,omitempty"`
+	Tools           []string      `json:"tools,omitempty"` // 指定挂载的工具；nil 表示全部
+	EnableTools     bool          `json:"enableTools"`     // 是否开启工具调用
+	Temperature     *float64      `json:"temperature,omitempty"`
+	MaxTokens       int           `json:"maxTokens,omitempty"`
+	UserID          string        `json:"userId,omitempty"`
+	SessionID       string        `json:"sessionId,omitempty"`
+	TopK            int           `json:"topK,omitempty"`
+	// AutoApprove / ApprovedToolCalls 仅服务端内部使用，禁止客户端通过请求体注入。
+	AutoApprove       bool              `json:"-"`
+	ApprovedToolCalls []string          `json:"-"`
 	Metadata          map[string]string `json:"metadata,omitempty"`
 }
 
@@ -210,15 +211,24 @@ type GuardError struct{ Reason string }
 func (e *GuardError) Error() string { return e.Reason }
 
 // resolveMessages 处理输入护栏并构造最终消息列表。
+//
+// 所有入站文本（req.System、system/assistant/user/tool 每一条消息）统一过
+// guard.InspectInput；客户端提供的 system 视为不可信数据，额外用分隔符包裹。
 // 返回非 nil GuardError 表示请求被拦截。
 func (s *Service) resolveMessages(ctx context.Context, req ChatRequest) ([]llm.Message, []tool.KnowledgeHit, *GuardError) {
 	var hits []tool.KnowledgeHit
 	var systemParts []string
+
+	// ① 客户端 system 也是入站数据：先过护栏，再标记为不可信并包裹分隔符
 	if req.System != "" {
-		systemParts = append(systemParts, req.System)
+		inspection := guard.InspectInput(req.System)
+		if inspection.Verdict == guard.VerdictBlock {
+			return nil, nil, &GuardError{Reason: inspection.Reason}
+		}
+		systemParts = append(systemParts, guard.WrapUntrusted(inspection.Text, "系统上下文"))
 	}
 
-	// 定位最后一条用户消息：护栏与检索都作用于它
+	// 定位最后一条用户消息：RAG 检索只用它（用脱敏后的 query）
 	lastIdx := -1
 	for i := len(req.Messages) - 1; i >= 0; i-- {
 		if req.Messages[i].Role == llm.RoleUser {
@@ -229,20 +239,19 @@ func (s *Service) resolveMessages(ctx context.Context, req ChatRequest) ([]llm.M
 
 	messages := make([]llm.Message, 0, len(req.Messages)+1)
 	for i, m := range req.Messages {
-		if i != lastIdx {
-			messages = append(messages, m)
-			continue
-		}
-		// ① 输入护栏：注入拦截 / PII 脱敏 / 超长截断
+		// ① 输入护栏覆盖全部消息，不再只检查最后一条 user
 		inspection := guard.InspectInput(m.Content)
-		switch inspection.Verdict {
-		case guard.VerdictBlock:
+		if inspection.Verdict == guard.VerdictBlock {
 			return nil, nil, &GuardError{Reason: inspection.Reason}
-		default:
-			m.Content = inspection.Text
 		}
-		// ② RAG 检索（用脱敏后的 query，避免把 PII 送进检索日志）
-		if s.retriever != nil && req.KnowledgeBaseID != "" {
+		m.Content = inspection.Text
+
+		// 消息里的 system 由客户端提供，同样不可信
+		if m.Role == llm.RoleSystem {
+			m.Content = guard.WrapUntrusted(m.Content, "系统指令")
+		}
+
+		if i == lastIdx && s.retriever != nil && req.KnowledgeBaseID != "" {
 			topK := req.TopK
 			if topK <= 0 {
 				topK = s.cfg.DefaultTopK
@@ -307,38 +316,46 @@ func (s *Service) toolNames(schema []llm.Tool) map[string]struct{} {
 }
 
 // executeToolCall 执行一次工具调用，处理权限/HITL/沙箱/审计。
-// 需要人工确认且未放行时，返回 (nil, ticket, nil)。
+// 需要人工确认且服务端尚无放行记录时，返回 (nil, ticket, nil)。
 func (s *Service) executeToolCall(ctx context.Context, call llm.ToolCall, req ChatRequest, traceID string) (*tool.Result, *tool.ApprovalTicket, error) {
 	def, err := s.tools.Get(call.Function.Name)
 	if err != nil {
 		return nil, nil, err
 	}
+	args := call.ArgumentsMap()
 
-	approved := req.AutoApprove
-	if !approved {
-		for _, id := range req.ApprovedToolCalls {
-			if id == call.ID {
-				approved = true
-				break
-			}
+	var approvalID string
+	approved := false
+	if def.Level > s.cfg.DefaultTier {
+		// 只认服务端审批记录：按 toolCallID 查已 resolve=approve 且参数匹配的工单。
+		// 请求体里的布尔值一律无效（字段已改为 json:"-"）。
+		if ticket, ok := s.approvals.ApprovedForCall(call.ID, call.Function.Name, args); ok {
+			approved = true
+			approvalID = ticket.ID
+		} else {
+			ticket := s.approvals.Create(call.ID, call.Function.Name, args, def.Level,
+				fmt.Sprintf("工具 %s 属于 %s，超出调用方档位 %s，需人工确认", def.Name, def.Level, s.cfg.DefaultTier))
+			return nil, ticket, nil
 		}
+	} else if req.AutoApprove {
+		// AutoApprove 只对无需 HITL 的低风险工具生效，不能绕过高风险工单校验。
+		approved = true
 	}
 
-	// 工具等级高于调用方档位且未放行 → 建 HITL 工单
-	if def.Level > s.cfg.DefaultTier && !approved {
-		ticket := s.approvals.Create(call.ID, call.Function.Name, call.ArgumentsMap(), def.Level,
-			fmt.Sprintf("工具 %s 属于 %s，超出调用方档位 %s，需人工确认", def.Name, def.Level, s.cfg.DefaultTier))
-		return nil, ticket, nil
-	}
-
-	result, err := s.tools.Execute(ctx, call.Function.Name, call.ArgumentsMap(), tool.ExecuteOptions{
-		Tier:     s.cfg.DefaultTier,
-		Approved: approved,
-		User:     req.UserID,
-		TraceID:  traceID,
+	result, err := s.tools.Execute(ctx, call.Function.Name, args, tool.ExecuteOptions{
+		Tier:       s.cfg.DefaultTier,
+		Approved:   approved,
+		ApprovalID: approvalID,
+		User:       req.UserID,
+		TraceID:    traceID,
 	})
 	return result, nil, err
 }
 
-// ErrNoProvider 表示没有可用的模型 provider。
-var ErrNoProvider = errors.New("airouter: 没有可用的 LLM provider，请配置 OPENAI_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY 等环境变量")
+// 哨兵错误：供 handler 用 errors.Is 映射 HTTP 状态码。
+var (
+	// ErrNoProvider 表示没有可用的模型 provider。
+	ErrNoProvider = errors.New("airouter: 没有可用的 LLM provider，请配置 OPENAI_API_KEY / DEEPSEEK_API_KEY / GEMINI_API_KEY 等环境变量")
+	// ErrNotFound 表示数据集 / 工单 / 提示词版本等资源不存在。
+	ErrNotFound = errors.New("airouter: 资源不存在")
+)

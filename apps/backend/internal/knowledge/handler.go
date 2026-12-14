@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -28,6 +29,28 @@ func NewHandler(
 		embeddingService: embeddingService,
 		vectorDB:         vectorDB,
 	}
+}
+
+// embedAndStoreChunks 把 RAGService.AddDocument 已经生成好的分块写入向量库，
+// 不再二次分块，因此 chunk ID / DocumentID 与 RAG 侧保持一致。
+// 返回成功写入和失败的数量，失败以结构化日志记录并由调用方计入响应。
+func (h *Handler) embedAndStoreChunks(kbID, docTitle string, chunks []model.DocumentChunk) (written, failed int) {
+	for i := range chunks {
+		chunk := chunks[i]
+		result, err := h.embeddingService.EmbedText(chunk.Content)
+		if err != nil {
+			log.Printf("生成嵌入失败 [%s/%s]: %v", docTitle, chunk.ID, err)
+			failed++
+			continue
+		}
+		if err := h.vectorDB.InsertVector(kbID, result.Vector, chunk.Metadata, &chunk); err != nil {
+			log.Printf("存储向量失败 [%s/%s]: %v", docTitle, chunk.ID, err)
+			failed++
+			continue
+		}
+		written++
+	}
+	return written, failed
 }
 
 // CreateKnowledgeBase  godoc
@@ -194,33 +217,32 @@ func (h *Handler) AddDocument(c *gin.Context) {
 		},
 	}
 
+	// AddDocument 内部已完成分块；这里直接取回同一批 chunk，避免二次分块并复用 chunk ID
 	addedDoc := h.ragService.AddDocument(kbID, doc)
+	chunks := h.ragService.DocumentChunks(kbID, addedDoc.ID)
+	log.Printf("文档 %s 分块完成: %d 个块", addedDoc.ID, len(chunks))
 
-	chunks := h.chunkerManager.ChunkDocument(req.Content, req.MimeType)
-	fmt.Printf("文档分块完成: %d 个块\n", len(chunks))
+	written, failed := h.embedAndStoreChunks(kbID, addedDoc.Title, chunks)
 
-	for _, chunk := range chunks {
-		result, err := h.embeddingService.EmbedText(chunk.Content)
-		if err != nil {
-			fmt.Printf("生成嵌入失败: %v\n", err)
-			continue
-		}
-
-		err = h.vectorDB.InsertVector(kbID, result.Vector, chunk.Metadata, &model.DocumentChunk{
-			ID:         fmt.Sprintf("%d", chunk.Index),
-			Content:    chunk.Content,
-			ChunkIndex: chunk.Index,
-		})
-		if err != nil {
-			fmt.Printf("存储向量失败: %v\n", err)
-		}
+	status := http.StatusCreated
+	resp := gin.H{
+		"document":      addedDoc,
+		"chunks":        len(chunks),
+		"chunksWritten": written,
+		"chunksFailed":  failed,
+		"success":       failed == 0,
+		"partial":       failed > 0 && written > 0,
 	}
-
-	c.JSON(http.StatusCreated, gin.H{
-		"document": addedDoc,
-		"chunks":   len(chunks),
-		"message":  "文档添加成功",
-	})
+	switch {
+	case failed > 0 && written > 0:
+		resp["message"] = fmt.Sprintf("文档已添加，%d/%d 个分块向量化失败", failed, len(chunks))
+	case failed > 0:
+		status = http.StatusInternalServerError
+		resp["message"] = fmt.Sprintf("文档已保存，但全部 %d 个分块向量化失败", len(chunks))
+	default:
+		resp["message"] = "文档添加成功"
+	}
+	c.JSON(status, resp)
 }
 
 // GetDocuments  godoc
@@ -351,36 +373,43 @@ func (h *Handler) BatchAddDocuments(c *gin.Context) {
 			},
 		}
 
+		// 与单篇添加一致：复用 AddDocument 已生成的分块，只分块一次
 		addedDoc := h.ragService.AddDocument(kbID, doc)
-		chunks := h.chunkerManager.ChunkDocument(docReq.Content, docReq.MimeType)
+		chunks := h.ragService.DocumentChunks(kbID, addedDoc.ID)
+		written, failed := h.embedAndStoreChunks(kbID, addedDoc.Title, chunks)
 
-		for _, chunk := range chunks {
-			result, err := h.embeddingService.EmbedText(chunk.Content)
-			if err != nil {
-				continue
-			}
-			_ = h.vectorDB.InsertVector(kbID, result.Vector, chunk.Metadata, &model.DocumentChunk{
-				ID:         fmt.Sprintf("%d", chunk.Index),
-				Content:    chunk.Content,
-				ChunkIndex: chunk.Index,
-			})
+		if failed > 0 {
+			failedCount++
+		} else {
+			addedCount++
 		}
-
-		addedCount++
 		results = append(results, gin.H{
-			"id":      addedDoc.ID,
-			"title":   addedDoc.Title,
-			"chunks":  len(chunks),
-			"success": true,
+			"id":            addedDoc.ID,
+			"title":         addedDoc.Title,
+			"chunks":        len(chunks),
+			"chunksWritten": written,
+			"chunksFailed":  failed,
+			"partial":       failed > 0 && written > 0,
+			"success":       failed == 0,
 		})
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
+	status := http.StatusCreated
+	message := fmt.Sprintf("成功添加 %d 篇文档", addedCount)
+	if failedCount > 0 {
+		message = fmt.Sprintf("添加 %d 篇文档，其中 %d 篇存在向量化失败", addedCount, failedCount)
+		if addedCount == 0 {
+			status = http.StatusInternalServerError
+		}
+	}
+
+	c.JSON(status, gin.H{
 		"total":   len(req.Documents),
 		"added":   addedCount,
 		"failed":  failedCount,
+		"partial": failedCount > 0,
 		"results": results,
-		"message": fmt.Sprintf("成功添加 %d 篇文档", addedCount),
+		"message": message,
 	})
 }
 

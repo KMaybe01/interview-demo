@@ -19,7 +19,9 @@ func newTestServer(t *testing.T, reg *ServerRegistry) *httptest.Server {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	engine.POST("/mcp", NewServer(reg).Handle)
+	srv := NewServer(reg)
+	t.Cleanup(srv.Stop)
+	engine.POST("/mcp", srv.Handle)
 	ts := httptest.NewServer(engine)
 	t.Cleanup(ts.Close)
 	return ts
@@ -162,6 +164,54 @@ func TestIdempotencyKeyReplaysFirstResult(t *testing.T) {
 	}
 	if provider.calls.Load() != 2 {
 		t.Errorf("不同幂等键应各执行一次，实际 %d", provider.calls.Load())
+	}
+}
+
+func TestIdempotencyKeyScopedToUserAndRequest(t *testing.T) {
+	provider := &chargeProvider{}
+	reg := NewServerRegistry()
+	reg.Register("demo", provider)
+	ts := newTestServer(t, reg)
+
+	call := func(user, key, amount string) *Response {
+		t.Helper()
+		headers := map[string]string{HeaderMethod: MethodToolsCall}
+		if user != "" {
+			headers["X-User-Id"] = user
+		}
+		_, r := rpc(t, ts, headers, fmt.Sprintf(
+			`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"demo::charge","arguments":{"amount":%s},"_meta":{"idempotencyKey":%q}}}`,
+			amount, key))
+		return r
+	}
+
+	first := call("alice", "idem-1", "1")
+	var out1 CallToolResult
+	result(t, first, &out1)
+
+	// 同用户 + 同键 + 同请求 → 回放首次结果
+	replay := call("alice", "idem-1", "1")
+	var out2 CallToolResult
+	result(t, replay, &out2)
+	if out2.Content[0].Text != out1.Content[0].Text {
+		t.Errorf("同幂等键应回放: %s vs %s", out1.Content[0].Text, out2.Content[0].Text)
+	}
+
+	// 同用户 + 同键 + 不同请求 → 协议冲突错误
+	conflict := call("alice", "idem-1", "2")
+	if conflict.Error == nil || conflict.Error.Code != ErrCodeIdempotencyConflict {
+		t.Errorf("幂等键冲突应返回 %d，实际 %+v", ErrCodeIdempotencyConflict, conflict.Error)
+	}
+
+	// 不同用户同键 → 各自独立执行
+	other := call("bob", "idem-1", "1")
+	var out3 CallToolResult
+	result(t, other, &out3)
+	if out3.Content[0].Text == out1.Content[0].Text {
+		t.Error("不同用户不应共享幂等结果")
+	}
+	if provider.calls.Load() != 2 {
+		t.Errorf("期望执行 2 次，实际 %d", provider.calls.Load())
 	}
 }
 

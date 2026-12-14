@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
 	"strconv"
 	"sync"
 	"time"
@@ -18,22 +19,24 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const maxEncryptedLogLines = 250000
+
 var (
 	rsaPrivateKey *rsa.PrivateKey
 	rsaPublicKey  *rsa.PublicKey
+	rsaInitErr    error
 	rsaOnce       sync.Once
 )
 
 func initRSA() error {
-	var err error
 	rsaOnce.Do(func() {
-		rsaPrivateKey, err = rsa.GenerateKey(rand.Reader, 2048)
-		if err != nil {
-			return
+		rsaPrivateKey, rsaInitErr = rsa.GenerateKey(rand.Reader, 2048)
+		if rsaInitErr == nil {
+			rsaPublicKey = &rsaPrivateKey.PublicKey
 		}
-		rsaPublicKey = &rsaPrivateKey.PublicKey
 	})
-	return err
+	// 初始化失败要持久保留，后续请求直接返回错误，不能继续用空密钥。
+	return rsaInitErr
 }
 
 type initEvent struct {
@@ -61,6 +64,7 @@ type chunkEvent struct {
 func EncryptedLogStream(c *gin.Context) {
 	if err := initRSA(); err != nil {
 		log.Printf("RSA init failed: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "加密初始化失败"})
 		return
 	}
 
@@ -143,9 +147,9 @@ func EncryptedLogStream(c *gin.Context) {
 	}
 
 	// 3. Stream encrypted log chunks (simulate 25MB / 250000 lines)
-	totalLines := 250000
+	totalLines := maxEncryptedLogLines
 	if limitStr := c.Query("limit"); limitStr != "" {
-		if limit, err := strconv.Atoi(limitStr); err == nil && limit > 0 {
+		if limit, err := strconv.Atoi(limitStr); err == nil && limit > 0 && limit < maxEncryptedLogLines {
 			totalLines = limit
 		}
 	}
@@ -160,6 +164,16 @@ func EncryptedLogStream(c *gin.Context) {
 		"PUT /api/config",
 		"DELETE /api/session",
 		"PATCH /api/profile",
+	}
+
+	// cipher/GCM 只初始化一次，循环内仅生成 nonce。
+	block, err := aes.NewCipher(aesKey)
+	if err != nil {
+		return
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return
 	}
 
 	for chunkIdx := 0; chunkIdx < totalChunks; chunkIdx++ {
@@ -192,14 +206,6 @@ func EncryptedLogStream(c *gin.Context) {
 			continue
 		}
 
-		block, err := aes.NewCipher(aesKey)
-		if err != nil {
-			continue
-		}
-		gcm, err := cipher.NewGCM(block)
-		if err != nil {
-			continue
-		}
 		nonce := make([]byte, gcm.NonceSize())
 		if _, err := rand.Read(nonce); err != nil {
 			continue

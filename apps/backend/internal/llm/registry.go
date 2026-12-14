@@ -108,10 +108,11 @@ func (r *Registry) Fallback() (Provider, bool) {
 	return p, ok
 }
 
-// ListProviders 返回全部已注册 provider 的 ID（有序）。
-func (r *Registry) ListProviders() []string {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
+// listProviderIDsLocked 返回有序 provider ID 列表；调用方必须已持有 r.mu。
+//
+// 抽出这个不加锁的内部方法是为了避免 ListModels 持读锁后再调用 ListProviders
+// （同样取读锁）——在写者等待时 Go 的 RWMutex 会阻塞新的读者，形成自死锁。
+func (r *Registry) listProviderIDsLocked() []string {
 	out := make([]string, 0, len(r.providers))
 	for id := range r.providers {
 		out = append(out, id)
@@ -120,12 +121,19 @@ func (r *Registry) ListProviders() []string {
 	return out
 }
 
+// ListProviders 返回全部已注册 provider 的 ID（有序）。
+func (r *Registry) ListProviders() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.listProviderIDsLocked()
+}
+
 // ListModels 返回全部可用模型（按 provider 排序）。
 func (r *Registry) ListModels() []ModelInfo {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make([]ModelInfo, 0, 32)
-	for _, id := range r.ListProviders() {
+	for _, id := range r.listProviderIDsLocked() {
 		out = append(out, r.providers[id].Models()...)
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -194,12 +202,8 @@ func (r *Registry) Embed(ctx context.Context, providerID string, texts []string)
 		}
 	}
 	r.mu.RLock()
-	ids := make([]string, 0, len(r.providers))
-	for id := range r.providers {
-		ids = append(ids, id)
-	}
+	ids := r.listProviderIDsLocked()
 	r.mu.RUnlock()
-	sort.Strings(ids)
 
 	var lastErr error
 	for _, id := range ids {

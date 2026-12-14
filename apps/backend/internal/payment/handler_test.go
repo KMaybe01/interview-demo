@@ -435,6 +435,90 @@ func TestCreatePayment(t *testing.T) {
 	})
 }
 
+func TestIdempotencyKeyIsolatedBySubject(t *testing.T) {
+	resetPaymentGlobalState()
+	gin.SetMode(gin.TestMode)
+
+	call := func(sub string) map[string]any {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set("sub", sub)
+		c.Request = httptest.NewRequest(http.MethodPost, "/api/payments/idempotency-test",
+			strings.NewReader(`{"key":"shared-key","orderNo":"ORD-ISO","amount":100}`))
+		c.Request.Header.Set("Content-Type", "application/json")
+
+		IdempotencyTest(c)
+		if w.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+		}
+		var resp map[string]any
+		parseJSONBody(t, w, &resp)
+		return resp
+	}
+
+	if call("user-a")["cached"] != false {
+		t.Fatal("expected first request from user-a to be uncached")
+	}
+	if call("user-a")["cached"] != true {
+		t.Fatal("expected duplicate request from user-a to be cached")
+	}
+	if call("user-b")["cached"] != false {
+		t.Fatal("same idempotency key from another user must not be cached")
+	}
+}
+
+func TestProcessPaymentCASConflict(t *testing.T) {
+	resetPaymentGlobalState()
+	gin.SetMode(gin.TestMode)
+
+	mu.Lock()
+	paymentOrders["cas-order"] = &Order{
+		ID: "cas-order", OrderNo: "ORD-CAS", Status: StatusPending, Amount: 100, Version: 1,
+	}
+	mu.Unlock()
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Params = gin.Params{{Key: "id", Value: "cas-order"}}
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/payments/process/cas-order", nil)
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ProcessPayment(c)
+	}()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.RLock()
+		status := paymentOrders["cas-order"].Status
+		mu.RUnlock()
+		if status == StatusProcessing {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("order never entered PROCESSING")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	tw := httptest.NewRecorder()
+	tc, _ := gin.CreateTestContext(tw)
+	tc.Params = gin.Params{{Key: "id", Value: "cas-order"}}
+	tc.Request = httptest.NewRequest(http.MethodPost, "/api/payments/transition/cas-order",
+		strings.NewReader(`{"status":"CLOSED"}`))
+	tc.Request.Header.Set("Content-Type", "application/json")
+	TransitionPayment(tc)
+	if tw.Code != http.StatusOK {
+		t.Fatalf("expected transition to CLOSED, got %d: %s", tw.Code, tw.Body.String())
+	}
+
+	<-done
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected CAS conflict 409, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
 func TestProcessPayment(t *testing.T) {
 	resetPaymentGlobalState()
 	gin.SetMode(gin.TestMode)

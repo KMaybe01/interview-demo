@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -50,7 +51,7 @@ func (r ragRetriever) Search(ctx context.Context, kbID, query string, topK int) 
 //	llm.Registry（Provider）→ tool.Registry（工具）→ obs（可观测）
 //	  → airouter.Service（编排）→ Handler（HTTP）
 //	  → mcp.Server（Agent ↔ 工具） / a2a.Server（Agent ↔ Agent）
-func setupAI(api *gin.RouterGroup, r *gin.Engine, rag *knowledge.RAGService, port string) *airouter.Handler {
+func setupAI(ctx context.Context, api *gin.RouterGroup, r *gin.Engine, rag *knowledge.RAGService, port string) *airouter.Handler {
 	// ① Provider 注册表：按环境变量装配 OpenAI / DeepSeek / Gemini / Qwen / Ollama
 	llmReg := llm.NewRegistryFromEnv()
 	providers := llmReg.ListProviders()
@@ -90,7 +91,11 @@ func setupAI(api *gin.RouterGroup, r *gin.Engine, rag *knowledge.RAGService, por
 
 	// ⑥ A2A：Agent 之间的横向协作
 	a2aServer := a2a.NewServer(a2a.DefaultRegistry())
-	a2aServer.SetBaseURL("http://localhost:" + port)
+	baseURL := os.Getenv("A2A_PUBLIC_BASE_URL")
+	if baseURL == "" {
+		baseURL = "http://localhost:" + port
+	}
+	a2aServer.SetBaseURL(baseURL)
 
 	// ⑦ 注册路由
 	airouter.RegisterRoutes(api.Group("/ai"), handler, mcpServer, a2aServer)
@@ -100,13 +105,18 @@ func setupAI(api *gin.RouterGroup, r *gin.Engine, rag *knowledge.RAGService, por
 		r.GET("/.well-known/agent.json", a2aServer.WellKnown)
 	}
 
-	// ⑧ 后台清理：链路默认保留 30 分钟
+	// ⑧ 后台清理：链路默认保留 30 分钟；main 关闭时随 ctx 一起停止
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute)
 		defer ticker.Stop()
-		for range ticker.C {
-			if n := recorder.Prune(); n > 0 {
-				log.Printf("obs: pruned %d expired traces", n)
+		for {
+			select {
+			case <-ticker.C:
+				if n := recorder.Prune(); n > 0 {
+					log.Printf("obs: pruned %d expired traces", n)
+				}
+			case <-ctx.Done():
+				return
 			}
 		}
 	}()

@@ -41,11 +41,58 @@ type VitalsSummary struct {
 	Count  int     `json:"count"`
 }
 
-var (
-	vitalsMu    sync.RWMutex
-	vitalsStore []VitalsRecord
-	vitalsMax   = 2000
-)
+// ringStore 统一五组监控数据的有界追加、快照与裁剪逻辑。
+// 写入在锁内完成，读取通过快照在锁外聚合，避免长 JSON 序列化阻塞上报。
+type ringStore[T any] struct {
+	mu    sync.RWMutex
+	items []T
+	max   int
+}
+
+func newRingStore[T any](max int) *ringStore[T] {
+	if max <= 0 {
+		max = 1
+	}
+	return &ringStore[T]{items: make([]T, 0, max), max: max}
+}
+
+func (s *ringStore[T]) append(items ...T) {
+	if len(items) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.items = append(s.items, items...)
+	if len(s.items) > s.max {
+		s.items = append(s.items[:0], s.items[len(s.items)-s.max:]...)
+	}
+}
+
+func (s *ringStore[T]) snapshot() []T {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]T, len(s.items))
+	copy(out, s.items)
+	return out
+}
+
+func (s *ringStore[T]) len() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.items)
+}
+
+// reset 仅供测试重置进程内状态。
+func (s *ringStore[T]) reset(items []T) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.items = append(s.items[:0], items...)
+	if len(s.items) > s.max {
+		s.items = append(s.items[:0], s.items[len(s.items)-s.max:]...)
+	}
+}
+
+var vitalsStore = newRingStore[VitalsRecord](2000)
 
 // ReportVitals  godoc
 // @Summary     上报 Web Vitals
@@ -65,10 +112,9 @@ func ReportVitals(c *gin.Context) {
 	}
 
 	now := time.Now()
-
-	vitalsMu.Lock()
+	records := make([]VitalsRecord, 0, len(reports))
 	for _, r := range reports {
-		vitalsStore = append(vitalsStore, VitalsRecord{
+		records = append(records, VitalsRecord{
 			Metric:    r.Metric,
 			Value:     math.Round(r.Value*100) / 100,
 			Rating:    r.Rating,
@@ -76,10 +122,7 @@ func ReportVitals(c *gin.Context) {
 			Timestamp: now,
 		})
 	}
-	if len(vitalsStore) > vitalsMax {
-		vitalsStore = vitalsStore[len(vitalsStore)-vitalsMax:]
-	}
-	vitalsMu.Unlock()
+	vitalsStore.append(records...)
 
 	c.JSON(http.StatusOK, gin.H{"ok": true, "count": len(reports)})
 }
@@ -92,8 +135,7 @@ func ReportVitals(c *gin.Context) {
 // @Success     200 {array}  VitalsSummary
 // @Router      /vitals/summary [get]
 func VitalsSummaryReport(c *gin.Context) {
-	vitalsMu.RLock()
-	defer vitalsMu.RUnlock()
+	records := vitalsStore.snapshot()
 
 	type acc struct {
 		sum   float64
@@ -104,7 +146,7 @@ func VitalsSummaryReport(c *gin.Context) {
 	latest := make(map[string]VitalsRecord)
 	agg := make(map[string]*acc)
 
-	for _, rec := range vitalsStore {
+	for _, rec := range records {
 		latest[rec.Metric] = rec
 
 		a, ok := agg[rec.Metric]
@@ -148,8 +190,7 @@ func VitalsSummaryReport(c *gin.Context) {
 // @Success     200 {object} map[string]interface{} "按 metric 分组的历史点阵"
 // @Router      /vitals/history [get]
 func VitalsHistory(c *gin.Context) {
-	vitalsMu.RLock()
-	defer vitalsMu.RUnlock()
+	records := vitalsStore.snapshot()
 
 	type point struct {
 		Timestamp int64   `json:"t"`
@@ -158,7 +199,7 @@ func VitalsHistory(c *gin.Context) {
 	}
 
 	grouped := make(map[string][]point)
-	for _, rec := range vitalsStore {
+	for _, rec := range records {
 		grouped[rec.Metric] = append(grouped[rec.Metric], point{
 			Timestamp: rec.Timestamp.UnixMilli(),
 			Value:     rec.Value,
@@ -177,11 +218,7 @@ type TelemetryReport struct {
 	Timestamp    int64   `json:"timestamp"`
 }
 
-var (
-	telemetryMu    sync.RWMutex
-	telemetryStore []TelemetryReport
-	telemetryMax   = 500
-)
+var telemetryStore = newRingStore[TelemetryReport](500)
 
 // ReportTelemetry  godoc
 // @Summary     上报遥测数据
@@ -199,12 +236,7 @@ func ReportTelemetry(c *gin.Context) {
 	}
 
 	report.Timestamp = time.Now().UnixMilli()
-	telemetryMu.Lock()
-	telemetryStore = append(telemetryStore, report)
-	if len(telemetryStore) > telemetryMax {
-		telemetryStore = telemetryStore[len(telemetryStore)-telemetryMax:]
-	}
-	telemetryMu.Unlock()
+	telemetryStore.append(report)
 
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
@@ -217,12 +249,7 @@ func ReportTelemetry(c *gin.Context) {
 // @Success     200 {array}  TelemetryReport
 // @Router      /telemetry/history [get]
 func GetTelemetryHistory(c *gin.Context) {
-	telemetryMu.RLock()
-	defer telemetryMu.RUnlock()
-
-	result := make([]TelemetryReport, len(telemetryStore))
-	copy(result, telemetryStore)
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, telemetryStore.snapshot())
 }
 
 // GetTelemetrySummary  godoc
@@ -233,10 +260,8 @@ func GetTelemetryHistory(c *gin.Context) {
 // @Success     200 {object} map[string]interface{}
 // @Router      /telemetry/summary [get]
 func GetTelemetrySummary(c *gin.Context) {
-	telemetryMu.RLock()
-	defer telemetryMu.RUnlock()
-
-	if len(telemetryStore) == 0 {
+	records := telemetryStore.snapshot()
+	if len(records) == 0 {
 		c.JSON(http.StatusOK, gin.H{
 			"totalRequests": 0,
 			"totalErrors":   0,
@@ -249,14 +274,14 @@ func GetTelemetrySummary(c *gin.Context) {
 
 	var totalReq, totalErr int
 	var totalLatency, totalCache float64
-	for _, r := range telemetryStore {
+	for _, r := range records {
 		totalReq += r.Requests
 		totalErr += r.Errors
 		totalLatency += r.AvgLatency
 		totalCache += r.CacheHitRate
 	}
-	n := float64(len(telemetryStore))
-	last := telemetryStore[len(telemetryStore)-1]
+	n := float64(len(records))
+	last := records[len(records)-1]
 
 	c.JSON(http.StatusOK, gin.H{
 		"totalRequests": totalReq,
@@ -264,7 +289,7 @@ func GetTelemetrySummary(c *gin.Context) {
 		"avgLatency":    math.Round(totalLatency/n*100) / 100,
 		"cacheHitRate":  math.Round(totalCache/n*100) / 100,
 		"latest":        last,
-		"count":         len(telemetryStore),
+		"count":         len(records),
 	})
 }
 
@@ -272,11 +297,7 @@ func GetTelemetrySummary(c *gin.Context) {
 
 type MonitorItem map[string]interface{}
 
-var (
-	monitorMu    sync.RWMutex
-	monitorStore []MonitorItem
-	monitorMax   = 2000
-)
+var monitorStore = newRingStore[MonitorItem](2000)
 
 // ReportMonitor  godoc
 // @Summary     上报前端监控数据
@@ -309,12 +330,7 @@ func ReportMonitor(c *gin.Context) {
 		items = append(items, v)
 	}
 
-	monitorMu.Lock()
-	monitorStore = append(monitorStore, items...)
-	if len(monitorStore) > monitorMax {
-		monitorStore = monitorStore[len(monitorStore)-monitorMax:]
-	}
-	monitorMu.Unlock()
+	monitorStore.append(items...)
 
 	c.JSON(http.StatusOK, gin.H{"ok": true, "count": len(items)})
 }
@@ -327,12 +343,7 @@ func ReportMonitor(c *gin.Context) {
 // @Success     200 {array}  MonitorItem
 // @Router      /monitor/history [get]
 func GetMonitorHistory(c *gin.Context) {
-	monitorMu.RLock()
-	defer monitorMu.RUnlock()
-
-	result := make([]MonitorItem, len(monitorStore))
-	copy(result, monitorStore)
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, monitorStore.snapshot())
 }
 
 // GetMonitorSummary  godoc
@@ -343,18 +354,14 @@ func GetMonitorHistory(c *gin.Context) {
 // @Success     200 {object} map[string]interface{}
 // @Router      /monitor/summary [get]
 func GetMonitorSummary(c *gin.Context) {
-	monitorMu.RLock()
-	defer monitorMu.RUnlock()
-
+	records := monitorStore.snapshot()
 	byType := make(map[string]int)
 	byCategory := make(map[string]int)
 	var errors, apis, perfs int
 
-	bundleMu.RLock()
-	bundleCount := len(bundleStore)
-	bundleMu.RUnlock()
+	bundleCount := bundleStore.len()
 
-	for _, item := range monitorStore {
+	for _, item := range records {
 		if t, ok := item["type"].(string); ok {
 			byType[t]++
 			switch t {
@@ -375,7 +382,7 @@ func GetMonitorSummary(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"total":      len(monitorStore),
+		"total":      len(records),
 		"byType":     byType,
 		"byCategory": byCategory,
 		"errors":     errors,
@@ -418,11 +425,7 @@ type BundleSummary struct {
 	ReportCount       int     `json:"reportCount"`
 }
 
-var (
-	bundleMu    sync.RWMutex
-	bundleStore []BundleRecord
-	bundleMax   = 500
-)
+var bundleStore = newRingStore[BundleRecord](500)
 
 // ReportBundle  godoc
 // @Summary     上报 bundle 加载数据
@@ -440,12 +443,7 @@ func ReportBundle(c *gin.Context) {
 	}
 
 	record.Timestamp = time.Now()
-	bundleMu.Lock()
-	bundleStore = append(bundleStore, record)
-	if len(bundleStore) > bundleMax {
-		bundleStore = bundleStore[len(bundleStore)-bundleMax:]
-	}
-	bundleMu.Unlock()
+	bundleStore.append(record)
 
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
@@ -458,10 +456,8 @@ func ReportBundle(c *gin.Context) {
 // @Success     200 {object} BundleSummary
 // @Router      /monitor/bundle/summary [get]
 func GetBundleSummary(c *gin.Context) {
-	bundleMu.RLock()
-	defer bundleMu.RUnlock()
-
-	if len(bundleStore) == 0 {
+	records := bundleStore.snapshot()
+	if len(records) == 0 {
 		c.JSON(http.StatusOK, BundleSummary{})
 		return
 	}
@@ -470,9 +466,9 @@ func GetBundleSummary(c *gin.Context) {
 	var minLoadTime, maxLoadTime float64
 	var totalChunks, totalJSChunks, totalCSSChunks, slowCount int
 
-	minLoadTime = bundleStore[0].TotalLoadTime
+	minLoadTime = records[0].TotalLoadTime
 
-	for _, r := range bundleStore {
+	for _, r := range records {
 		sumLoadTime += r.TotalLoadTime
 		sumTransferSize += r.TotalTransferSize
 		totalChunks += r.ChunkCount
@@ -490,7 +486,7 @@ func GetBundleSummary(c *gin.Context) {
 		}
 	}
 
-	n := float64(len(bundleStore))
+	n := float64(len(records))
 
 	c.JSON(http.StatusOK, BundleSummary{
 		TotalLoadTime:     math.Round(sumLoadTime*100) / 100,
@@ -504,7 +500,7 @@ func GetBundleSummary(c *gin.Context) {
 		TotalCSSChunks:    totalCSSChunks,
 		AvgChunkCount:     math.Round(float64(totalChunks)/n*100) / 100,
 		SlowBundleCount:   slowCount,
-		ReportCount:       len(bundleStore),
+		ReportCount:       len(records),
 	})
 }
 
@@ -516,12 +512,7 @@ func GetBundleSummary(c *gin.Context) {
 // @Success     200 {array}  BundleRecord
 // @Router      /monitor/bundle/history [get]
 func GetBundleHistory(c *gin.Context) {
-	bundleMu.RLock()
-	defer bundleMu.RUnlock()
-
-	result := make([]BundleRecord, len(bundleStore))
-	copy(result, bundleStore)
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, bundleStore.snapshot())
 }
 
 func sortedKeys(m map[string]VitalsRecord) []string {
@@ -581,11 +572,7 @@ type PageHistoryEntry struct {
 	Referrer       string  `json:"referrer"`
 }
 
-var (
-	pageMu    sync.RWMutex
-	pageStore []PageRecord
-	pageMax   = 1000
-)
+var pageStore = newRingStore[PageRecord](1000)
 
 // ReportPage  godoc
 // @Summary     上报页面渲染数据
@@ -605,9 +592,9 @@ func ReportPage(c *gin.Context) {
 	}
 
 	now := time.Now()
-	pageMu.Lock()
+	records := make([]PageRecord, 0, len(reports))
 	for _, r := range reports {
-		pageStore = append(pageStore, PageRecord{
+		records = append(records, PageRecord{
 			Path:           r.Path,
 			PageName:       r.PageName,
 			RenderDuration: math.Round(r.RenderDuration*100) / 100,
@@ -618,10 +605,7 @@ func ReportPage(c *gin.Context) {
 			Timestamp:      now,
 		})
 	}
-	if len(pageStore) > pageMax {
-		pageStore = pageStore[len(pageStore)-pageMax:]
-	}
-	pageMu.Unlock()
+	pageStore.append(records...)
 
 	c.JSON(http.StatusOK, gin.H{"ok": true, "count": len(reports)})
 }
@@ -649,13 +633,11 @@ type pageAcc struct {
 // @Success     200 {array}  PageSummary
 // @Router      /vitals/pages [get]
 func PageSummaryReport(c *gin.Context) {
-	pageMu.RLock()
-	defer pageMu.RUnlock()
-
+	records := pageStore.snapshot()
 	agg := make(map[string]*pageAcc)
 	order := make([]string, 0)
 
-	for _, rec := range pageStore {
+	for _, rec := range records {
 		a, ok := agg[rec.Path]
 		if !ok {
 			a = &pageAcc{min: rec.RenderDuration, max: rec.RenderDuration, name: rec.PageName}
@@ -719,11 +701,9 @@ func PageSummaryReport(c *gin.Context) {
 // @Success     200 {object} map[string]interface{} "按 path 分组的历史点阵"
 // @Router      /vitals/page-history [get]
 func PageHistory(c *gin.Context) {
-	pageMu.RLock()
-	defer pageMu.RUnlock()
-
+	records := pageStore.snapshot()
 	grouped := make(map[string][]PageHistoryEntry)
-	for _, rec := range pageStore {
+	for _, rec := range records {
 		grouped[rec.Path] = append(grouped[rec.Path], PageHistoryEntry{
 			Timestamp:      rec.Timestamp.UnixMilli(),
 			RenderDuration: rec.RenderDuration,

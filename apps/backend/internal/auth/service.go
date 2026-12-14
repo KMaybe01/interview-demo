@@ -1,9 +1,13 @@
 package auth
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,6 +17,8 @@ import (
 
 // Public router registrations — main.go binds these.
 // Login, RefreshToken, CheckToken, GetUsedTokenCount, AuthMiddleware.
+
+const bearerPrefix = "Bearer "
 
 func getEnvDefault(key, defaultVal string) string {
 	if v := os.Getenv(key); v != "" {
@@ -49,8 +55,14 @@ func (s *tokenStore) cleanup() {
 	}
 }
 
-func (s *tokenStore) MarkUsed(token string) {
+// MarkIfUnused atomically checks and marks a refresh token as used.
+// It returns false when the token was already consumed (replay detected).
+func (s *tokenStore) MarkIfUnused(token string) bool {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, used := s.m[token]; used {
+		return false
+	}
 	s.m[token] = time.Now()
 	if len(s.m) > s.limit {
 		for k, v := range s.m {
@@ -62,14 +74,7 @@ func (s *tokenStore) MarkUsed(token string) {
 			}
 		}
 	}
-	s.mu.Unlock()
-}
-
-func (s *tokenStore) IsUsed(token string) bool {
-	s.mu.RLock()
-	_, used := s.m[token]
-	s.mu.RUnlock()
-	return used
+	return true
 }
 
 func (s *tokenStore) Count() int {
@@ -87,16 +92,33 @@ type Service struct {
 	sessions      sync.Map
 }
 
+// randomBytes returns cryptographically secure random bytes. Failure is fatal
+// because continuing with a predictable secret or password is not acceptable.
+func randomBytes(n int) []byte {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic(fmt.Sprintf("crypto/rand unavailable: %v", err))
+	}
+	return b
+}
+
 func NewService() *Service {
-	secret := []byte("interview-demo-secret-key-2026")
-	if s := os.Getenv("JWT_SECRET"); s != "" {
-		secret = []byte(s)
+	secret := []byte(os.Getenv("JWT_SECRET"))
+	if len(secret) == 0 {
+		secret = randomBytes(32)
+		log.Printf("WARNING: JWT_SECRET is not set; generated a temporary 32-byte JWT secret. Tokens will be invalid after restart.")
+	}
+
+	password := os.Getenv("AUTH_PASSWORD")
+	if password == "" {
+		password = hex.EncodeToString(randomBytes(16))
+		log.Printf("WARNING: AUTH_PASSWORD is not set; generated a temporary admin password: %s", password)
 	}
 
 	return &Service{
 		jwtSecret:     secret,
 		adminUsername: getEnvDefault("AUTH_USERNAME", "admin"),
-		adminPassword: getEnvDefault("AUTH_PASSWORD", "admin123"),
+		adminPassword: password,
 		tokenStore:    newTokenStore(10000),
 	}
 }
@@ -223,15 +245,6 @@ func (a *Service) RefreshToken(c *gin.Context) {
 		return
 	}
 
-	if a.tokenStore.IsUsed(req.RefreshToken) {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"error":   "Refresh Token 已被使用（Replay Attack 检测）",
-			"code":    "TOKEN_REUSED",
-			"message": "此 Refresh Token 已被轮换过，请重新登录",
-		})
-		return
-	}
-
 	claims, err := a.parseAndValidateToken(req.RefreshToken)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Refresh Token 无效或已过期", "code": "TOKEN_INVALID"})
@@ -242,11 +255,22 @@ func (a *Service) RefreshToken(c *gin.Context) {
 	nonceFromToken, _ := (*claims)["nonce"].(string)
 
 	storedNonce, ok := a.sessions.Load(sub)
-	if ok && nonceFromToken != storedNonce.(string) {
+	if !ok || nonceFromToken != storedNonce.(string) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"error":   "此账号已在其他设备登录",
 			"code":    "SESSION_REPLACED",
 			"message": "您的账号已在其他设备登录，请重新登录",
+		})
+		return
+	}
+
+	// Atomic check-and-mark: two concurrent refreshes with the same token
+	// can never both pass this point.
+	if !a.tokenStore.MarkIfUnused(req.RefreshToken) {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error":   "Refresh Token 已被使用（Replay Attack 检测）",
+			"code":    "TOKEN_REUSED",
+			"message": "此 Refresh Token 已被轮换过，请重新登录",
 		})
 		return
 	}
@@ -261,8 +285,6 @@ func (a *Service) RefreshToken(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建 Refresh Token 失败"})
 		return
 	}
-
-	a.tokenStore.MarkUsed(req.RefreshToken)
 
 	c.JSON(http.StatusOK, gin.H{
 		"access_token":  newAccessToken,
@@ -283,12 +305,12 @@ func (a *Service) RefreshToken(c *gin.Context) {
 // @Router      /auth/check [get]
 func (a *Service) CheckToken(c *gin.Context) {
 	tokenStr := c.GetHeader("Authorization")
-	if tokenStr == "" || len(tokenStr) < 7 {
+	if !strings.HasPrefix(tokenStr, bearerPrefix) {
 		c.JSON(http.StatusUnauthorized, gin.H{"valid": false, "error": "未提供 Token"})
 		return
 	}
 
-	tokenStr = tokenStr[7:]
+	tokenStr = strings.TrimPrefix(tokenStr, bearerPrefix)
 	claims, err := a.parseAndValidateToken(tokenStr)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"valid": false, "error": "Token 无效或已过期"})
@@ -314,12 +336,12 @@ func (a *Service) CheckToken(c *gin.Context) {
 func (a *Service) AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tokenStr := c.GetHeader("Authorization")
-		if tokenStr == "" || len(tokenStr) < 7 {
+		if !strings.HasPrefix(tokenStr, bearerPrefix) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "未提供 Token"})
 			return
 		}
 
-		tokenStr = tokenStr[7:]
+		tokenStr = strings.TrimPrefix(tokenStr, bearerPrefix)
 		claims, err := a.parseAndValidateToken(tokenStr)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Token 无效或已过期"})
@@ -330,7 +352,7 @@ func (a *Service) AuthMiddleware() gin.HandlerFunc {
 		nonceFromToken, _ := (*claims)["nonce"].(string)
 
 		storedNonce, ok := a.sessions.Load(sub)
-		if ok && nonceFromToken != storedNonce.(string) {
+		if !ok || nonceFromToken != storedNonce.(string) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"error":   "此账号已在其他设备登录",
 				"code":    "SESSION_REPLACED",

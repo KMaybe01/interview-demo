@@ -26,6 +26,8 @@ type EmbeddingService struct {
 	model      EmbeddingModel
 	dimensions int
 	mu         sync.RWMutex
+	// failOn 用于离线/demo 场景下模拟部分嵌入失败，便于测试错误上报；正常为 nil。
+	failOn func(text string) bool
 }
 
 func NewEmbeddingService(model EmbeddingModel) *EmbeddingService {
@@ -77,7 +79,18 @@ func (s *EmbeddingService) Dimensions() int {
 	return s.dimensions
 }
 
+// EmbedText 返回文本的向量表示。
+//
+// 注意：当前是【离线 / demo 实现】，generateMockEmbedding 使用确定性哈希生成伪向量，
+// 并不调用真实在线 Embedding 模型；接口保持不变，接入真实模型时只需替换内部实现。
 func (s *EmbeddingService) EmbedText(text string) (*EmbeddingResult, error) {
+	s.mu.RLock()
+	failOn := s.failOn
+	s.mu.RUnlock()
+	if failOn != nil && failOn(text) {
+		return nil, errors.New("模拟嵌入失败")
+	}
+
 	vector := s.generateMockEmbedding(text)
 	return &EmbeddingResult{
 		Vector:     vector,
@@ -97,6 +110,9 @@ func (s *EmbeddingService) EmbedBatch(texts []string) ([]*EmbeddingResult, error
 	return results, nil
 }
 
+// generateMockEmbedding 是【离线 / demo 用】的哈希 embedding：
+// 把字符散列到维度槽位并做 L2 归一化，仅用于无外部模型时的演示与测试。
+// 生产环境应替换为真实的 Embedding 模型调用，但对外接口保持不变。
 func (s *EmbeddingService) generateMockEmbedding(text string) []float64 {
 	vector := make([]float64, s.dimensions)
 
@@ -230,7 +246,7 @@ func (db *VectorDatabase) SearchVector(collectionID string, queryVector []float6
 
 	var scored []scoredVecItem
 	for _, entry := range collection.Vectors {
-		score := cosineSimilarity(queryVector, entry.Vector)
+		score := Cosine(queryVector, entry.Vector)
 		scored = append(scored, scoredVecItem{entry: entry, score: score})
 	}
 
@@ -262,7 +278,8 @@ type SearchResultItem struct {
 	Chunk    *model.DocumentChunk
 }
 
-func cosineSimilarity(a, b []float64) float64 {
+// Cosine 是本包唯一的余弦相似度实现，向量检索与 RAG 相似度计算统一调用它。
+func Cosine(a, b []float64) float64 {
 	if len(a) != len(b) {
 		return 0
 	}
@@ -285,6 +302,11 @@ func cosineSimilarity(a, b []float64) float64 {
 	}
 
 	return dotProduct / (normA * normB)
+}
+
+// cosineSimilarity 保留为包内兼容别名，实际实现统一收敛到 Cosine。
+func cosineSimilarity(a, b []float64) float64 {
+	return Cosine(a, b)
 }
 
 func (db *VectorDatabase) ExportCollection(id string) ([]byte, error) {
