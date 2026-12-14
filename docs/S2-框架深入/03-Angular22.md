@@ -6,7 +6,7 @@
 >
 > Angular 22 系统学习指南，覆盖组件、模板、DI、Signals、RxJS、路由、表单、性能优化与面试题、源码级原理、Zoneless 深度解析、Signal Forms、`@Service` 装饰器、`injectAsync` 异步 DI、项目实战重难点、内存泄漏排查、深度面试追问题
 >
-> 📌 **版本现状（2026-10-10 联网核验）**：`@angular/core` 最新 stable 为 **22.2.2**（`next` 为 `22.3.0-next.1`）；21.x LTS 为 `21.2.25`。据官方 v22 发布说明，**Signal Forms 与 Angular Aria 已转 stable**，**OnPush 成为默认变更检测策略**，**Zoneless 自 v21 起对新项目默认启用**。
+> 📌 **版本现状（2026-12-14 联网核验）**：`@angular/core` 最新 stable 为 **22.3.3**（`next` 为 `22.4.0-next.1`）；21.x LTS 为 `21.2.27`。据官方 v22 发布说明，**Signal Forms 与 Angular Aria 已转 stable**，**OnPush 成为默认变更检测策略**，**Zoneless 自 v21 起对新项目默认启用**。
 >
 > ⚠️ **TypeScript 版本适配**：Angular 22 的 `compiler-cli` 要求 `typescript >=6.0 <6.1`，**不支持 TS 7**（TS 最新 stable 为 `7.0.2`，React/Vue 技术栈常用）。这是面试里最容易答错的版本细节。
 

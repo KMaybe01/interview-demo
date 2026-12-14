@@ -6,7 +6,7 @@
 >
 > React 19 系统学习指南，融合核心原理、高级特性、工程实践与面试题，从入门到精通、源码级原理、React Compiler 深度、项目实战重难点、内存泄漏排查、深度面试追问题
 >
-> 📌 **版本现状（2026-10-10 联网核验）**：React 最新 stable 为 **19.3.0**（本仓库依赖 `^19.2.7`）；React Compiler（`babel-plugin-react-compiler`）**1.0.0 已 GA**。文中涉及 `use()`、Actions、View Transitions 等均以 19.x stable 为准，canary/实验特性会单独标注。
+> 📌 **版本现状（2026-12-14 联网核验）**：React 最新 stable 为 **19.3.1**（本仓库依赖 `^19.2.7`）；React Compiler（`babel-plugin-react-compiler`）**1.0.0 已 GA**。文中涉及 `use()`、Actions、View Transitions 等均以 19.x stable 为准，canary/实验特性会单独标注。
 
 ## 🧭 核心考点
 
@@ -483,11 +483,11 @@ React 19.2 (2025-10)  ← 本仓库所用主线（`react@^19.2.7`）
 React 19.2.7 (2026-06)
 └─ 修复 Server Actions 回归问题（本仓库所用版本）
 
-React 19.3 (2026)  ← 最新 stable：**19.3.0**（2026-10-10 联网核验）
+React 19.3 (2026)  ← 最新 stable：**19.3.1**（2026-12-14 联网核验）
 └─ 19.x 主线持续迭代；本仓库仍使用 19.2.7，升级前请核对官方 changelog 与 Breaking 说明
 ```
 
-> 📌 **版本现状**：本文主线为 **React 19.2**（本仓库依赖 `^19.2.7`）；npm 最新 stable 为 **19.3.0**（2026-10-10 核验）。19.1 与 19.2 的增量特性集中在下文，19.0 的核心特性（Actions / `use()` / Compiler）见后续各节。
+> 📌 **版本现状**：本文主线为 **React 19.2**（本仓库依赖 `^19.2.7`）；npm 最新 stable 为 **19.3.1**（2026-12-14 核验）。19.1 与 19.2 的增量特性集中在下文，19.0 的核心特性（Actions / `use()` / Compiler）见后续各节。
 
 #### 🆕 React 19.2 核心增量特性
 

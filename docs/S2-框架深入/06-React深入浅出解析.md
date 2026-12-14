@@ -4,7 +4,7 @@
 >
 > **本篇定位**：S2 的「原理纵深篇」。与 02-React19 的分工是——**02 讲「19 的新特性与面试怎么答」，本篇按「世界观 → 数据 → 架构 → 生态」逐层拆解 React 的设计由来**。想答好「为什么这样设计」，要读本篇。
 >
-> 📌 **版本说明（2026-10-10 联网核验）**：React 最新 stable 为 **19.3.0**，本仓库使用 `^19.2.7`。本篇的设计思想部分跨版本通用，涉及版本差异处会单独标注；React Compiler（`babel-plugin-react-compiler`）**1.0.0 已 GA**。
+> 📌 **版本说明（2026-12-14 联网核验）**：React 最新 stable 为 **19.3.1**，本仓库使用 `^19.2.7`。本篇的设计思想部分跨版本通用，涉及版本差异处会单独标注；React Compiler（`babel-plugin-react-compiler`）**1.0.0 已 GA**。
 
 ## 🧭 核心考点
 
@@ -2371,7 +2371,7 @@ timeline
     2025.06 : React 19.1 : Owner Stack : 调试增强
     2025.10 : React 19.2 : Activity : useEffectEvent : 部分预渲染
     2026.06 : React 19.2.7 : Server Actions 回归修复 : 本仓库所用版本
-    2026    : React 19.3.0 : 19.x 最新 stable（2026-10-10 核验）
+    2026    : React 19.3.1 : 19.x 最新 stable（2026-12-14 核验）
 ```
 
 ### 24.2 React 17（承上启下）
@@ -2511,7 +2511,7 @@ class ErrorBoundary extends React.Component {
 
 ### 24.6 React 19.2（并发体验与 SSR 增强）
 
-> 📌 **版本现状**：React 19.2 发布于 2025-10-01，19.2.7（2026-06）修复了 Server Actions 的一个回归问题，是本仓库使用的版本；npm 最新 stable 为 **19.3.0**（2026-10-10 核验）。
+> 📌 **版本现状**：React 19.2 发布于 2025-10-01，19.2.7（2026-06）修复了 Server Actions 的一个回归问题，是本仓库使用的版本；npm 最新 stable 为 **19.3.1**（2026-12-14 核验）。
 
 #### `<Activity>`：保留状态的显隐切换
 
