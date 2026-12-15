@@ -22,7 +22,7 @@
   /* 文档区（正文 + 右侧目录）宽度上限 */
   --doc-width: 1440px;
   /* 侧边栏宽度唯一真源：由 useSidebar 写入，同时驱动侧边栏宽度与内容区左偏移 */
-  --sidebar-width: 280px;
+  --sidebar-width: 140px;
   --c-brand-tint: rgba(62, 175, 124, 0.1);
   --sidebar-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
 }

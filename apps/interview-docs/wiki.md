@@ -71,10 +71,10 @@ graph LR
 | S1 | `docs/S1-基础夯实/` | 14 | 11 |
 | S2 | `docs/S2-框架深入/` | 8 | 8 |
 | S3 | `docs/S3-进阶提升/` | 8 | 8 |
-| S4 | `docs/S4-面试冲刺/` | 20 | 19 |
+| S4 | `docs/S4-面试冲刺/` | 21 | 20 |
 | S5 | `docs/S5-AI/` | 63 | 63 |
 | S6 | `docs/S6-Go/` | 33 | 33 |
-| **合计** | | **146** | **142**（另加「首页」） |
+| **合计** | | **147** | **143**（另加「首页」） |
 
 共 17 个 `index.md` 目录概览页（S5 的六个关卡各有一个）。S1 是唯一一个三个 `index.md` 都没有进导航的阶段（S1 没有「阶段概览」条目）。
 
@@ -304,14 +304,14 @@ interface HeaderProps {
 **折叠与拖拽**（`hooks/useSidebar.ts`）：
 - 布局由 `:root` 的 `--sidebar-width` 单一驱动：`.sidebar { width: var(--sidebar-width) }`，文档区由 `.doc-page` 的 `margin-left: max(var(--sidebar-width), calc(100% - var(--doc-width)))` 让位。
 - 拖拽热路径只写 CSS 变量与 ref，**不 setState**，因此导航树一帧都不会重渲染；松手时才落盘 `localStorage` 并同步 React 状态（供 `aria-valuenow` 使用）。
-- 宽度钳制在 `MIN_SIDEBAR_WIDTH(200) ~ MAX_SIDEBAR_WIDTH(480)`，默认 `280`；折叠 rail 宽 `64`。
+- 宽度钳制在 `MIN_SIDEBAR_WIDTH(100) ~ MAX_SIDEBAR_WIDTH(480)`，默认 `140`；折叠 rail 宽 `64`。
 - 拖拽期间给 `body` 加 `.sidebar-resizing`（禁用过渡 / 文本选中 / 全局 `col-resize` 光标）。
 - 无障碍：resizer `role="separator"` + `tabIndex=0`，←/→ 微调 ±8px（Shift ±32px），`Home` 复位默认宽度。
 
 **折叠形态**：折叠态与展开态渲染**完全相同的 DOM**，只靠 CSS 收窄盒宽 + `opacity` 淡出文字 + `padding-left` 过渡把图标送向 rail 中心。
 若像早期实现那样在两种形态间切换节点结构（`display: none` / `justify-content: center`），折叠瞬间会先重排、动画再跟上，视觉上就是"抖一下"。
 
-**折叠态悬停浮层**：鼠标移入折叠 rail 时组件加 `.is-hover-expanded` 并用内联 `width` 临时展开到记忆宽度（默认 280px），CSS 恢复文字 / 箭头 / 子列表 / 内边距并加阴影；**不改 `--sidebar-width`**，因此文档区完全不重排，移出 `aside` 自动收回。浮层内传给 `SidebarTree` 的 `collapsed` 为 `false`：点分组走 `onToggleGroup` 只展开子列表（`aria-expanded` 反映真实状态），点链接正常导航；要永久展开仍点底部按钮（随后 effect 清理浮层状态）。CSS 规则包在 `@media (hover: hover)` 内避免触屏误触发；抽屉打开时 `rail = false`，浮层不生效。
+**折叠态悬停浮层**：鼠标移入折叠 rail 时组件加 `.is-hover-expanded` 并用内联 `width` 临时展开到记忆宽度（默认 140px），CSS 恢复文字 / 箭头 / 子列表 / 内边距并加阴影；**不改 `--sidebar-width`**，因此文档区完全不重排，移出 `aside` 自动收回。浮层内传给 `SidebarTree` 的 `collapsed` 为 `false`：点分组走 `onToggleGroup` 只展开子列表（`aria-expanded` 反映真实状态），点链接正常导航；要永久展开仍点底部按钮（随后 effect 清理浮层状态）。CSS 规则包在 `@media (hover: hover)` 内避免触屏误触发；抽屉打开时 `rail = false`，浮层不生效。
 
 **底部折叠/展开按钮**：纯图标，不显示文字。折叠态显示朝右的双箭头（「展开」符号），展开态显示朝左的双箭头（「折叠」符号）；
 语义靠 `aria-label` / `title`（两种状态分别为「展开侧边栏 / 收起侧边栏」），两种状态 DOM 结构一致，切换时不会跳动。
@@ -320,7 +320,7 @@ interface HeaderProps {
 
 **防抖配套细节**：
 - `--sidebar-width` 由 `useLayoutEffect` 写入（而非 `useEffect`），保证"类名 + 宽度"在同一帧生效，不会出现一帧错位。
-- `index.html` 内联脚本在首帧前就按 `localStorage` 写入 `--sidebar-width`，否则刷新后会从默认 280px 过渡动画到记忆值（每次刷新"侧边栏自己动一下"）。
+- `index.html` 内联脚本在首帧前就按 `localStorage` 写入 `--sidebar-width`，否则刷新后会从默认 140px 过渡动画到记忆值（每次刷新"侧边栏自己动一下"）。
 - `.sidebar-nav` 用 `overflow-x: hidden` + `scrollbar-gutter: stable`：折叠时子分组消失会让滚动条出现/消失，预留槽位可避免内容被顶动。
 - 导航项设 `overflow: hidden`，折叠过程中被"挤出"的文字不会撑出横向滚动条。
 - `.main-content` **不设** `margin-left`（内容区始终占满视口），左侧让位交给 `.doc-page` 的
@@ -845,7 +845,7 @@ interview-demo/                    ← monorepo 根
 │   ├── S1-基础夯实/                14 个文件
 │   ├── S2-框架深入/                8 个文件
 │   ├── S3-进阶提升/                8 个文件
-│   ├── S4-面试冲刺/                20 个文件
+│   ├── S4-面试冲刺/                21 个文件
 │   ├── S5-AI/                    63 个文件（六关卡结构）
 │   └── S6-Go/                    33 个文件
 ├── packages/shared-theme/         ← 主题 hook、ThemeToggle、useThemeTransition
@@ -981,8 +981,8 @@ Vitest 4 + jsdom + `@testing-library/react` 16 + `@testing-library/user-event` 1
 | 文件 | 覆盖范围 |
 |------|----------|
 | `src/components/__tests__/Header.test.tsx` | Logo/标题、顶栏不再渲染导航下拉、汉堡按钮的 `aria-expanded`/`.open` 与 `onToggleMenu` 回调、`showMenuButton=false` 时不渲染汉堡、点击 Logo 触发 `onCloseMenu`、中间搜索框为只读 `input`（placeholder/容器断言）、点击搜索框与 `Ctrl+K` 打开 `GlobalSearch`、`.theme-switch input[type="checkbox"]` 存在、GitHub 链接的 href/target |
-| `src/components/__tests__/Sidebar.test.tsx` | 7 个顶层导航项、分组展开/收起、**顶层手风琴只开一个**、随路由切换唯一展开项、激活高亮与祖先分组自动展开、`阶段概览` 不在子页面误高亮、折叠 rail 与 `localStorage['sidebar-collapsed']`、拖拽改宽度 + 钳制 200/480 + `localStorage['sidebar-width']` + `aria-valuenow`、双击复位、方向键微调、遮罩点击关闭抽屉、抽屉内保持完整形态、点击链接请求关闭抽屉 |
-| `src/hooks/__tests__/useSidebar.test.tsx` | 默认值 280/未折叠与 `--sidebar-width` 写入、从 `localStorage` 恢复（越界钳制、脏数据回退）、折叠态恢复为 64px、toggle 持久化、拖拽预览不落盘/不重渲染、松手落盘并同步状态、未开始拖拽时忽略 move、键盘微调与复位、`clampSidebarWidth` 边界 |
+| `src/components/__tests__/Sidebar.test.tsx` | 7 个顶层导航项、分组展开/收起、**顶层手风琴只开一个**、随路由切换唯一展开项、激活高亮与祖先分组自动展开、`阶段概览` 不在子页面误高亮、折叠 rail 与 `localStorage['sidebar-collapsed']`、拖拽改宽度 + 钳制 100/480 + `localStorage['sidebar-width']` + `aria-valuenow`、双击复位、方向键微调、**折叠态悬停浮层展开/移出收回、浮层内分组点击与链接导航、抽屉态不触发浮层**、遮罩点击关闭抽屉、抽屉内保持完整形态、点击链接请求关闭抽屉 |
+| `src/hooks/__tests__/useSidebar.test.tsx` | 默认值 140/未折叠与 `--sidebar-width` 写入、从 `localStorage` 恢复（越界钳制、脏数据回退）、折叠态恢复为 64px、toggle 持久化、拖拽预览不落盘/不重渲染、松手落盘并同步状态、未开始拖拽时忽略 move、键盘微调与复位、`clampSidebarWidth` 边界 |
 | `src/components/__tests__/HomePage.test.tsx` | Hero 文案、6 张卡片标题、指向 6 个阶段路径的 6 个链接、语录文案、GitHub href |
 | `src/components/__tests__/Outline.test.tsx` | 渲染「目录」+ 全部标题、4 个锚点链接、缩进 0/12/24/12 px、空数组渲染为空 |
 | `src/components/__tests__/DocPageNav.test.tsx` | prev/next 的 href 与标题、「已是第一章」/「已是最后一章」占位、两者皆空时渲染为空 |
@@ -1013,7 +1013,7 @@ Vitest 4 + jsdom + `@testing-library/react` 16 + `@testing-library/user-event` 1
 docs/S1-基础夯实/       HTML、CSS、JavaScript 核心、Web API、手写实现
 docs/S2-框架深入/       Vue3、React19、Angular22、框架对比（含设计思想）
 docs/S3-进阶提升/       浏览器原理、性能优化、工程化、监控埋点、Node.js
-docs/S4-面试冲刺/       简历、项目复盘、反向面试、通关指南
+docs/S4-面试冲刺/       简历、项目复盘、反向面试、React/Angular/全栈 通关指南
 docs/S5-AI/            六关卡：流式对话 · RAG · Agent · 企业级工程化 · MCP/A2A · 前端 AI 交互层（另含 Go 后端参考实现、资料库、面试篇）
 docs/S6-Go/            Go 语言（六篇 + 总纲）
 ```

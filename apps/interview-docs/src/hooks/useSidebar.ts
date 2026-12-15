@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-export const MIN_SIDEBAR_WIDTH = 200;
+export const MIN_SIDEBAR_WIDTH = 100;
 export const MAX_SIDEBAR_WIDTH = 480;
-export const DEFAULT_SIDEBAR_WIDTH = 280;
+export const DEFAULT_SIDEBAR_WIDTH = 140;
 export const COLLAPSED_SIDEBAR_WIDTH = 64;
 
 export const SIDEBAR_WIDTH_STORAGE_KEY = 'sidebar-width';

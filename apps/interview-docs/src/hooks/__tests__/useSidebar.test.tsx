@@ -77,7 +77,7 @@ describe('useSidebar', () => {
     act(() => result.current.beginResize(300));
     expect(document.body).toHaveClass('sidebar-resizing');
 
-    act(() => result.current.resizeTo(360));
+    act(() => result.current.resizeTo(500));
     expect(appliedWidth()).toBe('340px');
     // 拖拽热路径不触发重渲染，也不落盘
     expect(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)).toBeNull();
@@ -124,7 +124,7 @@ describe('useSidebar', () => {
 
   it('clampSidebarWidth rejects non-numeric input', () => {
     expect(clampSidebarWidth(Number.NaN)).toBe(DEFAULT_SIDEBAR_WIDTH);
-    expect(clampSidebarWidth(120)).toBe(MIN_SIDEBAR_WIDTH);
+    expect(clampSidebarWidth(50)).toBe(MIN_SIDEBAR_WIDTH);
     expect(clampSidebarWidth(1000)).toBe(MAX_SIDEBAR_WIDTH);
     expect(clampSidebarWidth(300.6)).toBe(301);
   });

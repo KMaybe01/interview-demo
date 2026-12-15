@@ -152,7 +152,7 @@ describe('Sidebar', () => {
 
     expect(aside).not.toHaveClass('is-collapsed');
     expect(localStorage.getItem('sidebar-collapsed')).toBe('false');
-    expect(appliedWidth()).toBe('280px');
+    expect(appliedWidth()).toBe('140px');
   });
 
   it('expands the collapsed rail into a hover flyout and restores it on leave', async () => {
@@ -167,7 +167,7 @@ describe('Sidebar', () => {
     await user.hover(aside);
 
     expect(aside).toHaveClass('is-hover-expanded');
-    expect(aside).toHaveStyle({ width: '280px' });
+    expect(aside).toHaveStyle({ width: '140px' });
     expect(appliedWidth()).toBe('64px');
 
     // 浮层内点分组只展开子列表，不永久展开侧栏
@@ -235,18 +235,18 @@ describe('Sidebar', () => {
     renderSidebar();
 
     const resizer = screen.getByRole('separator', { name: '调整侧边栏宽度' });
-    expect(appliedWidth()).toBe('280px');
+    expect(appliedWidth()).toBe('140px');
 
     fireEvent(resizer, dragEvent('pointerdown', 300));
     expect(document.body).toHaveClass('sidebar-resizing');
 
     fireEvent(window, dragEvent('pointermove', 400));
-    expect(appliedWidth()).toBe('380px');
+    expect(appliedWidth()).toBe('240px');
 
     fireEvent(window, dragEvent('pointerup', 400));
     expect(document.body).not.toHaveClass('sidebar-resizing');
-    expect(localStorage.getItem('sidebar-width')).toBe('380');
-    expect(resizer).toHaveAttribute('aria-valuenow', '380');
+    expect(localStorage.getItem('sidebar-width')).toBe('240');
+    expect(resizer).toHaveAttribute('aria-valuenow', '240');
   });
 
   it('clamps the dragged width to the allowed range', () => {
@@ -256,7 +256,7 @@ describe('Sidebar', () => {
     fireEvent(resizer, dragEvent('pointerdown', 0));
 
     fireEvent(window, dragEvent('pointermove', -5000));
-    expect(appliedWidth()).toBe('200px');
+    expect(appliedWidth()).toBe('100px');
 
     fireEvent(window, dragEvent('pointermove', 5000));
     expect(appliedWidth()).toBe('480px');
@@ -271,8 +271,8 @@ describe('Sidebar', () => {
 
     fireEvent.doubleClick(screen.getByRole('separator', { name: '调整侧边栏宽度' }));
 
-    expect(appliedWidth()).toBe('280px');
-    expect(localStorage.getItem('sidebar-width')).toBe('280');
+    expect(appliedWidth()).toBe('140px');
+    expect(localStorage.getItem('sidebar-width')).toBe('140');
   });
 
   it('nudges the width with the arrow keys', () => {
@@ -280,10 +280,10 @@ describe('Sidebar', () => {
 
     const resizer = screen.getByRole('separator', { name: '调整侧边栏宽度' });
     fireEvent.keyDown(resizer, { key: 'ArrowRight' });
-    expect(appliedWidth()).toBe('288px');
+    expect(appliedWidth()).toBe('148px');
 
     fireEvent.keyDown(resizer, { key: 'ArrowLeft' });
-    expect(appliedWidth()).toBe('280px');
+    expect(appliedWidth()).toBe('140px');
   });
 
   it('closes the drawer when the backdrop is clicked while open', async () => {
