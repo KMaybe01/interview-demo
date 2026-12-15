@@ -459,6 +459,28 @@ a:hover {
   padding-right: 0;
 }
 
+/* 折叠 rail 悬停浮层：只覆盖视觉（宽度由组件内联样式给出），--sidebar-width 不变，正文不重排 */
+@media (hover: hover) {
+  .sidebar.is-collapsed.is-hover-expanded {
+    z-index: 95;
+    box-shadow: var(--sidebar-shadow);
+  }
+  .sidebar.is-collapsed.is-hover-expanded .sidebar-label {
+    opacity: 1;
+  }
+  .sidebar.is-collapsed.is-hover-expanded .sidebar-chevron {
+    display: block;
+  }
+  .sidebar.is-collapsed.is-hover-expanded .sidebar-sublist {
+    display: flex;
+  }
+  .sidebar.is-collapsed.is-hover-expanded .sidebar-link,
+  .sidebar.is-collapsed.is-hover-expanded .sidebar-group-toggle {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
 .sidebar-backdrop {
   display: none;
 }

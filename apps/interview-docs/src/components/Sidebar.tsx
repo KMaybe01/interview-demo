@@ -218,9 +218,12 @@ export default function Sidebar({ drawerOpen, onCloseDrawer }: SidebarProps) {
   } = useSidebar();
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [hoverExpanded, setHoverExpanded] = useState(false);
   const draggingRef = useRef(false);
   // 移动端抽屉打开时强制完整形态：折叠只作用于桌面端固定栏
   const rail = collapsed && !drawerOpen;
+  // 折叠 rail 悬停时的临时浮层：只覆盖视觉，不改 --sidebar-width，正文不重排
+  const flyout = rail && hoverExpanded;
 
   // 路由变化：自动展开当前页面所属的祖先分组（顶层仍遵循只开一个的手风琴规则）
   useEffect(() => {
@@ -235,6 +238,11 @@ export default function Sidebar({ drawerOpen, onCloseDrawer }: SidebarProps) {
       return merged;
     });
   }, [normalizedPath]);
+
+  // 抽屉打开或永久展开后清理浮层状态，避免下次折叠时残留
+  useEffect(() => {
+    if (!rail) setHoverExpanded(false);
+  }, [rail]);
 
   // 展开后把高亮项滚到可视区（jsdom 未实现 scrollIntoView，需容错）
   useEffect(() => {
@@ -261,6 +269,14 @@ export default function Sidebar({ drawerOpen, onCloseDrawer }: SidebarProps) {
   const handleNavigate = useCallback(() => {
     onCloseDrawer();
   }, [onCloseDrawer]);
+
+  const handleMouseEnter = useCallback(() => {
+    if (rail) setHoverExpanded(true);
+  }, [rail]);
+
+  const handleMouseLeave = useCallback(() => {
+    setHoverExpanded(false);
+  }, []);
 
   useEffect(() => {
     if (!dragging) return;
@@ -314,15 +330,18 @@ export default function Sidebar({ drawerOpen, onCloseDrawer }: SidebarProps) {
       />
       <aside
         id="site-sidebar"
-        className={`sidebar${rail ? ' is-collapsed' : ''}${drawerOpen ? ' is-open' : ''}${
-          dragging ? ' is-resizing' : ''
-        }`}
+        className={`sidebar${rail ? ' is-collapsed' : ''}${flyout ? ' is-hover-expanded' : ''}${
+          drawerOpen ? ' is-open' : ''
+        }${dragging ? ' is-resizing' : ''}`}
+        style={flyout ? { width: `${width}px` } : undefined}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
         aria-label="文档导航"
       >
         <SidebarTree
           pathname={normalizedPath}
           openKeys={openKeys}
-          collapsed={rail}
+          collapsed={rail && !flyout}
           onToggleGroup={handleToggleGroup}
           onRailExpand={handleRailExpand}
           onNavigate={handleNavigate}

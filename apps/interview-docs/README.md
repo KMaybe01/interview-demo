@@ -35,7 +35,7 @@ src/
 │   ├── DocPage.tsx           # 文档页面（异步加载 markdown）
 │   ├── DocVirtualScroll.tsx  # 虚拟滚动（分片渲染大文档）
 │   ├── Header.tsx            # 顶栏（Logo / 汉堡 / 搜索 / 主题 / GitHub）
-│   ├── Sidebar.tsx           # 左侧导航侧边栏（可折叠 + 可拖拽宽度 + 窄屏抽屉）
+│   ├── Sidebar.tsx           # 左侧导航侧边栏（可折叠 + 折叠态悬停浮层展开 + 可拖拽宽度 + 窄屏抽屉）
 │   ├── GlobalSearch.tsx      # 全局搜索（全文索引）
 │   ├── MarkdownRenderer.tsx  # Markdown 渲染（代码高亮、图片灯箱）
 │   ├── MermaidDiagram.tsx    # Mermaid 图表（lazy loaded）

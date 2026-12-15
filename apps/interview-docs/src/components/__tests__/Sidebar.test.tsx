@@ -155,6 +155,61 @@ describe('Sidebar', () => {
     expect(appliedWidth()).toBe('280px');
   });
 
+  it('expands the collapsed rail into a hover flyout and restores it on leave', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+    const aside = document.getElementById('site-sidebar') as HTMLElement;
+
+    await user.click(screen.getByRole('button', { name: '收起侧边栏' }));
+    expect(aside).toHaveClass('is-collapsed');
+    expect(appliedWidth()).toBe('64px');
+
+    await user.hover(aside);
+
+    expect(aside).toHaveClass('is-hover-expanded');
+    expect(aside).toHaveStyle({ width: '280px' });
+    expect(appliedWidth()).toBe('64px');
+
+    // 浮层内点分组只展开子列表，不永久展开侧栏
+    await user.click(screen.getByRole('button', { name: /基础夯实/ }));
+    expect(screen.getByRole('button', { name: /基础夯实/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('HTML')).toBeInTheDocument();
+    expect(aside).toHaveClass('is-collapsed');
+    expect(localStorage.getItem('sidebar-collapsed')).toBe('true');
+
+    await user.unhover(aside);
+    expect(aside).not.toHaveClass('is-hover-expanded');
+    expect(aside.style.width).toBe('');
+  });
+
+  it('follows a navigation link inside the hover flyout', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+    const aside = document.getElementById('site-sidebar') as HTMLElement;
+
+    await user.click(screen.getByRole('button', { name: '收起侧边栏' }));
+    await user.hover(aside);
+    await user.click(screen.getByRole('button', { name: /基础夯实/ }));
+
+    const htmlLink = screen.getByRole('link', { name: /HTML/ });
+    await user.click(htmlLink);
+
+    expect(htmlLink).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('does not open the flyout on hover while the mobile drawer is shown', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('sidebar-collapsed', 'true');
+    renderSidebar({ drawerOpen: true });
+
+    const aside = document.getElementById('site-sidebar') as HTMLElement;
+    expect(aside).not.toHaveClass('is-collapsed');
+
+    await user.hover(aside);
+    expect(aside).not.toHaveClass('is-hover-expanded');
+    expect(aside.style.width).toBe('');
+  });
+
   it('switches the bottom icon between the collapse and expand symbols', async () => {
     const user = userEvent.setup();
     renderSidebar();

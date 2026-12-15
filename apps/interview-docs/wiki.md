@@ -311,6 +311,8 @@ interface HeaderProps {
 **折叠形态**：折叠态与展开态渲染**完全相同的 DOM**，只靠 CSS 收窄盒宽 + `opacity` 淡出文字 + `padding-left` 过渡把图标送向 rail 中心。
 若像早期实现那样在两种形态间切换节点结构（`display: none` / `justify-content: center`），折叠瞬间会先重排、动画再跟上，视觉上就是"抖一下"。
 
+**折叠态悬停浮层**：鼠标移入折叠 rail 时组件加 `.is-hover-expanded` 并用内联 `width` 临时展开到记忆宽度（默认 280px），CSS 恢复文字 / 箭头 / 子列表 / 内边距并加阴影；**不改 `--sidebar-width`**，因此文档区完全不重排，移出 `aside` 自动收回。浮层内传给 `SidebarTree` 的 `collapsed` 为 `false`：点分组走 `onToggleGroup` 只展开子列表（`aria-expanded` 反映真实状态），点链接正常导航；要永久展开仍点底部按钮（随后 effect 清理浮层状态）。CSS 规则包在 `@media (hover: hover)` 内避免触屏误触发；抽屉打开时 `rail = false`，浮层不生效。
+
 **底部折叠/展开按钮**：纯图标，不显示文字。折叠态显示朝右的双箭头（「展开」符号），展开态显示朝左的双箭头（「折叠」符号）；
 语义靠 `aria-label` / `title`（两种状态分别为「展开侧边栏 / 收起侧边栏」），两种状态 DOM 结构一致，切换时不会跳动。
 
