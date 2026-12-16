@@ -1,6 +1,7 @@
 import { ClearOutlined, PauseCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { Badge, Button, Card, InputNumber, Select, Space, Tag, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { authFetch } from '../utils/fetchClient.ts';
 
 const { Text } = Typography;
 
@@ -18,22 +19,26 @@ type RawLogLine = Omit<LogLine, 'id'>;
 
 function parseLine(text: string): RawLogLine {
   return {
-    text,
-    level: text.startsWith('[') ? text.slice(1, text.indexOf(']')) : '',
     isError: text.includes('[ERROR]'),
     isWarn: text.includes('[WARN]'),
+    level: text.startsWith('[') ? text.slice(1, text.indexOf(']')) : '',
+    text,
   };
 }
 
 const sseLogLineStyles: Record<string, React.CSSProperties> = {
+  default: { color: '#d4d4d4' },
   error: { color: '#f48771' },
   warn: { color: '#cca700' },
-  default: { color: '#d4d4d4' },
 };
 
 function getSseLogStyle(line: LogLine): React.CSSProperties {
-  if (line.isError) return sseLogLineStyles.error;
-  if (line.isWarn) return sseLogLineStyles.warn;
+  if (line.isError) {
+    return sseLogLineStyles.error;
+  }
+  if (line.isWarn) {
+    return sseLogLineStyles.warn;
+  }
   return sseLogLineStyles.default;
 }
 
@@ -62,7 +67,9 @@ export default function SseLogStream() {
   }, []);
 
   const scheduleFlush = useCallback(() => {
-    if (rafRef.current != null) return;
+    if (rafRef.current != null) {
+      return;
+    }
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = null;
       const now = performance.now();
@@ -91,7 +98,7 @@ export default function SseLogStream() {
     const startStream = async (): Promise<void> => {
       const currentAbort = abort;
       try {
-        const response = await fetch(url, { signal: currentAbort.signal });
+        const response = await authFetch(url, { signal: currentAbort.signal });
         if (!response.ok) {
           setConnected(false);
           return;
@@ -109,7 +116,9 @@ export default function SseLogStream() {
 
         while (!currentAbort.signal.aborted) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            break;
+          }
           remainder += decoder.decode(value, { stream: true });
           const lines = remainder.split('\n');
           remainder = lines.pop() ?? '';
@@ -120,11 +129,15 @@ export default function SseLogStream() {
             }
           }
         }
-      } catch (err: unknown) {
-        if (abortRef.current !== currentAbort) return;
-        const isAbort = err instanceof DOMException && err.name === 'AbortError';
-        const isTypeError = err instanceof TypeError;
-        if (isAbort || isTypeError) return;
+      } catch (error: unknown) {
+        if (abortRef.current !== currentAbort) {
+          return;
+        }
+        const isAbort = error instanceof DOMException && error.name === 'AbortError';
+        const isTypeError = error instanceof TypeError;
+        if (isAbort || isTypeError) {
+          return;
+        }
         setConnected(false);
         setTimeout(connect, 3000);
       }
@@ -138,10 +151,10 @@ export default function SseLogStream() {
   }, [intervalMs]);
 
   useEffect(() => {
-    if (!paused) {
-      connect();
-    } else {
+    if (paused) {
       disconnect();
+    } else {
+      connect();
     }
     return () => {
       disconnect();
@@ -153,13 +166,17 @@ export default function SseLogStream() {
 
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const { scrollTop, scrollHeight, clientHeight } = el;
     userScrolledRef.current = scrollHeight - scrollTop - clientHeight > 50;
   }, []);
 
   useEffect(() => {
-    if (paused || userScrolledRef.current) return;
+    if (paused || userScrolledRef.current) {
+      return;
+    }
     const el = containerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
@@ -167,7 +184,9 @@ export default function SseLogStream() {
   }, [paused]);
 
   const filteredLogs = useMemo(() => {
-    if (level === 'all') return logs;
+    if (level === 'all') {
+      return logs;
+    }
     return logs.filter((l) => l.level.toUpperCase() === level.toUpperCase());
   }, [logs, level]);
 
@@ -236,7 +255,9 @@ export default function SseLogStream() {
                 step={50}
                 value={intervalMs}
                 onChange={(v) => {
-                  if (v != null) setIntervalMs(v);
+                  if (v != null) {
+                    setIntervalMs(v);
+                  }
                 }}
                 style={{ width: 80 }}
               />
@@ -251,29 +272,27 @@ export default function SseLogStream() {
             ref={containerRef}
             onScroll={handleScroll}
             style={{
-              height: 520,
-              overflow: 'auto',
               background: '#1e1e1e',
               color: '#d4d4d4',
               fontFamily: 'monospace',
               fontSize: 12,
-              padding: 12,
+              height: 520,
               lineHeight: 1.6,
+              overflow: 'auto',
+              padding: 12,
             }}
           >
             {filteredLogs.length === 0 && !connected && !paused && (
               <Text type="secondary">正在连接 SSE 服务...</Text>
             )}
             {paused && filteredLogs.length === 0 && (
-              <Text type="secondary">{'SSE 已暂停，点击"恢复"重新连接'}</Text>
+              <Text type="secondary">SSE 已暂停，点击"恢复"重新连接</Text>
             )}
-            {filteredLogs.map((line) => {
-              return (
-                <div key={line.id} style={getSseLogStyle(line)}>
-                  {line.text}
-                </div>
-              );
-            })}
+            {filteredLogs.map((line) => (
+              <div key={line.id} style={getSseLogStyle(line)}>
+                {line.text}
+              </div>
+            ))}
           </div>
         </Card>
       </Space>

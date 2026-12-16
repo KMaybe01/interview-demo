@@ -8,7 +8,7 @@ export { apiMonitor } from './apiMonitor.ts';
 export { bundleMonitor } from './bundleMonitor.ts';
 export { errorMonitor } from './errorMonitor.ts';
 export { performanceMonitor } from './performanceMonitor.ts';
-export { reportManager, setReportEndpoint } from './reportManager.ts';
+export { reportManager, setReportEndpoint, setReportTokenProvider } from './reportManager.ts';
 export { statSDK } from './statSDK.ts';
 export { useMonitorStore } from './store.ts';
 export { withDegradation } from './degradation.ts';

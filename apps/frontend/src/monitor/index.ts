@@ -4,9 +4,11 @@ import {
   errorMonitor,
   performanceMonitor,
   setAxiosInstance,
+  setReportTokenProvider,
   statSDK,
 } from '@interview-demo/shared-monitor';
 import { http } from '../utils/fetchClient.ts';
+import { getAccessToken } from '../utils/token.ts';
 
 export type {
   APIReport,
@@ -29,6 +31,7 @@ export {
 
 export function initMonitor(): void {
   setAxiosInstance(http);
+  setReportTokenProvider(getAccessToken);
   statSDK.init();
   errorMonitor.init();
   apiMonitor.init();

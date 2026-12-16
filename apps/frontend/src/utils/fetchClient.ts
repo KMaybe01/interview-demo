@@ -1,4 +1,5 @@
-import axios, { type AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios';
+import axios from 'axios';
+import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import {
   clearTokens,
   getAccessToken,
@@ -36,10 +37,10 @@ async function doRefresh(): Promise<string> {
     const data = res.data as { access_token: string; refresh_token: string };
     setTokens(data.access_token, data.refresh_token);
     return data.access_token;
-  } catch (err) {
-    const status = axios.isAxiosError(err) ? err.response?.status : null;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : null;
     if (status === 401) {
-      const apiData = axios.isAxiosError(err) ? getResponseData(err) : null;
+      const apiData = axios.isAxiosError(error) ? getResponseData(error) : null;
       const code = apiData?.code;
       if (code === 'SESSION_REPLACED') {
         redirectToLogin('session_replaced=1');
@@ -58,7 +59,7 @@ async function doRefresh(): Promise<string> {
 async function acquireRefresh(): Promise<string> {
   if (refreshPromise != null) {
     return new Promise<string>((resolve, reject) => {
-      pendingQueue.push({ resolve, reject });
+      pendingQueue.push({ reject, resolve });
     });
   }
 
@@ -68,13 +69,17 @@ async function acquireRefresh(): Promise<string> {
     const token = await refreshPromise;
     const queue = [...pendingQueue];
     pendingQueue.length = 0;
-    for (const item of queue) item.resolve(token);
+    for (const item of queue) {
+      item.resolve(token);
+    }
     return token;
-  } catch (err) {
+  } catch (error) {
     const queue = [...pendingQueue];
     pendingQueue.length = 0;
-    for (const item of queue) item.reject(err);
-    throw err;
+    for (const item of queue) {
+      item.reject(error);
+    }
+    throw error;
   } finally {
     refreshPromise = null;
   }
@@ -94,7 +99,9 @@ function isLoginPage(): boolean {
 }
 
 function redirectToLogin(params?: string): void {
-  if (isRedirecting || isLoginPage()) return;
+  if (isRedirecting || isLoginPage()) {
+    return;
+  }
   isRedirecting = true;
   clearTokens();
   const query = params ? `?${params}` : '';
@@ -103,12 +110,14 @@ function redirectToLogin(params?: string): void {
 }
 
 const http = axios.create({
-  timeout: 30000,
+  timeout: 30_000,
 });
 
 http.interceptors.request.use(async (config) => {
   const token = getAccessToken();
-  if (token == null) return config;
+  if (token == null) {
+    return config;
+  }
 
   // Proactive wait: if token is expired and a refresh is already in flight,
   // wait for the new token instead of sending a request doomed to 401
@@ -150,7 +159,7 @@ http.interceptors.response.use(
       // (30s buffer for clock drift). If token still has >30s life,
       // a 401 here is not about expiry (e.g. permissions revoked).
       const parsed = parseSimpleToken(token);
-      if (parsed && parsed.exp * 1000 > Date.now() + 30000) {
+      if (parsed && parsed.exp * 1000 > Date.now() + 30_000) {
         return Promise.reject(error);
       }
 
@@ -175,20 +184,42 @@ http.interceptors.response.use(
 export function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = getResponseData(error);
-    if (data?.error && typeof data.error === 'string') return data.error;
-    if (data?.message && typeof data.message === 'string') return data.message;
-    if (error.response?.status === 400) return '请求参数错误';
-    if (error.response?.status === 403) return '没有权限访问该资源';
-    if (error.response?.status === 404) return '请求的资源不存在';
-    if (error.response?.status === 409) return '资源冲突';
-    if (error.response?.status === 422) return '请求数据校验失败';
-    if (error.response?.status === 429) return '请求过于频繁，请稍后重试';
-    if (error.response?.status && error.response.status >= 500) return '服务器内部错误';
-    if (!error.response) return '网络错误，请检查后端服务是否正常运行';
+    if (data?.error && typeof data.error === 'string') {
+      return data.error;
+    }
+    if (data?.message && typeof data.message === 'string') {
+      return data.message;
+    }
+    if (error.response?.status === 400) {
+      return '请求参数错误';
+    }
+    if (error.response?.status === 403) {
+      return '没有权限访问该资源';
+    }
+    if (error.response?.status === 404) {
+      return '请求的资源不存在';
+    }
+    if (error.response?.status === 409) {
+      return '资源冲突';
+    }
+    if (error.response?.status === 422) {
+      return '请求数据校验失败';
+    }
+    if (error.response?.status === 429) {
+      return '请求过于频繁，请稍后重试';
+    }
+    if (error.response?.status && error.response.status >= 500) {
+      return '服务器内部错误';
+    }
+    if (!error.response) {
+      return '网络错误，请检查后端服务是否正常运行';
+    }
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
     return `请求失败 (${error.response.status})`;
   }
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) {
+    return error.message;
+  }
   return '发生未知错误';
 }
 
@@ -197,6 +228,35 @@ export async function fetchClient(
   options: AxiosRequestConfig = {},
 ): Promise<AxiosResponse> {
   return http(url, options);
+}
+
+// 用于 SSE 等 fetch 流式场景：自动附加 Bearer Token，过期/401 时刷新后重试一次
+export async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  let token = getAccessToken();
+  if (token != null && isTokenExpired(token)) {
+    try {
+      token = await acquireRefresh();
+    } catch {
+      // 刷新失败则继续用旧 token，由后端返回 401
+    }
+  }
+  const withAuth = (bearer: string | null): RequestInit => {
+    const headers = new Headers(init.headers);
+    if (bearer != null) {
+      headers.set('Authorization', `Bearer ${bearer}`);
+    }
+    return { ...init, headers };
+  };
+  let response = await fetch(url, withAuth(token));
+  if (response.status === 401 && token != null) {
+    try {
+      const newToken = await acquireRefresh();
+      response = await fetch(url, withAuth(newToken));
+    } catch {
+      redirectToLogin();
+    }
+  }
+  return response;
 }
 
 export { http };

@@ -1,5 +1,6 @@
 import { Badge, Button, Card, Col, Progress, Row, Space, Statistic, Typography } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { authFetch } from '../utils/fetchClient.ts';
 
 const { Text } = Typography;
 
@@ -13,27 +14,33 @@ const encryptedLineStyle: React.CSSProperties = {
 };
 const seqStyle: React.CSSProperties = { color: '#d19a66' };
 const sharedLogStyle: React.CSSProperties = {
-  height: 480,
-  overflow: 'auto',
   background: '#1e1e1e',
   color: '#d4d4d4',
   fontFamily: 'monospace',
   fontSize: 12,
-  padding: 12,
+  height: 480,
   lineHeight: 1.6,
+  overflow: 'auto',
+  padding: 12,
 };
 
 const logLineStyles: Record<string, React.CSSProperties> = {
-  error: { color: '#f48771' },
-  warn: { color: '#cca700' },
   debug: { color: '#6a9955' },
   default: { color: '#d4d4d4' },
+  error: { color: '#f48771' },
+  warn: { color: '#cca700' },
 };
 
 function getLogLineStyle(line: string): React.CSSProperties {
-  if (line.startsWith('[ERROR]')) return logLineStyles.error;
-  if (line.startsWith('[WARN]')) return logLineStyles.warn;
-  if (line.startsWith('[DEBUG]')) return logLineStyles.debug;
+  if (line.startsWith('[ERROR]')) {
+    return logLineStyles.error;
+  }
+  if (line.startsWith('[WARN]')) {
+    return logLineStyles.warn;
+  }
+  if (line.startsWith('[DEBUG]')) {
+    return logLineStyles.debug;
+  }
   return logLineStyles.default;
 }
 
@@ -66,11 +73,11 @@ export default function LogStream() {
   const [lines, setLines] = useState<{ id: number; text: string }[]>([]);
   const [encryptedLines, setEncryptedLines] = useState<EncryptedEntry[]>([]);
   const [stats, setStats] = useState<DecodeStats>({
-    totalChunks: 0,
     decryptedChunks: 0,
-    totalLines: 0,
     elapsed: 0,
     linesPerSec: 0,
+    totalChunks: 0,
+    totalLines: 0,
     totalTime: 0,
   });
 
@@ -87,7 +94,7 @@ export default function LogStream() {
   const containerRef = useRef<HTMLDivElement>(null);
   const encContainerRef = useRef<HTMLDivElement>(null);
   const userScrolledRef = useRef(false);
-  const statsRef = useRef({ totalChunks: 0, decryptedChunks: 0, totalLines: 0 });
+  const statsRef = useRef({ decryptedChunks: 0, totalChunks: 0, totalLines: 0 });
   const startTimeRef = useRef(0);
   const doneTimeRef = useRef(0);
   const timerRef = useRef<number | undefined>(undefined);
@@ -96,7 +103,9 @@ export default function LogStream() {
   const workerCount = useMemo(() => navigator.hardwareConcurrency || 4, []);
 
   const scheduleFlush = useCallback(() => {
-    if (rafRef.current) return;
+    if (rafRef.current) {
+      return;
+    }
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = 0;
       setProgress(progressRef.current);
@@ -117,11 +126,11 @@ export default function LogStream() {
       const now = doneTimeRef.current || performance.now();
       const elapsed = (now - startTimeRef.current) / 1000;
       setStats({
-        totalChunks: s.totalChunks,
         decryptedChunks: s.decryptedChunks,
-        totalLines: s.totalLines,
         elapsed,
         linesPerSec: elapsed > 0 ? Math.round(s.totalLines / elapsed) : 0,
+        totalChunks: s.totalChunks,
+        totalLines: s.totalLines,
         totalTime: doneTimeRef.current ? (doneTimeRef.current - startTimeRef.current) / 1000 : 0,
       });
     });
@@ -144,7 +153,9 @@ export default function LogStream() {
       mergeRef.current.set(seq, decryptedLines);
       while (mergeRef.current.has(expectedSeqRef.current)) {
         const entry = mergeRef.current.get(expectedSeqRef.current);
-        if (entry == null) break;
+        if (entry == null) {
+          break;
+        }
         mergeRef.current.delete(expectedSeqRef.current);
         displayRef.current.push(...entry);
         expectedSeqRef.current++;
@@ -153,10 +164,12 @@ export default function LogStream() {
 
       if (pendingRef.current.length > 0) {
         const next = pendingRef.current.shift();
-        if (next == null) return;
+        if (next == null) {
+          return;
+        }
         const idx = availableRef.current.shift();
         if (idx != null) {
-          workersRef.current[idx]?.postMessage({ type: 'decrypt', data: next.data, seq: next.seq });
+          workersRef.current[idx]?.postMessage({ data: next.data, seq: next.seq, type: 'decrypt' });
         }
       }
     },
@@ -165,10 +178,10 @@ export default function LogStream() {
 
   const dispatchJob = useCallback((data: string, seq: number) => {
     const idx = availableRef.current.shift();
-    if (idx != null) {
-      workersRef.current[idx]?.postMessage({ type: 'decrypt', data, seq });
-    } else {
+    if (idx == null) {
       pendingRef.current.push({ data, seq });
+    } else {
+      workersRef.current[idx]?.postMessage({ data, seq, type: 'decrypt' });
     }
   }, []);
 
@@ -184,7 +197,7 @@ export default function LogStream() {
         const worker = new Worker(new URL('../utils/decrypt.worker.ts', import.meta.url), {
           type: 'module',
         });
-        worker.postMessage({ type: 'init', key: aesKey });
+        worker.postMessage({ key: aesKey, type: 'init' });
         const idx = i;
         worker.onmessage = (e) => {
           const d = e.data as { lines: string[]; seq: number };
@@ -201,7 +214,9 @@ export default function LogStream() {
   const disconnect = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
     for (const w of workersRef.current) {
       w.terminate();
     }
@@ -216,13 +231,15 @@ export default function LogStream() {
     setProgress(0);
     setLines([]);
     setEncryptedLines([]);
-    statsRef.current = { totalChunks: 0, decryptedChunks: 0, totalLines: 0 };
+    statsRef.current = { decryptedChunks: 0, totalChunks: 0, totalLines: 0 };
   }, []);
 
   const interrupt = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
     for (const w of workersRef.current) {
       w.terminate();
     }
@@ -231,7 +248,9 @@ export default function LogStream() {
     pendingRef.current = [];
     mergeRef.current.clear();
     encryptedBufRef.current = [];
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+    }
     rafRef.current = 0;
     setStatus('interrupted');
   }, []);
@@ -243,8 +262,8 @@ export default function LogStream() {
       aesKey: ArrayBuffer;
       reader: ReadableStreamDefaultReader<Uint8Array>;
       remainder: string;
-    }> => {
-      return new Promise((resolve, reject) => {
+    }> =>
+      new Promise((resolve, reject) => {
         const keyWorker = new Worker(new URL('../utils/decrypt.worker.ts', import.meta.url), {
           type: 'module',
         });
@@ -259,7 +278,7 @@ export default function LogStream() {
           if (msg.type === 'key-generated' && msg.publicKey) {
             try {
               setStatus('key-exchange');
-              const resp = await fetch(
+              const resp = await authFetch(
                 `/api/sse/encrypted-logs?clientKey=${encodeURIComponent(msg.publicKey)}`,
                 { signal },
               );
@@ -277,20 +296,24 @@ export default function LogStream() {
 
               while (!signal.aborted) {
                 const { done, value } = await reader.read();
-                if (done) break;
+                if (done) {
+                  break;
+                }
                 buf += decoder.decode(value, { stream: true });
                 const lines = buf.split('\n');
                 buf = lines.pop() ?? '';
 
                 for (let i = 0; i < lines.length; i++) {
                   const line = lines[i];
-                  if (!line.startsWith('data: ')) continue;
+                  if (!line.startsWith('data: ')) {
+                    continue;
+                  }
                   const evt = JSON.parse(line.slice(6)) as SSEMessage;
                   if (evt.type === 'key-exchange' && evt.encryptedKey) {
                     const encKeyRaw = Uint8Array.from(atob(evt.encryptedKey), (c) =>
                       c.charCodeAt(0),
                     );
-                    keyWorker.postMessage({ type: 'init', key: encKeyRaw.buffer }, [
+                    keyWorker.postMessage({ key: encKeyRaw.buffer, type: 'init' }, [
                       encKeyRaw.buffer,
                     ]);
                     const remaining = lines.slice(i + 1).join('\n');
@@ -302,7 +325,7 @@ export default function LogStream() {
                         message?: string;
                       };
                       if (rawKey.type === 'error') {
-                        reader.cancel().catch(() => undefined);
+                        reader.cancel().catch(() => {});
                         keyWorker.terminate();
                         reject(new Error(rawKey.message ?? 'RSA decrypt failed'));
                         return;
@@ -322,9 +345,9 @@ export default function LogStream() {
                   }
                 }
               }
-            } catch (err) {
+            } catch (error) {
               keyWorker.terminate();
-              reject(err instanceof Error ? err : new Error(String(err)));
+              reject(error instanceof Error ? error : new Error(String(error)));
             }
           }
         };
@@ -339,8 +362,7 @@ export default function LogStream() {
         );
 
         keyWorker.postMessage({ type: 'generate-key' });
-      });
-    },
+      }),
     [],
   );
 
@@ -350,7 +372,7 @@ export default function LogStream() {
     setProgress(0);
     setLines([]);
     setEncryptedLines([]);
-    statsRef.current = { totalChunks: 0, decryptedChunks: 0, totalLines: 0 };
+    statsRef.current = { decryptedChunks: 0, totalChunks: 0, totalLines: 0 };
     startTimeRef.current = performance.now();
     doneTimeRef.current = 0;
 
@@ -372,13 +394,17 @@ export default function LogStream() {
 
         while (!abort.signal.aborted) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            break;
+          }
           remainder += decoder.decode(value, { stream: true });
           const msgLines = remainder.split('\n');
           remainder = msgLines.pop() ?? '';
 
           for (const msgLine of msgLines) {
-            if (!msgLine.startsWith('data: ')) continue;
+            if (!msgLine.startsWith('data: ')) {
+              continue;
+            }
             const evt = JSON.parse(msgLine.slice(6)) as SSEMessage;
 
             if (evt.type !== 'done' && (evt.seq == null || evt.data == null)) {
@@ -401,16 +427,22 @@ export default function LogStream() {
             }
 
             const preview = c.data.length > 48 ? `${c.data.slice(0, 48)}...` : c.data;
-            encryptedBufRef.current.push({ seq: c.seq, preview });
+            encryptedBufRef.current.push({ preview, seq: c.seq });
             scheduleFlush();
 
             dispatchJob(c.data, c.seq);
           }
         }
-      } catch (err: unknown) {
-        if (abortRef.current !== abort) return;
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        if (err instanceof TypeError) return;
+      } catch (error: unknown) {
+        if (abortRef.current !== abort) {
+          return;
+        }
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
+        if (error instanceof TypeError) {
+          return;
+        }
         setStatus('idle');
       }
     };
@@ -426,22 +458,29 @@ export default function LogStream() {
     statusRef.current = status;
   }, [status]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       disconnect();
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [disconnect]);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    },
+    [disconnect],
+  );
 
   const handleScroll = useCallback(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const { scrollTop, scrollHeight, clientHeight } = el;
     userScrolledRef.current = scrollHeight - scrollTop - clientHeight > 50;
   }, []);
 
   useEffect(() => {
-    if (userScrolledRef.current) return;
+    if (userScrolledRef.current) {
+      return;
+    }
     const el = containerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
@@ -537,7 +576,7 @@ export default function LogStream() {
             <Col span={4}>
               <Statistic
                 title="估计数据量"
-                value={`${((stats.totalLines * 100) / 1000000).toFixed(1)}MB`}
+                value={`${((stats.totalLines * 100) / 1_000_000).toFixed(1)}MB`}
                 styles={statisticContentStyle}
               />
             </Col>
@@ -624,13 +663,11 @@ export default function LogStream() {
                 {lines.length === 0 && status === 'interrupted' && (
                   <Text type="secondary">解密被中断，无已解密数据</Text>
                 )}
-                {lines.map((line) => {
-                  return (
-                    <div key={line.id} style={getLogLineStyle(line.text)}>
-                      {line.text}
-                    </div>
-                  );
-                })}
+                {lines.map((line) => (
+                  <div key={line.id} style={getLogLineStyle(line.text)}>
+                    {line.text}
+                  </div>
+                ))}
               </div>
             </Card>
           </Col>

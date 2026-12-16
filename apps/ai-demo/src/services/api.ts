@@ -20,6 +20,7 @@ import type {
   StreamChunk,
   TelemetryReportData,
 } from '../types/index.ts';
+import { authFetch } from './auth.ts';
 
 const API_BASE = '/api';
 const REQUEST_TIMEOUT = 30_000;
@@ -39,13 +40,13 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
-    const response = await fetch(`${API_BASE}${url}`, {
+    const response = await authFetch(`${API_BASE}${url}`, {
       ...options,
-      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...options?.headers,
       },
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -55,7 +56,9 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
     return response.json();
   } catch (error) {
-    if (error instanceof ApiError) throw error;
+    if (error instanceof ApiError) {
+      throw error;
+    }
     if ((error as Error).name === 'AbortError') {
       throw new ApiError('请求超时');
     }
@@ -70,13 +73,13 @@ async function requestVoid(url: string, options?: RequestInit): Promise<void> {
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
-    const response = await fetch(`${API_BASE}${url}`, {
+    const response = await authFetch(`${API_BASE}${url}`, {
       ...options,
-      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...options?.headers,
       },
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -84,7 +87,9 @@ async function requestVoid(url: string, options?: RequestInit): Promise<void> {
       throw new ApiError(error.error || '请求失败', response.status);
     }
   } catch (error) {
-    if (error instanceof ApiError) throw error;
+    if (error instanceof ApiError) {
+      throw error;
+    }
     if ((error as Error).name === 'AbortError') {
       throw new ApiError('请求超时');
     }
@@ -97,15 +102,15 @@ async function requestVoid(url: string, options?: RequestInit): Promise<void> {
 export const chatAPI = {
   async chat(req: ChatRequest): Promise<ChatResponse> {
     return request<ChatResponse>('/chat', {
-      method: 'POST',
       body: JSON.stringify({ ...req, stream: false }),
+      method: 'POST',
     });
   },
 
   async chatEnhanced(req: ChatEnhancedRequest): Promise<ChatEnhancedResponse> {
     return request<ChatEnhancedResponse>('/chat', {
-      method: 'POST',
       body: JSON.stringify(req),
+      method: 'POST',
     });
   },
 
@@ -119,10 +124,10 @@ export const chatAPI = {
     knowledgeBaseId?: string,
   ): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE}/chat/stream`, {
-        method: 'POST',
+      const response = await authFetch(`${API_BASE}/chat/stream`, {
+        body: JSON.stringify({ content, knowledgeBaseId, model }),
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, model, knowledgeBaseId }),
+        method: 'POST',
         signal,
       });
 
@@ -132,12 +137,16 @@ export const chatAPI = {
       }
 
       const reader = response.body?.getReader();
-      if (!reader) throw new Error('无法读取响应流');
+      if (!reader) {
+        throw new Error('无法读取响应流');
+      }
 
       const decoder = new TextDecoder();
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         const chunk = decoder.decode(value);
         const lines = chunk.split('\n');
@@ -151,7 +160,9 @@ export const chatAPI = {
             }
             try {
               const parsed: StreamChunk = JSON.parse(data);
-              if (parsed.content) onChunk?.(parsed.content);
+              if (parsed.content) {
+                onChunk?.(parsed.content);
+              }
             } catch {
               onChunk?.(data);
             }
@@ -182,29 +193,10 @@ export const chatAPI = {
 };
 
 export const knowledgeAPI = {
-  async create(data: CreateKnowledgeBaseRequest): Promise<unknown> {
-    return request('/knowledge-base', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-
-  async list(): Promise<KnowledgeBaseListResponse> {
-    return request<KnowledgeBaseListResponse>('/knowledge-base');
-  },
-
-  async get(id: string): Promise<KnowledgeBaseDetailResponse> {
-    return request<KnowledgeBaseDetailResponse>(`/knowledge-base/${id}`);
-  },
-
-  async delete(id: string): Promise<void> {
-    return requestVoid(`/knowledge-base/${id}`, { method: 'DELETE' });
-  },
-
   async addDocument(kbId: string, data: AddDocumentRequest): Promise<unknown> {
     return request(`/knowledge-base/${kbId}/document`, {
-      method: 'POST',
       body: JSON.stringify(data),
+      method: 'POST',
     });
   },
 
@@ -213,59 +205,74 @@ export const knowledgeAPI = {
     documents: AddDocumentRequest[],
   ): Promise<BatchAddDocumentsResponse> {
     return request<BatchAddDocumentsResponse>(`/knowledge-base/${kbId}/documents/batch`, {
-      method: 'POST',
       body: JSON.stringify({ documents }),
+      method: 'POST',
     });
   },
 
-  async search(req: KnowledgeSearchRequest): Promise<KnowledgeSearchResponse> {
-    return request<KnowledgeSearchResponse>('/knowledge-base/search', {
+  async create(data: CreateKnowledgeBaseRequest): Promise<unknown> {
+    return request('/knowledge-base', {
+      body: JSON.stringify(data),
       method: 'POST',
-      body: JSON.stringify(req),
     });
+  },
+
+  async delete(id: string): Promise<void> {
+    return requestVoid(`/knowledge-base/${id}`, { method: 'DELETE' });
+  },
+
+  async get(id: string): Promise<KnowledgeBaseDetailResponse> {
+    return request<KnowledgeBaseDetailResponse>(`/knowledge-base/${id}`);
   },
 
   async getConfig(): Promise<KnowledgeConfig> {
     return request<KnowledgeConfig>('/knowledge-base/config');
   },
 
-  async updateConfig(data: Partial<KnowledgeConfig>): Promise<KnowledgeConfig> {
-    return request<KnowledgeConfig>('/knowledge-base/config', {
-      method: 'PUT',
-      body: JSON.stringify(data),
+  async getDocumentChunks(kbId: string, docId: string): Promise<DocumentChunksResponse> {
+    return request<DocumentChunksResponse>(`/knowledge-base/${kbId}/document/${docId}/chunks`);
+  },
+
+  async list(): Promise<KnowledgeBaseListResponse> {
+    return request<KnowledgeBaseListResponse>('/knowledge-base');
+  },
+
+  async search(req: KnowledgeSearchRequest): Promise<KnowledgeSearchResponse> {
+    return request<KnowledgeSearchResponse>('/knowledge-base/search', {
+      body: JSON.stringify(req),
+      method: 'POST',
     });
   },
 
-  async getDocumentChunks(kbId: string, docId: string): Promise<DocumentChunksResponse> {
-    return request<DocumentChunksResponse>(`/knowledge-base/${kbId}/document/${docId}/chunks`);
+  async updateConfig(data: Partial<KnowledgeConfig>): Promise<KnowledgeConfig> {
+    return request<KnowledgeConfig>('/knowledge-base/config', {
+      body: JSON.stringify(data),
+      method: 'PUT',
+    });
   },
 };
 
 export const modelAPI = {
-  async list(): Promise<ModelListResponse> {
-    return request<ModelListResponse>('/models');
-  },
-
   async chat(
     modelId: string,
     messages: { role: string; content: string }[],
   ): Promise<{ model_id: string; response: string; timestamp: string }> {
     return request(`/models/${modelId}/chat`, {
-      method: 'POST',
       body: JSON.stringify({ messages }),
+      method: 'POST',
     });
+  },
+
+  async list(): Promise<ModelListResponse> {
+    return request<ModelListResponse>('/models');
   },
 };
 
 export const agentAPI = {
-  async list(): Promise<AgentListResponse> {
-    return request<AgentListResponse>('/agents');
-  },
-
   async create(type: string, name: string): Promise<unknown> {
     return request('/agents', {
+      body: JSON.stringify({ name, type }),
       method: 'POST',
-      body: JSON.stringify({ type, name }),
     });
   },
 
@@ -275,8 +282,8 @@ export const agentAPI = {
 
   async execute(id: string, input: string): Promise<AgentExecuteResponse> {
     return request<AgentExecuteResponse>(`/agents/${id}/execute`, {
-      method: 'POST',
       body: JSON.stringify({ input }),
+      method: 'POST',
     });
   },
 
@@ -289,10 +296,10 @@ export const agentAPI = {
     onError: (error: string) => void,
   ): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE}/agents/${id}/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await authFetch(`${API_BASE}/agents/${id}/stream`, {
         body: JSON.stringify({ input }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
         signal,
       });
 
@@ -302,12 +309,16 @@ export const agentAPI = {
       }
 
       const reader = response.body?.getReader();
-      if (!reader) throw new Error('无法读取响应流');
+      if (!reader) {
+        throw new Error('无法读取响应流');
+      }
 
       const decoder = new TextDecoder();
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         const chunk = decoder.decode(value);
         const lines = chunk.split('\n');
@@ -338,6 +349,10 @@ export const agentAPI = {
       onError(error instanceof Error ? error.message : '流式响应失败');
     }
   },
+
+  async list(): Promise<AgentListResponse> {
+    return request<AgentListResponse>('/agents');
+  },
 };
 
 export const mcpAPI = {
@@ -349,8 +364,8 @@ export const mcpAPI = {
 export const telemetryAPI = {
   async report(data: TelemetryReportData): Promise<void> {
     return requestVoid('/telemetry/report', {
-      method: 'POST',
       body: JSON.stringify(data),
+      method: 'POST',
     });
   },
 };

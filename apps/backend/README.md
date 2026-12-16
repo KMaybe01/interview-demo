@@ -59,13 +59,15 @@ apps/backend/
 ## 快速启动
 
 ```bash
+# 先在 apps/backend/.env 写入本地环境变量（已在 .gitignore 忽略）：
+# JWT_SECRET=replace-with-a-long-random-secret
+# AUTH_PASSWORD=admin123
+# CORS_ORIGIN=http://localhost:5173
 cd apps/backend
-# 本地 demo 建议显式设置；未设置时 JWT 密钥与管理员口令会随机生成并打印在启动日志
-export JWT_SECRET='replace-with-a-long-random-secret'
-export AUTH_PASSWORD='admin123'
-export CORS_ORIGIN='http://localhost:5173'
 go run ./cmd/server/
 ```
+
+服务启动时自动读取 `apps/backend/.env`（其次仓库根目录 `.env`）；未设置时 JWT 密钥与管理员口令会随机生成并打印在启动日志。
 
 服务默认监听 `$PORT`（默认 8080）。前端开发服务器通过 Vite 代理 `/api` 请求到后端。除登录/刷新/验签/健康检查外，所有 `/api` 端点均要求 `Authorization: Bearer <token>`；浏览器原生 `EventSource` 无法设置请求头，SSE 场景需改用带 Authorization 的 fetch 流式读取。
 
@@ -150,7 +152,7 @@ go vet ./...
 | `AUTH_PASSWORD` | 未设置则随机生成并打印 | 登录密码 |
 | `CORS_ORIGIN` | 未设置（禁用跨域与跨站 WS） | CORS / WebSocket 允许来源，填精确源，`*` 视为禁用 |
 | `ENABLE_SWAGGER` | `false` | 显式开启 Swagger 路由（release 下需设 `true`） |
-| `DOCS_DIR` | `../docs` | 启动时加载的知识库文档目录 |
+| `DOCS_DIR` | `../../docs` | 启动时加载的知识库文档目录（仓库根目录 `docs/`） |
 | `A2A_PUBLIC_BASE_URL` | `http://localhost:${PORT}` | A2A Agent Card 对外发布地址 |
 | `OPENAI_API_KEY` | - | OpenAI API Key（LLM 功能） |
 | `DEEPSEEK_API_KEY` | - | DeepSeek API Key（默认 `https://api.deepseek.com/v1`） |

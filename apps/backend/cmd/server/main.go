@@ -167,7 +167,7 @@ func main() {
 
 	docsDir := os.Getenv("DOCS_DIR")
 	if docsDir == "" {
-		docsDir = "../docs"
+		docsDir = "../../docs"
 	}
 	docLoader := knowledge.NewDocLoader(ragService, chunkerManager, embeddingService, vectorDB)
 

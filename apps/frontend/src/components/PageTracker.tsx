@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { routes } from '../routes';
 import { http } from '../utils/fetchClient.ts';
+import { getAccessToken } from '../utils/token.ts';
 import { getVitalsSnapshot } from '../utils/vitalsSnapshot.ts';
 
 function getPageName(pathname: string): string {
@@ -25,7 +26,7 @@ const navigationTimings: ReadonlyMap<string, number> = (() => {
 
 export default function PageTracker({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const pathname = location.pathname;
+  const { pathname } = location;
   const renderStartRef = useRef(0);
   const reportedRef = useRef(false);
   const prevPathRef = useRef(pathname);
@@ -39,11 +40,16 @@ export default function PageTracker({ children }: { children: React.ReactNode })
   }
 
   useEffect(() => {
-    if (reportedRef.current) return;
+    if (reportedRef.current) {
+      return;
+    }
     reportedRef.current = true;
 
     // Use setTimeout to ensure we measure after the browser has painted
     const timer = setTimeout(() => {
+      if (pathname === '/login' || getAccessToken() == null) {
+        return;
+      }
       const renderEnd = performance.now();
       const renderDuration = renderEnd - renderStartRef.current;
       const pageName = getPageName(pathname);
@@ -52,32 +58,32 @@ export default function PageTracker({ children }: { children: React.ReactNode })
       http
         .post('/api/vitals/page-report', [
           {
-            path: pathname,
-            pageName,
-            renderDuration: Math.round(renderDuration * 100) / 100,
-            lcp: v.LCP,
-            inp: v.INP,
             cls: v.CLS,
+            inp: v.INP,
+            lcp: v.LCP,
+            pageName,
+            path: pathname,
             referrer: referrerRef.current,
+            renderDuration: Math.round(renderDuration * 100) / 100,
           },
         ])
         // oxlint-disable-next-line no-console -- log API errors for debugging
-        .catch((err) => console.warn('[PageTracker] page-report failed', err));
+        .catch((error) => console.warn('[PageTracker] page-report failed', error));
 
       if (navigationTimings.size > 0 && pathname !== '/login') {
         http
           .post(
             '/api/vitals/report',
-            Array.from(navigationTimings.entries()).map(([metric, value]) => ({
+            [...navigationTimings.entries()].map(([metric, value]) => ({
               metric,
-              value: Math.round(value * 100) / 100,
               rating: 'good',
               url: pathname,
+              value: Math.round(value * 100) / 100,
               version: 'navigation',
             })),
           )
           // oxlint-disable-next-line no-console -- log API errors for debugging
-          .catch((err) => console.warn('[PageTracker] vitals/report failed', err));
+          .catch((error) => console.warn('[PageTracker] vitals/report failed', error));
       }
     }, 0);
 

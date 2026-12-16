@@ -8,9 +8,34 @@ const DEDUP_WINDOW_MS = 5000;
 const DEDUP_CACHE_MAX = 500;
 
 let reportEndpoint = '/api/monitor/report';
+type TokenProvider = () => string | null;
+let tokenProvider: TokenProvider | null = null;
 
 export function setReportEndpoint(url: string): void {
   reportEndpoint = url;
+}
+
+/** 注入 Token 读取函数，上报时自动附加 Authorization: Bearer <token> */
+export function setReportTokenProvider(provider: TokenProvider | null): void {
+  tokenProvider = provider;
+}
+
+function postPayload(body: BodyInit, isJson: boolean): void {
+  const headers: Record<string, string> = {};
+  if (isJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = tokenProvider?.() ?? null;
+  if (token == null) {
+    return;
+  }
+  headers.Authorization = `Bearer ${token}`;
+  fetch(reportEndpoint, {
+    body,
+    headers,
+    keepalive: true,
+    method: 'POST',
+  }).catch(() => {});
 }
 
 function generateFingerprint(data: unknown): string {
@@ -38,19 +63,12 @@ export class ReportManager {
   }
 
   private immediateReport(data: unknown): void {
-    if (!navigator.sendBeacon) {
-      this.fetchFallback(data);
-      return;
-    }
     const payload = JSON.stringify(data);
     if (new Blob([payload]).size > SEND_BEACON_SIZE_LIMIT) {
       this.chunkedSend(data);
       return;
     }
-    const sent = navigator.sendBeacon(reportEndpoint, payload);
-    if (!sent) {
-      this.fetchFallback(data);
-    }
+    postPayload(payload, true);
   }
 
   private chunkedSend(data: unknown): void {
@@ -61,17 +79,8 @@ export class ReportManager {
     for (let i = 0; i < bytes.length; i += chunkSize) {
       const chunk = bytes.slice(i, i + chunkSize);
       const blob = new Blob([chunk], { type: 'application/octet-stream' });
-      navigator.sendBeacon(reportEndpoint, blob);
+      postPayload(blob, false);
     }
-  }
-
-  private fetchFallback(data: unknown): void {
-    fetch(reportEndpoint, {
-      body: JSON.stringify(data),
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      method: 'POST',
-    }).catch(() => {});
   }
 
   private scheduleFlush(): void {
@@ -101,14 +110,10 @@ export class ReportManager {
     });
     if (deduped.length > 0) {
       const payload = JSON.stringify(deduped.map((i) => i.data));
-      if (navigator.sendBeacon) {
-        if (new Blob([payload]).size > SEND_BEACON_SIZE_LIMIT) {
-          this.chunkedSend(deduped.map((i) => i.data));
-        } else {
-          navigator.sendBeacon(reportEndpoint, payload);
-        }
+      if (new Blob([payload]).size > SEND_BEACON_SIZE_LIMIT) {
+        this.chunkedSend(deduped.map((i) => i.data));
       } else {
-        this.fetchFallback(deduped.map((i) => i.data));
+        postPayload(payload, true);
       }
     }
     this.isFlushing = false;

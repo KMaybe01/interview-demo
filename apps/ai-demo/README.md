@@ -41,6 +41,8 @@ bun run --cwd apps/ai-demo typecheck # 类型检查
 bun run --cwd apps/ai-demo lint     # oxlint 代码检查
 ```
 
+> 首次访问会进入登录页，使用后端管理员账号（`AUTH_USERNAME` / `AUTH_PASSWORD`，本地默认 `admin` / `admin123`）登录；Token 保存在 localStorage，请求自动携带 Bearer Token 并在过期前轮换 Refresh Token。
+
 ## 构建与拆包策略
 
 构建配置位于 `vite.config.ts`，按优先级将第三方依赖拆分为独立 chunk，配合路由懒加载实现按需加载。

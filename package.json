@@ -45,10 +45,10 @@
       "bunx oxlint --fix --no-error-on-unmatched-pattern",
       "bunx oxfmt"
     ],
-    "apps/**/*.{css,md}": [
+    "apps/**/*.css": [
       "bunx oxfmt"
     ],
-    "packages/**/*.{css,md}": [
+    "packages/**/*.css": [
       "bunx oxfmt"
     ]
   }

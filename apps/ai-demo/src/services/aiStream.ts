@@ -9,6 +9,7 @@
  */
 
 import type { AIStreamEvent } from '../types/ai.ts';
+import { authFetch } from './auth.ts';
 
 const EVENT_SEPARATOR = '\n\n';
 
@@ -29,7 +30,9 @@ function parseFrame(raw: string): AIStreamEvent | null {
       dataLines.push(line.slice('data:'.length).trim());
     }
   }
-  if (dataLines.length === 0) return null;
+  if (dataLines.length === 0) {
+    return null;
+  }
 
   let data: unknown;
   try {
@@ -37,7 +40,7 @@ function parseFrame(raw: string): AIStreamEvent | null {
   } catch {
     return null;
   }
-  return { type, data } as AIStreamEvent;
+  return { data, type } as AIStreamEvent;
 }
 
 export interface StreamHandlers {
@@ -77,17 +80,19 @@ export function streamChat(
   void (async () => {
     let finished = false;
     const finish = () => {
-      if (finished) return;
+      if (finished) {
+        return;
+      }
       finished = true;
       signal?.removeEventListener('abort', onExternalAbort);
       handlers.onDone?.();
     };
 
     try {
-      const response = await fetch('/api/ai/chat/stream', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await authFetch('/api/ai/chat/stream', {
         body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
         signal: controller.signal,
       });
 
@@ -102,7 +107,9 @@ export function streamChat(
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         buffer += decoder.decode(value, { stream: true });
 
@@ -113,7 +120,9 @@ export function streamChat(
           buffer = buffer.slice(boundary + EVENT_SEPARATOR.length);
           if (!isComment(frame)) {
             const event = parseFrame(frame);
-            if (event) handlers.onEvent(event);
+            if (event) {
+              handlers.onEvent(event);
+            }
           }
           boundary = buffer.indexOf(EVENT_SEPARATOR);
         }
@@ -122,7 +131,9 @@ export function streamChat(
       // 流结束时冲刷残留缓冲（服务端可能没有以 \n\n 收尾）
       if (buffer.trim() && !isComment(buffer)) {
         const event = parseFrame(buffer);
-        if (event) handlers.onEvent(event);
+        if (event) {
+          handlers.onEvent(event);
+        }
       }
       finish();
     } catch (error) {

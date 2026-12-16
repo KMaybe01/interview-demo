@@ -201,15 +201,16 @@ func (a *Service) Login(c *gin.Context) {
 		return
 	}
 
+	sub := req.Username
 	nonce := fmt.Sprintf("%d", time.Now().UnixNano())
-	a.sessions.Store("user_001", nonce)
+	a.sessions.Store(sub, nonce)
 
-	accessToken, err := a.createToken("user_001", 15*time.Minute, nonce)
+	accessToken, err := a.createToken(sub, 15*time.Minute, nonce)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建 Token 失败"})
 		return
 	}
-	refreshToken, err := a.createRefreshToken("user_001", nonce, 1*time.Hour)
+	refreshToken, err := a.createRefreshToken(sub, nonce, 1*time.Hour)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "创建 Refresh Token 失败"})
 		return

@@ -1,5 +1,6 @@
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 import { http } from './fetchClient.ts';
+import { getAccessToken } from './token.ts';
 import { updateVitalsSnapshot } from './vitalsSnapshot.ts';
 
 const BATCH_INTERVAL = 3000;
@@ -16,13 +17,21 @@ const reportBuffer: VitalReport[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
 function flushReports(): void {
-  if (reportBuffer.length === 0) return;
+  if (reportBuffer.length === 0) {
+    return;
+  }
   const batch = reportBuffer.splice(0);
-  http.post('/api/vitals/report', batch).catch(() => undefined);
+  // 未登录（如仍停留在 /login）时不发送，避免无意义的 401
+  if (getAccessToken() == null) {
+    return;
+  }
+  http.post('/api/vitals/report', batch).catch(() => {});
 }
 
 function scheduleFlush(): void {
-  if (flushTimer != null) return;
+  if (flushTimer != null) {
+    return;
+  }
   flushTimer = setTimeout(() => {
     flushTimer = null;
     flushReports();
@@ -31,17 +40,22 @@ function scheduleFlush(): void {
 
 function getRating(value: number, metric: string): string {
   switch (metric) {
-    case 'CLS':
+    case 'CLS': {
       return value <= 0.1 ? 'good' : value <= 0.25 ? 'needs-improvement' : 'poor';
+    }
     case 'FCP':
-    case 'LCP':
+    case 'LCP': {
       return value <= 2500 ? 'good' : value <= 4000 ? 'needs-improvement' : 'poor';
-    case 'TTFB':
+    }
+    case 'TTFB': {
       return value <= 800 ? 'good' : value <= 1800 ? 'needs-improvement' : 'poor';
-    case 'INP':
+    }
+    case 'INP': {
       return value <= 200 ? 'good' : value <= 500 ? 'needs-improvement' : 'poor';
-    default:
+    }
+    default: {
       return 'good';
+    }
   }
 }
 
@@ -49,9 +63,9 @@ function report(name: string, value: number) {
   updateVitalsSnapshot(name, value);
   reportBuffer.push({
     metric: name,
-    value,
     rating: getRating(value, name),
     url: window.location.pathname,
+    value,
     version: 'web-vitals-5',
   });
   scheduleFlush();
