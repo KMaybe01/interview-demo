@@ -44,3 +44,5 @@ apps/interview-docs/dist/
 .claude
 .trae
 .workbuddy/*
+.codebuddy/*
+.openidea/*

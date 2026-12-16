@@ -221,6 +221,15 @@ a:hover {
   color: var(--c-text-1);
 }
 
+.header-resume-btn {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .mobile-menu-btn {
   display: none;
   flex-direction: column;
@@ -1332,6 +1341,15 @@ pre:hover .code-copy-btn {
   .header-action-btn {
     width: 36px;
     height: 36px;
+  }
+
+  .header-resume-btn {
+    width: 36px;
+    padding: 0;
+  }
+
+  .header-resume-text {
+    display: none;
   }
 
   /* Hamburger to X animation */

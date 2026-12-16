@@ -6,40 +6,40 @@ import HeroCanvas from './HeroCanvas';
 const features = [
   {
     icon: '📚',
-    title: 'S1 基础夯实',
+    title: '基础夯实',
     details: 'HTML5 · CSS3 · JavaScript 核心 · Web API · 20+ 手写实现',
     link: '/S1-基础夯实/',
   },
   {
     icon: '⚛️',
-    title: 'S2 框架深入',
+    title: '框架深入',
     details: 'Vue3 · React19 · Angular22 · 框架对比与选型',
     link: '/S2-框架深入/',
   },
   {
     icon: '🚀',
-    title: 'S3 进阶提升',
+    title: '进阶提升',
     details: '浏览器原理 · 性能优化 · 工程化 · 监控埋点 · Node.js',
     link: '/S3-进阶提升/',
   },
   {
-    icon: '🎯',
-    title: 'S4 面试冲刺',
-    details: '简历优化 · 项目复盘 · 反向面试 · 真实项目深度分析',
-    link: '/S4-面试冲刺/',
+    icon: '🐹',
+    title: 'Go 语言',
+    details: 'Go 基础 · 并发编程 · Web 开发 · 微服务架构',
+    link: '/S6-Go/',
   },
   {
     icon: '🤖',
-    title: 'S5 AI 前沿',
+    title: 'AI 前沿',
     details:
       '六关卡从 0 到 1：流式对话 · RAG · Agent 与工具 · 企业级工程化 · MCP 2026-07-28 / A2A v1.0 · 前端 AI 交互层',
     link: '/S5-AI/',
   },
   {
-    icon: '🐹',
-    title: 'S6 Go 语言',
-    details: 'Go 基础 · 并发编程 · Web 开发 · 微服务架构',
-    link: '/S6-Go/',
+    icon: '🎯',
+    title: '面试冲刺',
+    details: '简历优化 · 项目复盘 · 反向面试 · 真实项目深度分析',
+    link: '/S4-面试冲刺/',
   },
 ];
 

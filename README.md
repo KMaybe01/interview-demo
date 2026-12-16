@@ -6,7 +6,7 @@ Monorepo (Bun workspaces + Turborepo) 全栈项目，包含：
 
 - **前端应用**: React 19 + TypeScript 7 + Vite 8 + Rolldown 构建的多应用前端平台，共 **15 个路由演示页面**（Dashboard 仪表盘 + 监控面板 + 13 个专项演示），聚焦前端工程化、性能优化与架构设计。
 - **AI 演示应用**: React 19 + @ant-design/x 构建的 AI 全栈工程化演示平台，**8 个选项卡**覆盖 LLM 流式对话（工具调用 + 人工确认 HITL）、混合 RAG 知识库、智能体 Agent、模型管理、MCP/A2A 协议控制台、LLMOps 可观测与 A2UI 声明式 UI。
-- **前端知识库**: React 19 + Vite 8 + react-markdown 构建的文档站点，覆盖前端面试**六阶段（S1–S6）**学习路径，共 **117 篇** Markdown 文档。
+- **前端知识库**: React 19 + Vite 8 + react-markdown 构建的文档站点，覆盖前端面试**六阶段（S1–S6）**学习路径，共 **172 篇** Markdown 文档。
 - **共享包**: `packages/shared-theme`（跨应用主题切换，被 **3 个**前端应用复用）+ `packages/shared-monitor`（声明式前端监控 SDK，当前被 **frontend** 复用）。
 - **Go 后端**: Go 1.27 + Gin 1.12，**26 个内部包**覆盖认证、支付、表单、GIS、上传、监控与 AI（LLM Provider 路由 / 工具中心 / MCP / A2A / LLMOps）等全部 API 需求。
 
@@ -179,7 +179,7 @@ helm upgrade --install interview-demo ./helm \
 | 首屏 JS（gzip） | ~487 KB | ~713 KB | ~466 KB |
 | 首屏 CSS（未压缩） | ~1.5 KB | ~10.8 KB | ~18.5 KB |
 | 首屏请求数 | 9 | 10 | 5 |
-| JS chunk 总数（含按需） | 29 | 23 | 221（117 篇 md 各一个，合计 ~10 MB，全部按需） |
+| JS chunk 总数（含按需） | 29 | 23 | 276（172 篇 md 各一个，合计 ~10 MB，全部按需） |
 
 数据来源：frontend / ai-demo 采自 2026-09-30 构建产物，interview-docs 采自 2026-10-08 重建产物。执行 `bun run build` 后可重新采集（或用 `bun run analyze:frontend` 生成 `stats.html` 查看逐包构成）。
 

@@ -4,7 +4,15 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Sidebar from '../Sidebar';
 
-const TOP_LEVEL = ['首页', '基础夯实', '框架深入', '进阶提升', '面试冲刺', 'AI 前沿', 'Go 语言'];
+const TOP_LEVEL = [
+  '首页',
+  '基础夯实',
+  '框架深入',
+  '进阶提升',
+  'Go 语言',
+  'AI 前沿',
+  '面试冲刺',
+];
 
 interface SidebarProps {
   drawerOpen?: boolean;
@@ -120,16 +128,16 @@ describe('Sidebar', () => {
   });
 
   it('does not highlight a stage overview item on its child pages', () => {
-    renderSidebar({}, '/S6-Go/1-01-Go基础语法与类型系统');
+    renderSidebar({}, '/S6-Go/1-01-变量常量类型与运算符');
 
     const overview = screen.getByRole('link', { name: /阶段概览/ });
     expect(overview).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: /01 Go 基础语法与类型系统/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /01 变量、常量、类型与运算符/ })).toHaveAttribute(
       'aria-current',
       'page',
     );
     // 三层嵌套：顶层 Go 语言 + 篇一 分组都应自动展开
-    expect(screen.getByRole('button', { name: /篇一 · 语言内功/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /篇一 · 语法与类型系统/ })).toHaveAttribute(
       'aria-expanded',
       'true',
     );

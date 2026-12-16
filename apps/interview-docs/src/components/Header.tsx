@@ -102,6 +102,16 @@ export default function Header({
           <div className="header-actions">
             <ThemeToggle mode={theme === 'dark' ? 'dark' : 'light'} onToggle={handleToggleTheme} />
             <a
+              href={`${import.meta.env.BASE_URL}resume.html`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="header-action-btn header-resume-btn"
+              title="简历编辑"
+            >
+              <span aria-hidden="true">📝</span>
+              <span className="header-resume-text">简历编辑</span>
+            </a>
+            <a
               href="https://github.com/KMaybe01/interview-demo"
               target="_blank"
               rel="noopener noreferrer"

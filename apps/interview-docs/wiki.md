@@ -32,7 +32,7 @@
 - **React 19** + TypeScript strict 模式
 - **Vite 8** 构建，rolldown 打包 + 精细化 chunk 分组
 - **HashRouter** —— 静态托管无需任何服务端重写规则
-- **117 篇 Markdown 文档**，每篇一个懒加载 chunk
+- **172 篇 Markdown 文档**，每篇一个懒加载 chunk
 - **虚拟滚动**：长文档按标题切分，屏幕外的章节只渲染占位标题
 - **全局搜索**：延迟过滤，覆盖每一篇文档**以及每一个标题**
 - **深色/浅色主题**：基于 `@interview-demo/shared-theme`，切换时带圆形裁剪过渡
@@ -69,12 +69,12 @@ graph LR
 | 阶段 | 目录 | Markdown 文件数 | 导航条目数 |
 |------|------|----------------:|-----------:|
 | S1 | `docs/S1-基础夯实/` | 14 | 11 |
-| S2 | `docs/S2-框架深入/` | 8 | 8 |
+| S2 | `docs/S2-框架深入/` | 7 | 7 |
 | S3 | `docs/S3-进阶提升/` | 8 | 8 |
 | S4 | `docs/S4-面试冲刺/` | 21 | 20 |
-| S5 | `docs/S5-AI/` | 63 | 63 |
-| S6 | `docs/S6-Go/` | 33 | 33 |
-| **合计** | | **147** | **143**（另加「首页」） |
+| S5 | `docs/S5-AI/` | 74 | 74 |
+| S6 | `docs/S6-Go/` | 48 | 48 |
+| **合计** | | **172** | **170**（另加「首页」） |
 
 共 17 个 `index.md` 目录概览页（S5 的六个关卡各有一个）。S1 是唯一一个三个 `index.md` 都没有进导航的阶段（S1 没有「阶段概览」条目）。
 
@@ -201,7 +201,7 @@ rolldownOptions.output.codeSplitting.groups = [
 除此之外：
 
 - **MermaidDiagram** —— `React.lazy(() => import('./MermaidDiagram'))`，只在页面存在 ```` ```mermaid ```` 代码块时才加载。
-- **每一个 Markdown 文件** —— `import.meta.glob(..., { import: 'default' })` 是**懒加载**（不是 `eager`），因此 117 篇文档各自都是按需拉取的独立 chunk。
+- **每一个 Markdown 文件** —— `import.meta.glob(..., { import: 'default' })` 是**懒加载**（不是 `eager`），因此 172 篇文档各自都是按需拉取的独立 chunk。
 - `modulePreload.polyfill: false`、`chunkSizeWarningLimit: 400`、`target: 'es2020'`、`cssCodeSplit: true`、`sourcemap: false`。
 
 ## 错误处理
@@ -575,7 +575,7 @@ export const navConfig: NavItem[] = [ /* 385 行，7 个顶层分区，115 条 l
 | 进阶提升 | 🚀 | 8 个叶子 |
 | 面试冲刺 | 🎯 | 「项目深度复盘」子组（9）+ 10 个叶子 = 19 |
 | AI 前沿 | 🤖 | 阶段概览 + 入门与选型(3) + 实战篇(12) + 面试篇(7) + 课程实战(8) + LLM后端(5) = 36 |
-| Go 语言 | 🐹 | 阶段概览 + 总纲 + 篇一(4) + 篇二(4) + 篇三(7) + 篇四(4) + 篇五(8) + 篇六(4) = 33 |
+| Go 语言 | 🐹 | 阶段概览 + 总纲 + 写作约定 + 篇一(4) + 篇二(4) + 篇三(5) + 篇四(3) + 篇五(7) + 篇六(7) + 篇七(9) + 篇八(4) + 附录(2) = 48 |
 
 嵌套层数不限 —— `Sidebar` 的 `renderNavNode` 按 `depth` 递归渲染（顶层手风琴只开一个），`GlobalSearch` 的 `flattenNav` 遍历同一棵树。
 
@@ -847,7 +847,7 @@ interview-demo/                    ← monorepo 根
 │   ├── S3-进阶提升/                8 个文件
 │   ├── S4-面试冲刺/                21 个文件
 │   ├── S5-AI/                    63 个文件（六关卡结构）
-│   └── S6-Go/                    33 个文件
+│   └── S6-Go/                    48 个文件（八篇 + 总纲 + 写作约定 + 2 附录）
 ├── packages/shared-theme/         ← 主题 hook、ThemeToggle、useThemeTransition
 └── apps/interview-docs/
     ├── public/                    logo.svg
@@ -1015,7 +1015,7 @@ docs/S2-框架深入/       Vue3、React19、Angular22、框架对比（含设�
 docs/S3-进阶提升/       浏览器原理、性能优化、工程化、监控埋点、Node.js
 docs/S4-面试冲刺/       简历、项目复盘、反向面试、React/Angular/全栈 通关指南
 docs/S5-AI/            六关卡：流式对话 · RAG · Agent · 企业级工程化 · MCP/A2A · 前端 AI 交互层（另含 Go 后端参考实现、资料库、面试篇）
-docs/S6-Go/            Go 语言（六篇 + 总纲）
+docs/S6-Go/            Go 语言（八篇 + 总纲 + 写作约定）
 ```
 
 命名约定：`NN-中文标题.md`，数字前缀用于排序。
@@ -1302,7 +1302,7 @@ monorepo 的包管理器与脚本运行器。安装更快、原生执行 TypeScr
 
 | 决策 | 理由 |
 |------|------|
-| `import.meta.glob` 用 `import: 'default'`（而非 `eager`） | 117 篇文档各自成为按需 chunk |
+| `import.meta.glob` 用 `import: 'default'`（而非 `eager`） | 172 篇文档各自成为按需 chunk |
 | `DocVirtualScroll` + `IntersectionObserver` | 只有视口附近的章节会经过 `react-markdown`；约 5 个激活章节而非 80+ |
 | overscan 3 + 距离 6 才回收 | 迟滞设计避免滚动时反复激活/回收 |
 | 章节上的 `content-visibility: auto` | 浏览器级跳过屏幕外的布局与绘制 |

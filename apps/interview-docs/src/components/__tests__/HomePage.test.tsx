@@ -21,12 +21,12 @@ describe('HomePage', () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByText('S1 基础夯实')).toBeInTheDocument();
-    expect(screen.getByText('S2 框架深入')).toBeInTheDocument();
-    expect(screen.getByText('S3 进阶提升')).toBeInTheDocument();
-    expect(screen.getByText('S4 面试冲刺')).toBeInTheDocument();
-    expect(screen.getByText('S5 AI 前沿')).toBeInTheDocument();
-    expect(screen.getByText('S6 Go 语言')).toBeInTheDocument();
+    expect(screen.getByText('基础夯实')).toBeInTheDocument();
+    expect(screen.getByText('框架深入')).toBeInTheDocument();
+    expect(screen.getByText('进阶提升')).toBeInTheDocument();
+    expect(screen.getByText('Go 语言')).toBeInTheDocument();
+    expect(screen.getByText('AI 前沿')).toBeInTheDocument();
+    expect(screen.getByText('面试冲刺')).toBeInTheDocument();
   });
 
   it('feature cards link to correct paths', () => {
@@ -41,16 +41,14 @@ describe('HomePage', () => {
       : [];
     expect(featureLinks).toHaveLength(6);
     const hrefs = featureLinks.map((l) => l.getAttribute('href'));
-    expect(hrefs).toEqual(
-      expect.arrayContaining([
-        '/S1-基础夯实/',
-        '/S2-框架深入/',
-        '/S3-进阶提升/',
-        '/S4-面试冲刺/',
-        '/S5-AI/',
-        '/S6-Go/',
-      ]),
-    );
+    expect(hrefs).toEqual([
+      '/S1-基础夯实/',
+      '/S2-框架深入/',
+      '/S3-进阶提升/',
+      '/S6-Go/',
+      '/S5-AI/',
+      '/S4-面试冲刺/',
+    ]);
   });
 
   it('renders motto section', () => {
