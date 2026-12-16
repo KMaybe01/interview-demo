@@ -16,3 +16,4 @@ bunx lint-staged
 # 全量测试与类型检查
 bun run test
 bun run typecheck
+bun run lint

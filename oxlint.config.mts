@@ -62,6 +62,8 @@ const ourRules = {
 // 渐进式迁移：Ultracite 预设在存量代码上当前报错的全部规则，先降级为 warn。
 // TODO：逐步清理后把这些规则移回 error（或直接删除该区块以恢复 Ultracite 默认 error）。
 const relaxedRules: Record<string, "warn"> = {
+  "promise/catch-or-return": "warn",
+  "promise/always-return": "warn",
   "eslint/sort-keys": "warn",
   "eslint/curly": "warn",
   "eslint/func-style": "warn",
@@ -230,6 +232,8 @@ const ourOverrides = [
       "jsx-a11y/prefer-tag-over-role": "off",
       "jsx-a11y/control-has-associated-label": "off",
       "jsx-a11y/no-noninteractive-element-interactions": "off",
+      // 可调节侧边栏宽度的 separator 需要 tabIndex 支持键盘操作
+      "jsx-a11y/no-noninteractive-tabindex": "off",
     },
   },
 ];
