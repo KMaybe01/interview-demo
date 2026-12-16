@@ -1,4 +1,9 @@
-## [3.4.0](https://github.com/KMaybe01/interview-demo/compare/v4.1.0...v3.4.0) (2026-12-14)
+## [3.4.0](https://github.com/KMaybe01/interview-demo/compare/v4.1.0...v3.4.0) (2026-12-16)
+
+### Features
+
+* 补齐 ai-demo 登录鉴权并修复前后端 401 与文档加载路径 ([e9746c1](https://github.com/KMaybe01/interview-demo/commit/e9746c132012579c7963864b5314518e0d92f98d))
+* **interview-docs:** move resume editor controls to sidebar ([b3378b0](https://github.com/KMaybe01/interview-demo/commit/b3378b0bc8d59a05e171f2a202a2337fa6abd33d))
 
 ### Bug Fixes
 
@@ -8,16 +13,24 @@
 
 * 新增 Vibe Coding 面试篇并更新导航 ([28d7a6e](https://github.com/KMaybe01/interview-demo/commit/28d7a6ec32f784824e08c0b539fa49a63f3668bb))
 * review ([cfd58c7](https://github.com/KMaybe01/interview-demo/commit/cfd58c73c757a8874a4e63d6232ef41864d8cd6e))
+* update 简历问题 ([1851cbc](https://github.com/KMaybe01/interview-demo/commit/1851cbc2bb0bccb05b32c35334fa56ed1b761da4))
 * update 简历问题 ([ef83bd6](https://github.com/KMaybe01/interview-demo/commit/ef83bd644cb5a824b82485e766b6f1e0371dd0e8))
+* update 全栈 ([52eeee6](https://github.com/KMaybe01/interview-demo/commit/52eeee6cc458957816032ae35d3fed50dd482e33))
+* update AI ([89a8a80](https://github.com/KMaybe01/interview-demo/commit/89a8a80c3f23ad9a1ecc2cecee7c9ecd2a19852f))
 * update form ([997e8f2](https://github.com/KMaybe01/interview-demo/commit/997e8f2ad92a91d529fe3ff346d463e461b15834))
+* update Go ([bc7bac7](https://github.com/KMaybe01/interview-demo/commit/bc7bac798075a7e770eb173ff4aa2a47fc249e3b))
 * update Go ([b22fde9](https://github.com/KMaybe01/interview-demo/commit/b22fde94c76089d1ae7331accdd3d3bc21842aa6))
 * update Go ([8e57f91](https://github.com/KMaybe01/interview-demo/commit/8e57f91ab87586643c91fd50bbe34d031b844ad5))
 
 ### Miscellaneous Chores
 
+* **deps:** 升级 oxfmt 至 0.83.0 与 oxlint 至 1.98.0 ([533698d](https://github.com/KMaybe01/interview-demo/commit/533698db86d025fbd1b72189ef5b0abcf4235c36))
+* **deps:** 升级根目录开发依赖至最新版本 ([e5f8687](https://github.com/KMaybe01/interview-demo/commit/e5f868747ae05d1cd695411130bf74c678e7956a))
+* review Go code ([5d2612e](https://github.com/KMaybe01/interview-demo/commit/5d2612eb703f4e8aebf1c33804f65d5f37268a91))
 * update tsrs ([df6e2a6](https://github.com/KMaybe01/interview-demo/commit/df6e2a6a38b6bcde3c6d52f54dc96f484a779d51))
 * update ultracite ([8631711](https://github.com/KMaybe01/interview-demo/commit/86317114d4c1048e37a710e5b97c8331c4294dd3))
 * update v4.1.0 ([baea793](https://github.com/KMaybe01/interview-demo/commit/baea7937b63fd466d6d296448c7951ca25aa7e11))
+* update version ([840bfb6](https://github.com/KMaybe01/interview-demo/commit/840bfb64fdb904a9955a3fdc2de7e266a9193b6a))
 
 ## [4.1.0](https://github.com/KMaybe01/interview-demo/compare/v4.0.0...v4.1.0) (2026-10-21)
 
