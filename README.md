@@ -78,6 +78,7 @@ cd apps/backend && go run ./cmd/server/    # :8080
 
 ```bash
 docker compose up --build
+# 演示账号 admin / admin123（可在命令前用 AUTH_PASSWORD=xxx JWT_SECRET=xxx 覆盖）
 ```
 
 | 服务 | 地址 |

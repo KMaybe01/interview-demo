@@ -39,6 +39,8 @@ RUN bun run build
 
 # Stage 4: Build backend
 FROM golang:1.27-alpine AS backend-builder
+ARG GOPROXY=https://goproxy.io,direct
+ENV GOPROXY=${GOPROXY}
 WORKDIR /app
 COPY apps/backend/go.* ./
 RUN go mod download

@@ -1,4 +1,6 @@
 node_modules/
+**/node_modules/
+**/.turbo/
 .git/
 .gitignore
 .gitlab-ci.yml

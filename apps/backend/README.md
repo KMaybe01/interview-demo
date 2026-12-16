@@ -167,7 +167,9 @@ go vet ./...
 ```bash
 # 从项目根目录构建后端镜像
 docker build --target backend -t backend:latest .
+# 单独运行需显式传入管理员口令与 JWT 密钥，否则会随机生成
+docker run -p 8080:8080 -e JWT_SECRET=replace-with-a-long-random-secret -e AUTH_PASSWORD=admin123 backend:latest
 
-# Docker Compose 一键启动
+# Docker Compose 一键启动（已内置演示账号 admin / admin123）
 docker compose up --build
 ```
