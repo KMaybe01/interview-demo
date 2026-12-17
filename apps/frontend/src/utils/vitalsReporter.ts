@@ -1,7 +1,7 @@
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 import { http } from './fetchClient.ts';
 import { getAccessToken } from './token.ts';
-import { updateVitalsSnapshot } from './vitalsSnapshot.ts';
+import { initVitalsSnapshotObserver, updateVitalsSnapshot } from './vitalsSnapshot.ts';
 
 const BATCH_INTERVAL = 3000;
 
@@ -72,18 +72,31 @@ function report(name: string, value: number) {
 }
 
 export function initVitalsReporter(): void {
-  onCLS((m) => {
-    report(m.name, m.value);
-  });
+  initVitalsSnapshotObserver();
+
+  // reportAllChanges keeps the snapshot fresh for page reports sent on route
+  // mount, instead of waiting for page hide / first input to finalize.
+  onCLS(
+    (m) => {
+      report(m.name, m.value);
+    },
+    { reportAllChanges: true },
+  );
   onFCP((m) => {
     report(m.name, m.value);
   });
-  onINP((m) => {
-    report(m.name, m.value);
-  });
-  onLCP((m) => {
-    report(m.name, m.value);
-  });
+  onINP(
+    (m) => {
+      report(m.name, m.value);
+    },
+    { reportAllChanges: true },
+  );
+  onLCP(
+    (m) => {
+      report(m.name, m.value);
+    },
+    { reportAllChanges: true },
+  );
   onTTFB((m) => {
     report(m.name, m.value);
   });
