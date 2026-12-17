@@ -1,5 +1,21 @@
 {
   "skills": {
+    "archify": {
+      "computedHash": "f0f65e8bb367133730a97ce6c1b798e9919ec636b4b8619c32caf0f4a644eace",
+      "installMode": "copy",
+      "source": "archify.si",
+      "sourceType": "well-known",
+      "sourceUrl": "https://archify.si",
+      "wellKnownDigest": "sha256:4a17373c724aec1ee821e07f3516941d7c378639f82d75253091805aee0e1877"
+    },
+    "archify-pr": {
+      "computedHash": "03efae020a380abd448bd1c21a91f9b163b44766e3abcc49dd31289a5923fb1f",
+      "installMode": "copy",
+      "source": "archify.si",
+      "sourceType": "well-known",
+      "sourceUrl": "https://archify.si",
+      "wellKnownDigest": "sha256:f3217ea7b1e1e46b5a12bc0439a25482a22b9e952e90a52ef85593fe6d3f5a3f"
+    },
     "golang-benchmark": {
       "commit": "545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf",
       "computedHash": "fbe3a79a9459ab233c8cac5a815cf7b3ad560bda28e842c1bb0ea4fa7a988c97",
