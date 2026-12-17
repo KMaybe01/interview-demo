@@ -6,6 +6,12 @@
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
+    "paths": {
+      "@interview-demo/shared-theme": ["../../packages/shared-theme/src/index.ts"],
+      "@interview-demo/shared-theme/*": ["../../packages/shared-theme/src/*"],
+      "@interview-demo/shared-monitor": ["../../packages/shared-monitor/src/index.ts"],
+      "@interview-demo/shared-monitor/*": ["../../packages/shared-monitor/src/*"]
+    },
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",

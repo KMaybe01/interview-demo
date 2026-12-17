@@ -1,9 +1,11 @@
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'vitest/config';
 
 const base = process.env.VITE_BASE_PATH || '/';
 const isAnalyze = process.env.ANALYZE === 'true';
+const packagesDir = fileURLToPath(new URL('../../packages/', import.meta.url));
 
 export default defineConfig({
   plugins: [
@@ -18,6 +20,20 @@ export default defineConfig({
         ]
       : []),
   ],
+  resolve: {
+    // Windows 下 bun 创建的 workspace 符号链接可能被标记为不可信，Node/Vite 无法穿越；
+    // 直接映射到源码，彻底摆脱对 node_modules 链接形态的依赖。
+    alias: [
+      {
+        find: /^@interview-demo\/(shared-[^/]+)$/,
+        replacement: `${packagesDir}$1/src/index.ts`,
+      },
+      {
+        find: /^@interview-demo\/(shared-[^/]+)\/(.+)$/,
+        replacement: `${packagesDir}$1/src/$2.ts`,
+      },
+    ],
+  },
   base,
   server: {
     port: 5000,

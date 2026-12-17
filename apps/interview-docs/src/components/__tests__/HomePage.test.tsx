@@ -12,7 +12,7 @@ describe('HomePage', () => {
     );
     expect(screen.getByText('前端知识体系')).toBeInTheDocument();
     expect(screen.getByText('开始学习')).toBeInTheDocument();
-    expect(screen.getByText('在 GitHub 查看')).toBeInTheDocument();
+    expect(screen.getByText('简历编辑')).toBeInTheDocument();
   });
 
   it('renders all feature cards', () => {
@@ -63,14 +63,14 @@ describe('HomePage', () => {
     expect(screen.getByText('入职第一天就布局未来')).toBeInTheDocument();
   });
 
-  it('renders GitHub link with correct href', () => {
+  it('renders resume edit link with correct href', () => {
     render(
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>,
     );
-    const githubLink = screen.getByText('在 GitHub 查看').closest('a');
-    expect(githubLink).toHaveAttribute('href', 'https://github.com/KMaybe01/interview-demo');
-    expect(githubLink).toHaveAttribute('target', '_blank');
+    const resumeLink = screen.getByText('简历编辑').closest('a');
+    expect(resumeLink).toHaveAttribute('href', `${import.meta.env.BASE_URL}resume.html`);
+    expect(resumeLink).toHaveAttribute('target', '_blank');
   });
 });

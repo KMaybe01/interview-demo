@@ -130,15 +130,6 @@ describe('Header', () => {
     expect(toggle).toBeInTheDocument();
   });
 
-  it('renders resume edit link in the top-right actions', () => {
-    renderHeader();
-    const resumeLink = screen.getByText('简历编辑').closest('a');
-    expect(resumeLink).toBeInTheDocument();
-    expect(resumeLink).toHaveAttribute('href', `${import.meta.env.BASE_URL}resume.html`);
-    expect(resumeLink).toHaveAttribute('target', '_blank');
-    expect(document.querySelector('.header-actions')).toContainElement(resumeLink as HTMLElement);
-  });
-
   it('renders GitHub link', () => {
     renderHeader();
     const githubLink = screen.getByTitle('GitHub');
