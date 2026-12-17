@@ -199,7 +199,6 @@ const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(function Dyn
         return next;
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, leaves]);
 
   const onChangeRef = useRef(onChange);

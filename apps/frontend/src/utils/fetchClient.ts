@@ -45,13 +45,11 @@ async function doRefresh(): Promise<string> {
       if (code === 'SESSION_REPLACED') {
         redirectToLogin('session_replaced=1');
         refreshPromise = null;
-        // eslint-disable-next-line preserve-caught-error
         throw new Error('Session replaced');
       }
       clearTokens();
     }
     refreshPromise = null;
-    // eslint-disable-next-line preserve-caught-error
     throw new Error(status === 401 ? 'Refresh Token invalid or reused' : 'Refresh failed');
   }
 }
@@ -214,7 +212,6 @@ export function getErrorMessage(error: unknown): string {
     if (!error.response) {
       return '网络错误，请检查后端服务是否正常运行';
     }
-    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
     return `请求失败 (${error.response.status})`;
   }
   if (error instanceof Error) {

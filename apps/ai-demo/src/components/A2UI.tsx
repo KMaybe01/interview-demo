@@ -18,7 +18,7 @@ import { useMessageApi } from '../AIDemo.tsx';
 
 const { Text } = Typography;
 
-// oxlint-disable-next-line typescript/no-explicit-any -- A2UI component props are dynamic
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- A2UI component props are dynamic
 const XCARD_COMPONENTS: Record<string, React.ComponentType<any>> = {
   Column: ({ children }: { children?: React.ReactNode }) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{children}</div>

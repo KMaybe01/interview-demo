@@ -67,7 +67,7 @@ export default function PageTracker({ children }: { children: React.ReactNode })
             renderDuration: Math.round(renderDuration * 100) / 100,
           },
         ])
-        // oxlint-disable-next-line no-console -- log API errors for debugging
+        // eslint-disable-next-line no-console -- log API errors for debugging
         .catch((error) => console.warn('[PageTracker] page-report failed', error));
 
       if (navigationTimings.size > 0 && pathname !== '/login') {
@@ -82,7 +82,7 @@ export default function PageTracker({ children }: { children: React.ReactNode })
               version: 'navigation',
             })),
           )
-          // oxlint-disable-next-line no-console -- log API errors for debugging
+          // eslint-disable-next-line no-console -- log API errors for debugging
           .catch((error) => console.warn('[PageTracker] vitals/report failed', error));
       }
     }, 0);
