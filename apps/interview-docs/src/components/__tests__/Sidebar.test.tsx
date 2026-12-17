@@ -4,15 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Sidebar from '../Sidebar';
 
-const TOP_LEVEL = [
-  '首页',
-  '基础夯实',
-  '框架深入',
-  '进阶提升',
-  'Go 语言',
-  'AI 前沿',
-  '面试冲刺',
-];
+const TOP_LEVEL = ['首页', '基础夯实', '框架深入', '进阶提升', 'Go 语言', 'AI 前沿', '面试冲刺'];
 
 interface SidebarProps {
   drawerOpen?: boolean;
@@ -180,7 +172,10 @@ describe('Sidebar', () => {
 
     // 浮层内点分组只展开子列表，不永久展开侧栏
     await user.click(screen.getByRole('button', { name: /基础夯实/ }));
-    expect(screen.getByRole('button', { name: /基础夯实/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /基础夯实/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByText('HTML')).toBeInTheDocument();
     expect(aside).toHaveClass('is-collapsed');
     expect(localStorage.getItem('sidebar-collapsed')).toBe('true');

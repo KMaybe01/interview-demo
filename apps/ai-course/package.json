@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "bunx oxlint src/ server/ shared/",
-    "format": "bunx oxfmt src/ server/ shared/",
+    "lint": "bun check",
+    "format": "bun fmt src/ server/ shared/",
     "typecheck": "bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit"
   },
   "dependencies": {

@@ -6,7 +6,7 @@
 >
 > Node.js 在前端工程化、SSR、BFF 层、工具链开发中的广泛应用，使其成为前端进阶的必备技能
 >
-> 📌 **版本现状（2026-10-10 联网核验）**：Node.js 当前 latest 为 **26.11.1**；Deno latest **2.9.6**（LTS `2.2.15`）；Bun latest **1.4.3**（本仓库 `packageManager: bun@1.4.2`）。
+> 📌 **版本现状（2026-10-10 联网核验，Bun 于 2026-12-17 复核）**：Node.js 当前 latest 为 **26.11.1**；Deno latest **2.9.6**（LTS `2.2.15`）；Bun latest **1.4.5**（本仓库 `packageManager: bun@1.4.5`）。
 
 ## 🧭 核心考点
 
@@ -891,4 +891,4 @@ module.exports = { name: 'world' };
 - [ ] 能列出 BFF 的 6 项注意事项（超时/降级/错误/监控/日志/安全）
 - [ ] 能说明 CPU 密集任务的三种移出主线程方式
 - [ ] 能对比 Node / Deno / Bun 的运行时差异与适用场景
-- [ ] 知道当前真实版本：Node 26.11.1、Deno 2.9.6（LTS 2.2.15）、Bun 1.4.3
+- [ ] 知道当前真实版本：Node 26.11.1、Deno 2.9.6（LTS 2.2.15）、Bun 1.4.5

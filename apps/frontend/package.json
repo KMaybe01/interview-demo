@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "bunx oxlint src/",
-    "format": "bunx oxfmt src/",
+    "lint": "bun check",
+    "format": "bun fmt src/",
     "typecheck": "bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit",
     "changelog": "conventional-changelog -p conventionalcommits -i CHANGELOG.md -s"
   },

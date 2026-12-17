@@ -320,8 +320,7 @@ a:hover {
   transition:
     background 0.15s ease-out,
     color 0.15s ease-out,
-    /* 折叠时内边距跟着变，图标才会平滑滑向 rail 中心而不是瞬移 */
-    padding-left 0.16s ease-out;
+    /* 折叠时内边距跟着变，图标才会平滑滑向 rail 中心而不是瞬移 */ padding-left 0.16s ease-out;
 }
 
 .sidebar-link:hover,

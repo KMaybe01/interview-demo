@@ -1,5 +1,7 @@
 # AGENTS.md
 
+编码行为准则（先思考后编码、最小改动、目标驱动验证）见 `CLAUDE.md`。
+
 ## 先做
 
 ```bash
@@ -20,6 +22,21 @@ bun install          # 只能用 bun, 不能用 npm（从根目录安装所有 w
 | `bun run lint` | `turbo run lint` — 并行 lint 所有 workspace                                  |
 | `bun run format` | `turbo run format` — 并行 format 所有 workspace                              |
 | `bun run typecheck` | `turbo run typecheck` — 并行类型检查                                           |
+| `bun run analyze` | `ANALYZE=true turbo run build` — 生成 `stats.html` 分析包体积（另有 `analyze:frontend` / `analyze:ai-demo` / `analyze:interview-docs`） |
+| `bun run docs:check` | `scripts/check-docs-links.mjs` — 检查 `docs/` 下的死链                           |
+| `bun run changelog` | 生成 / 追加 `CHANGELOG.md`                                                  |
+
+### 运行单个测试
+
+```bash
+# Vitest 单文件 / 单个用例
+bun run --cwd apps/frontend test -- src/pages/__tests__/Login.test.tsx
+bun run --cwd apps/frontend test -- src/pages/__tests__/Login.test.tsx -t "用例名"
+
+# Go 单包 / 单个测试
+cd apps/backend && go test ./internal/auth/... -v
+cd apps/backend && go test ./internal/auth/... -run TestLogin -v
+```
 
 ### 单个 workspace 直接执行
 
@@ -29,9 +46,10 @@ bun install          # 只能用 bun, 不能用 npm（从根目录安装所有 w
 |------|------|
 | `bun run --cwd apps/frontend dev` | Vite 开发服务器 (port 5173, `/api` + `/ws` 代理到 `:8080`) |
 | `bun run --cwd apps/frontend build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build` (Rolldown Rust 打包) |
+| `bun run --cwd apps/frontend test` | `vitest run`（单文件见「运行单个测试」） |
 | `bun run --cwd apps/frontend test:watch` | `vitest` (监听模式) |
-| `bun run --cwd apps/frontend lint` | `bunx oxlint --fix src/` (oxlint + oxfmt 是**唯一**的 linter/formatter) |
-| `bun run --cwd apps/frontend format` | `bunx oxfmt src/` |
+| `bun run --cwd apps/frontend lint` | `bun check`（Bun 内置类型检查；oxlint 已移除） |
+| `bun run --cwd apps/frontend format` | `bun fmt src/`（读取根 `.oxfmtrc.json`） |
 | `bun run --cwd apps/frontend typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` — 类型检查 |
 
 也可直接 `cd apps/frontend` 后执行上述命令。
@@ -43,8 +61,9 @@ bun install          # 只能用 bun, 不能用 npm（从根目录安装所有 w
 | `bun run --cwd apps/ai-demo dev` | Vite 开发服务器 (port 5175, `/api` 代理到 `:8080`) |
 | `bun run --cwd apps/ai-demo build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build` |
 | `bun run --cwd apps/ai-demo test` | `vitest run` |
-| `bun run --cwd apps/ai-demo lint` | `bunx oxlint --fix src/` |
-| `bun run --cwd apps/ai-demo format` | `bunx oxfmt src/` |
+| `bun run --cwd apps/ai-demo test:watch` | `vitest` (监听模式) |
+| `bun run --cwd apps/ai-demo lint` | `bun check` |
+| `bun run --cwd apps/ai-demo format` | `bun fmt src/` |
 | `bun run --cwd apps/ai-demo typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` |
 
 `apps/interview-docs/`（前端知识库文档站点）：
@@ -53,8 +72,11 @@ bun install          # 只能用 bun, 不能用 npm（从根目录安装所有 w
 |------|------|
 | `cd apps/interview-docs && bun run dev` | Vite 开发服务器 (port 5000) |
 | `cd apps/interview-docs && bun run build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build && node gen-version.mjs` |
-| `cd apps/interview-docs && bun run lint` | `bunx oxlint --fix .` |
-| `cd apps/interview-docs && bun run format` | `bunx oxfmt .` |
+| `cd apps/interview-docs && bun run test` | `vitest run` |
+| `cd apps/interview-docs && bun run test:watch` | `vitest` (监听模式) |
+| `cd apps/interview-docs && bun run lint` | `bun check` |
+| `cd apps/interview-docs && bun run format` | `bun fmt .` |
+| `cd apps/interview-docs && bun run typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` |
 
 `apps/backend/`（Go backend）：
 
@@ -62,12 +84,33 @@ bun install          # 只能用 bun, 不能用 npm（从根目录安装所有 w
 cd apps/backend
 go run ./cmd/server/          # Gin :8080
 go test ./internal/... -v
+go test ./internal/auth/... -run TestLogin -v   # 单测试
+```
+
+本地运行前在 `apps/backend/.env`（其次仓库根 `.env`，均被 gitignore）配置：
+
+```bash
+JWT_SECRET=replace-with-a-long-random-secret
+AUTH_PASSWORD=admin123
+CORS_ORIGIN=http://localhost:5173   # 不配则默认禁用跨域
+```
+
+- 服务监听 `$PORT`（默认 8080）；`JWT_SECRET` / `AUTH_PASSWORD` 未设置时随机生成并打印在启动日志
+- 除登录/刷新/验签/健康检查外，所有 `/api` 需要 `Authorization: Bearer <token>`
+- 浏览器原生 `EventSource` 无法携带 Authorization 头，SSE 场景需用带 Authorization 的 fetch 流式读取
+- 非 release 或 `ENABLE_SWAGGER=true` 时可访问 `http://localhost:8080/swagger/index.html`（`swag init -g cmd/server/main.go -o docs` 重新生成）
+
+Docker Compose 完整环境（frontend :80 / ai-demo :5175 / interview-docs :5000 / backend :8080，依赖 backend 健康检查后启动）：
+
+```bash
+docker compose up --build
+# 演示账号 admin / admin123（可用 AUTH_PASSWORD=xxx JWT_SECRET=xxx 覆盖）
 ```
 
 ## 架构
 
 - **前端入口**: `apps/frontend/src/main.tsx` → `apps/frontend/src/App.tsx` → `apps/frontend/src/layouts/MainLayout.tsx`
-- **路由**: `apps/frontend/src/routes/index.tsx` — 14 个懒加载页面（含 Dashboard）+ 1 个 Eager 加载登录页，自动映射到侧边栏
+- **路由**: `apps/frontend/src/routes/index.tsx` — 15 个懒加载页面（含 Dashboard）+ 1 个 Eager 加载登录页，自动映射到侧边栏
 - **认证守卫**: `apps/frontend/src/components/AuthGuard.tsx` 保护除 `/login` 外的所有路由
 - **状态管理**: Zustand store 位于 `apps/frontend/src/stores/`，通过 `apps/frontend/src/stores/index.ts` 桶文件导出
 - **API 客户端**: `apps/frontend/src/utils/fetchClient.ts` (Axios，自动注入 Bearer Token，401 自动刷新 + 请求重放)
@@ -80,7 +123,7 @@ go test ./internal/... -v
 
 ## 代码规范
 
-- oxlint / oxfmt 配置（根目录 `.oxlintrc.json` + `.oxfmtrc.json`）是唯一标准：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.oxfmtrc.json` 里 `**/*.md` 已忽略，避免中文表格重排产生大 diff）
+- 格式化配置（根目录 `.oxfmtrc.json`，`bun fmt` 兼容读取 Prettier/oxfmt 配置）：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.oxfmtrc.json` 里 `**/*.md` 已忽略，避免中文表格重排产生大 diff）；`bun check` 负责类型检查，oxlint/oxfmt 已从依赖移除（`oxlint.config.mts` 与 `ultracite` 暂未清理）
 - 所有页面导入路径必须带 `.tsx` 扩展名 (`allowImportingTsExtensions`)
 - 组件：PascalCase 文件名，`export default function ComponentName()`
 - 工具函数：camelCase 文件名
@@ -97,7 +140,7 @@ go test ./internal/... -v
 - 持久化：Zustand `persist` 中间件 (仅 uploadStore)
 - 新增 store 必须在 `apps/frontend/src/stores/index.ts` 中添加导出
 
-6 个 Store：`alertStore`(告警消息)、`authStore`(认证)、`lruRouteStore`(路由缓存)、`requestLoadingStore`(请求追踪)、`themeStore`(主题切换，re-export from `@interview-demo/shared-theme`)、`uploadStore`(上传持久化)
+7 个 Store：`alertStore`(告警消息)、`authStore`(认证)、`lruRouteStore`(路由缓存)、`monitorStore`(前端监控数据)、`requestLoadingStore`(请求追踪)、`themeStore`(主题切换，re-export from `@interview-demo/shared-theme`)、`uploadStore`(上传持久化)
 
 ## AI Demo 架构
 
@@ -134,7 +177,7 @@ go test ./internal/... -v
 - **Welcome** — 空状态欢迎卡片
 - **Prompts** — 快捷提示词按钮
 
-全局通过 `XProvider`（AIDemo.tsx 内）配置 ant-design/x 主题与 locale。数据流：`aiStream.ts`（SSE 解析）→ `aiApi.ts`（`/api/ai/*` REST）→ Go 后端 `airouter` 编排；不再使用 `@ant-design/x-sdk`（原 `AISDKDemo` 前端直连密钥方式已移除）。Zustand `chatStore` 仍负责对话历史持久化。
+全局通过 `XProvider`（AIDemo.tsx 内）配置 ant-design/x 主题与 locale。数据流：`aiStream.ts`（SSE 解析）→ `aiApi.ts`（`/api/ai/*` REST）→ Go 后端 `airouter` 编排；不再使用 `@ant-design/x-sdk`（原 `AISDKDemo` 前端直连密钥方式已移除；依赖仍残留在 `apps/ai-demo/package.json` 尚未清理）。Zustand `chatStore` 仍负责对话历史持久化。
 
 ## 关键模式
 
@@ -221,9 +264,9 @@ PageTracker (App.tsx 中包裹每个路由)
 
 - Vitest 4 + jsdom + `@testing-library/react` 16 + `@testing-library/user-event` 14
 - 测试设置：`src/test/setup.ts` (frontend) / `src/test-setup.ts` (ai-demo, interview-docs) (引入 jest-dom vitest matcher，mock ResizeObserver + matchMedia)
-- 测试文件与源码同目录，放在 `__tests__/` 下
-- 用 `userEvent` 而不是 `fireEvent` 模拟用户交互
-- frontend 28 测试文件 148 测试，interview-docs 7 测试文件 39 测试，ai-demo 2 测试文件 5 测试（含 `aiStream.ts` SSE 解析器 4 用例）
+- 测试文件与源码同目录，放在 `__tests__/` 下；用 `userEvent` 而不是 `fireEvent` 模拟用户交互
+- 当前规模（以 `bun run test` 输出为准）：frontend 28 文件 147 用例，ai-demo 2 文件 5 用例（含 `aiStream.ts` SSE 解析器 4 用例），interview-docs 11 文件 86 用例，ai-course 5 文件 40 用例
+- 单文件 / 单用例运行命令见上文「运行单个测试」
 
 ## 后端模块
 
@@ -263,6 +306,7 @@ PageTracker (App.tsx 中包裹每个路由)
 - **GitHub Actions**:
   - `.github/workflows/lint.yml`：push/PR 到 `main` → `go vet`、`go test`、`bun run lint`、`bun run test`、`bun run typecheck`（使用 `turbo run` 并行加速前端任务，且 `test` 不再依赖 `^build`，可和 `build` 完全并行）
   - `.github/workflows/deploy-interview-docs.yml`：push 到 `main` 且改动 `apps/interview-docs/` → build + deploy 到 GitHub Pages
+  - `.github/workflows/static.yml`：同名「Deploy Interview Docs」的旧版部署工作流，与上一项重叠，待确认后合并/清理
 - **GitLab CI** (`.gitlab-ci.yml`)：validate → build → package (Docker `frontend`/`backend`/`interview-docs` 三镜像) → deploy (Helm 到 K8s)
 
 ## Git
@@ -282,11 +326,13 @@ PageTracker (App.tsx 中包裹每个路由)
 
 ## S5-AI 教程结构
 
-`docs/S5-AI/` 是「前端转型 AI 开发」教程，按**能力阶梯**组织（`00`-`06` 六关卡 + `07` Go 副线 + `08` 资料库 + `09` 面试篇）：
+`docs/S5-AI/` 是「前端转型 AI 开发」教程，按**能力阶梯**组织为子目录：
+
+`00-导学` / `01-第一关-流式对话` / `02-第二关-知识增强RAG` / `03-第三关-Agent与工具` / `04-第四关-企业级工程化` / `05-第五关-协议与多Agent` / `06-第六关-前端AI交互层` / `07-Go后端参考实现` / `08-资料库` / `09-面试篇` / `10-编码Agent专题`，根目录仅 `index.md` + `99-写作约定.md`。
 
 | 约定 | 含义 |
 |---|---|
-| `NN-主题.md` | 教程正文，两位数字是阅读顺序 |
+| `NN-主题.md`（位于各关卡子目录） | 教程正文，两位数字是阅读顺序 |
 | `附-主题.md` | 保留原文的归档手册，只修链接不改正文 |
 | `index.md` | 关卡/目录概览页（根目录的 `index.md` 还是全库**版本基线真源**） |
 | `99-写作约定.md` | 章节五段式模板（原理 → 企业实现 → 代码 → 验证 → 面试追问） |
@@ -294,6 +340,7 @@ PageTracker (App.tsx 中包裹每个路由)
 - 版本号/协议版本只写在根 `index.md` 的基线表，正文一律引用不自定义
 - 教学代码主线：AI SDK 7 + TypeScript 全栈；Go 后端（`apps/backend/internal/*`）作为参考实现副线
 - 教程正文要能落到本仓库的真实代码或 `/api/ai/*` 接口，避免凭空构造示例
+- 当前 `docs/` 合计 172 篇 Markdown（S1 14 / S2 7 / S3 8 / S4 21 / S5-AI 74 / S6-Go 48）
 
 ## AI 教程配套代码（apps/ai-course）
 
@@ -302,6 +349,10 @@ PageTracker (App.tsx 中包裹每个路由)
 | `bun run --cwd apps/ai-course dev` | Vite 开发服务器（port 5199，BFF 以 Vite 中间件形式内置） |
 | `bun run --cwd apps/ai-course server` | 独立启动 BFF（`node:http`，默认 :8787） |
 | `bun run --cwd apps/ai-course build` | 类型检查 + 生产构建 |
+| `bun run --cwd apps/ai-course test` | `vitest run`（`src/__tests__` 下 5 文件 40 用例） |
+| `bun run --cwd apps/ai-course lint` | `bun check` |
+| `bun run --cwd apps/ai-course format` | `bun fmt src/ server/ shared/` |
+| `bun run --cwd apps/ai-course typecheck` | tsrs 类型检查 |
 
 - 它是 `docs/S5-AI` 教程的**主线**（AI SDK 7 + TS 全栈），每关一个 `src/stages/NN-*/` 目录
 - 无 `OPENAI_API_KEY` 时自动进入离线演示模式（`server/mockModel.ts` 实现 `LanguageModelV2`）
@@ -354,11 +405,15 @@ export { useThemeStore };
 
 ## 注意事项
 
-- **Pre-commit hook**: `go vet` + `go build` 在前端检查**之前**运行 — Go 代码编译失败会阻塞所有提交
+- **Pre-commit hook**（`.husky/pre-commit`）：
+  - 若暂存了 `package.json`：自动 `bun install && bun prune` 并把 `bun.lock` 加入暂存
+  - 依次执行 `go vet ./... && go build -o /dev/null ./...`（在 `apps/backend`）、`bunx lint-staged`（仅暂存文件 `bun fmt`）、`bun run test`、`bun run typecheck`、`bun run lint`
+  - Go 编译失败或任一 workspace 检查失败都会阻塞提交，提交前先本地跑通
 - commitlint 配置在根 `commitlint.config.cjs`，作为全局 devDependencies 管理
 - `apps/backend/Makefile` **不存在**于仓库中
 - **Monorepo**: 使用 Bun workspaces + Turborepo 管理，根 `package.json` 定义 `apps/*`、`packages/*` 工作区，`turbo.json` 配置编排管道
-- `package.json` 必须包含 `"packageManager": "bun@1.4.2"` 字段（Turborepo 2+ 要求），升级 Bun 时同步更新此字段
+- `package.json` 必须包含 `"packageManager": "bun@1.4.5"` 字段（Turborepo 2+ 要求），升级 Bun 时同步更新此字段（`README.md` 技术栈表也需同步）
+- 工作区可能残留未跟踪的 `agent/skills/`（软链接挂载点，会导致 ripgrep 遍历报 `os error 448`）与 Windows 产物 `nul`；不要提交，遍历/搜索时避开 `agent/`
 - 使用 `--filter` 参数限定 turbo 只作用于特定 workspace，如 `bun run build --filter=@interview-demo/frontend`
 - Vite 配置中 `form` 代码分割组包含 ajv 但**未使用** @rjsf
-- **类型检查**: tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植）由根 `package.json` 的 `@tsrs/wasm` 统一提供，脚本统一调用 `bunx tsrs-wasm`（wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；`oxlint` / `oxfmt` 同样统一在根 `package.json` 管理，各 app 无独立配置文件（配置只放根目录，靠就近查找生效）
+- **类型检查**: `bun check`（Bun 内置，`lint` 脚本调用，按各 app `tsconfig.json` 含 references）+ tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植，由根 `package.json` 的 `@tsrs/wasm` 统一提供，`typecheck`/`build` 脚本统一调用 `bunx tsrs-wasm`，wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；格式化用 `bun fmt` 并读取根 `.oxfmtrc.json`（仅根目录配置，就近查找生效）；oxlint/oxfmt 依赖已移除，`oxlint.config.mts` 与 `ultracite` 暂未清理

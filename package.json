@@ -2,7 +2,7 @@
   "name": "interview-demo-monorepo",
   "private": true,
   "version": "3.4.0",
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -31,25 +31,21 @@
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
     "turbo": "^2.11.16",
     "ultracite": "^8.3.2"
   },
   "lint-staged": {
     "apps/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}": [
-      "bunx oxlint --fix --no-error-on-unmatched-pattern",
-      "bunx oxfmt"
+      "bun fmt"
     ],
     "packages/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}": [
-      "bunx oxlint --fix --no-error-on-unmatched-pattern",
-      "bunx oxfmt"
+      "bun fmt"
     ],
     "apps/**/*.css": [
-      "bunx oxfmt"
+      "bun fmt"
     ],
     "packages/**/*.css": [
-      "bunx oxfmt"
+      "bun fmt"
     ]
   }
 }

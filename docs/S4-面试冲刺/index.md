@@ -116,7 +116,7 @@ graph TB
 
 ---
 
-## 6. 版本与技术栈口径（2026-10-10 联网核验）
+## 6. 版本与技术栈口径（2026-10-10 联网核验，Bun 于 2026-12-17 复核）
 
 > ⚠️ 简历与面试中报版本号是最容易被当场纠偏的细节，以下为核验值。
 
@@ -127,9 +127,9 @@ graph TB
 | TypeScript | **7.0.2**（语言版本；仓库用 `@tsrs/wasm`） | **Angular 22 只支持 `>=6.0 <6.1`** |
 | Vite | **8.3.4** | 本仓库 `^8.0.16` |
 | Rolldown | **1.2.13** | Vite 生产底座 |
-| Bun | **1.4.3** | 本仓库 `packageManager: bun@1.4.3` |
-| oxlint | **1.89.0** | 本仓库唯一 linter |
-| oxfmt | **0.74.0** | 本仓库唯一 formatter（仍为 0.x 预览，未发 1.0） |
+| Bun | **1.4.5** | 本仓库 `packageManager: bun@1.4.5` |
+| oxlint | **1.89.0** | 本仓库已移除，改用 `bun check` |
+| oxfmt | **0.74.0** | 本仓库已移除，改用 `bun fmt` |
 | antd | **6.6.5** | — |
 | NG-ZORRO | **22.1.1** | 配 Angular 22 |
 | Zustand | **5.0.15** | — |
@@ -140,7 +140,7 @@ graph TB
 
 ## 项目与技术栈口径
 
-⚠️ **两类素材要分清**：[项目复盘合集](./项目/index.md) 是**候选人历史项目**（多为 Angular / ng-packagr 栈），讲的是「简历上的项目」；本仓库 `interview-demo` 的**当前技术栈**则是 **Bun workspace + Turborepo + Vite 8 + React 19 + TypeScript 7 + oxlint/oxfmt**（包管理器为 **Bun**，不是 pnpm）。面试表述时务必说明项目背景与年代，不要把历史项目栈说成当前选型。
+⚠️ **两类素材要分清**：[项目复盘合集](./项目/index.md) 是**候选人历史项目**（多为 Angular / ng-packagr 栈），讲的是「简历上的项目」；本仓库 `interview-demo` 的**当前技术栈**则是 **Bun workspace + Turborepo + Vite 8 + React 19 + TypeScript 7 + Bun 内置 fmt/check**（包管理器为 **Bun**，不是 pnpm）。面试表述时务必说明项目背景与年代，不要把历史项目栈说成当前选型。
 
 ```bash
 bun install        # 从仓库根目录安装所有 workspace

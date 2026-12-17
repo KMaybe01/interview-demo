@@ -75,40 +75,76 @@ export const navConfig: NavItem[] = [
       {
         icon: '🧱',
         items: [
-          { text: '01 变量、常量、类型与运算符', icon: '📐', link: '/S6-Go/1-01-变量常量类型与运算符' },
+          {
+            text: '01 变量、常量、类型与运算符',
+            icon: '📐',
+            link: '/S6-Go/1-01-变量常量类型与运算符',
+          },
           { text: '02 流程控制、函数与闭包', icon: '🔗', link: '/S6-Go/1-02-流程控制函数与闭包' },
           { text: '03 结构体、方法与接口', icon: '🧬', link: '/S6-Go/1-03-结构体方法与接口' },
-          { text: '04 错误处理、泛型与包管理', icon: '📦', link: '/S6-Go/1-04-错误处理泛型与包管理' },
+          {
+            text: '04 错误处理、泛型与包管理',
+            icon: '📦',
+            link: '/S6-Go/1-04-错误处理泛型与包管理',
+          },
         ],
         text: '篇一 · 语法与类型系统',
       },
       {
         icon: '⚙️',
         items: [
-          { text: '05 goroutine、channel 与 select', icon: '🧭', link: '/S6-Go/2-05-goroutine-channel与select' },
+          {
+            text: '05 goroutine、channel 与 select',
+            icon: '🧭',
+            link: '/S6-Go/2-05-goroutine-channel与select',
+          },
           { text: '06 sync 包与同步原语', icon: '🔒', link: '/S6-Go/2-06-sync包与同步原语' },
           { text: '07 context 与并发控制', icon: '🚦', link: '/S6-Go/2-07-context与并发控制' },
-          { text: '08 并发模式、陷阱与手写并发', icon: '✍️', link: '/S6-Go/2-08-并发模式陷阱与手写并发' },
+          {
+            text: '08 并发模式、陷阱与手写并发',
+            icon: '✍️',
+            link: '/S6-Go/2-08-并发模式陷阱与手写并发',
+          },
         ],
         text: '篇二 · 并发编程',
       },
       {
         icon: '🧠',
         items: [
-          { text: '09 内存布局、逃逸分析与内存对齐', icon: '📐', link: '/S6-Go/3-09-内存布局逃逸分析与内存对齐' },
+          {
+            text: '09 内存布局、逃逸分析与内存对齐',
+            icon: '📐',
+            link: '/S6-Go/3-09-内存布局逃逸分析与内存对齐',
+          },
           { text: '10 GC 与写屏障', icon: '🗑️', link: '/S6-Go/3-10-GC与写屏障' },
           { text: '11 GMP 调度模型', icon: '🎛️', link: '/S6-Go/3-11-GMP调度模型' },
           { text: '12 核心数据结构底层', icon: '🔬', link: '/S6-Go/3-12-核心数据结构底层' },
-          { text: '13 pprof / bench 与性能剖析', icon: '📈', link: '/S6-Go/3-13-pprof-bench与性能剖析' },
+          {
+            text: '13 pprof / bench 与性能剖析',
+            icon: '📈',
+            link: '/S6-Go/3-13-pprof-bench与性能剖析',
+          },
         ],
         text: '篇三 · 内存与运行时原理',
       },
       {
         icon: '🌐',
         items: [
-          { text: '14 net/http 与 RESTful API 设计', icon: '🌐', link: '/S6-Go/4-14-net-http与RESTful-API设计' },
-          { text: '15 Web 框架横评：Gin / Echo / Beego / Fiber', icon: '⚖️', link: '/S6-Go/4-15-Web框架横评-Gin-Echo-Beego-Fiber' },
-          { text: '16 认证授权：JWT / OAuth2 / Session / RBAC', icon: '🔑', link: '/S6-Go/4-16-认证授权-JWT-OAuth2-Session-RBAC' },
+          {
+            text: '14 net/http 与 RESTful API 设计',
+            icon: '🌐',
+            link: '/S6-Go/4-14-net-http与RESTful-API设计',
+          },
+          {
+            text: '15 Web 框架横评：Gin / Echo / Beego / Fiber',
+            icon: '⚖️',
+            link: '/S6-Go/4-15-Web框架横评-Gin-Echo-Beego-Fiber',
+          },
+          {
+            text: '16 认证授权：JWT / OAuth2 / Session / RBAC',
+            icon: '🔑',
+            link: '/S6-Go/4-16-认证授权-JWT-OAuth2-Session-RBAC',
+          },
         ],
         text: '篇四 · 网络与 Web 工程',
       },
@@ -119,9 +155,21 @@ export const navConfig: NavItem[] = [
           { text: '18 Redis', icon: '📕', link: '/S6-Go/5-18-Redis' },
           { text: '19 缓存架构设计', icon: '🧊', link: '/S6-Go/5-19-缓存架构设计' },
           { text: '20 MongoDB 与文档数据库', icon: '🍃', link: '/S6-Go/5-20-MongoDB与文档数据库' },
-          { text: '21 消息队列：Kafka 与 RabbitMQ', icon: '📨', link: '/S6-Go/5-21-消息队列-Kafka与RabbitMQ' },
-          { text: '22 ElasticSearch 与搜索引擎', icon: '🔍', link: '/S6-Go/5-22-ElasticSearch与搜索引擎' },
-          { text: '23 对象存储与配置中心：MinIO / etcd / Consul', icon: '📦', link: '/S6-Go/5-23-对象存储与配置中心-MinIO-etcd-Consul' },
+          {
+            text: '21 消息队列：Kafka 与 RabbitMQ',
+            icon: '📨',
+            link: '/S6-Go/5-21-消息队列-Kafka与RabbitMQ',
+          },
+          {
+            text: '22 ElasticSearch 与搜索引擎',
+            icon: '🔍',
+            link: '/S6-Go/5-22-ElasticSearch与搜索引擎',
+          },
+          {
+            text: '23 对象存储与配置中心：MinIO / etcd / Consul',
+            icon: '📦',
+            link: '/S6-Go/5-23-对象存储与配置中心-MinIO-etcd-Consul',
+          },
         ],
         text: '篇五 · 存储与中间件',
       },
@@ -131,8 +179,16 @@ export const navConfig: NavItem[] = [
           { text: '24 微服务架构与服务治理', icon: '🧩', link: '/S6-Go/6-24-微服务架构与服务治理' },
           { text: '25 gRPC 与 RPC 设计', icon: '📡', link: '/S6-Go/6-25-gRPC与RPC设计' },
           { text: '26 分布式系统原理', icon: '🕸️', link: '/S6-Go/6-26-分布式系统原理' },
-          { text: '27 高可用架构：限流 / 熔断 / 降级 / 幂等', icon: '🛡️', link: '/S6-Go/6-27-高可用架构-限流熔断降级幂等' },
-          { text: '28 容器与云原生：Docker / K8s / Istio', icon: '🐳', link: '/S6-Go/6-28-容器与云原生-Docker-K8s-Istio' },
+          {
+            text: '27 高可用架构：限流 / 熔断 / 降级 / 幂等',
+            icon: '🛡️',
+            link: '/S6-Go/6-27-高可用架构-限流熔断降级幂等',
+          },
+          {
+            text: '28 容器与云原生：Docker / K8s / Istio',
+            icon: '🐳',
+            link: '/S6-Go/6-28-容器与云原生-Docker-K8s-Istio',
+          },
           { text: '29 网络与操作系统基础', icon: '🔌', link: '/S6-Go/6-29-网络与操作系统基础' },
           { text: '30 Linux 与线上运维排查', icon: '🐧', link: '/S6-Go/6-30-Linux与线上运维排查' },
         ],
@@ -141,7 +197,11 @@ export const navConfig: NavItem[] = [
       {
         icon: '🔧',
         items: [
-          { text: '31 测试体系：testify / ginkgo / gomock', icon: '✅', link: '/S6-Go/7-31-测试体系-表驱动-testify-ginkgo-gomock' },
+          {
+            text: '31 测试体系：testify / ginkgo / gomock',
+            icon: '✅',
+            link: '/S6-Go/7-31-测试体系-表驱动-testify-ginkgo-gomock',
+          },
           { text: '32 Go 设计模式实战', icon: '🧩', link: '/S6-Go/7-32-Go设计模式实战' },
           { text: '33 日志、监控与可观测性', icon: '📊', link: '/S6-Go/7-33-日志监控与可观测性' },
           { text: '34 CI/CD 与 DevOps', icon: '🔄', link: '/S6-Go/7-34-CICD与DevOps' },
@@ -149,7 +209,11 @@ export const navConfig: NavItem[] = [
           { text: '36 安全与加密', icon: '🔐', link: '/S6-Go/7-36-安全与加密' },
           { text: '37 项目规范与代码审查', icon: '📏', link: '/S6-Go/7-37-项目规范与代码审查' },
           { text: '38 Go 版本演进与新特性', icon: '🆕', link: '/S6-Go/7-38-Go版本演进与新特性' },
-          { text: '39 Go 生态与开源项目图谱', icon: '🌱', link: '/S6-Go/7-39-Go生态与开源项目图谱' },
+          {
+            text: '39 Go 生态与开源项目图谱',
+            icon: '🌱',
+            link: '/S6-Go/7-39-Go生态与开源项目图谱',
+          },
         ],
         text: '篇七 · 工程效能设计模式与生态',
       },
@@ -157,7 +221,11 @@ export const navConfig: NavItem[] = [
         icon: '🎯',
         items: [
           { text: '40 跨语言对比与技术选型', icon: '⚖️', link: '/S6-Go/8-40-跨语言对比与技术选型' },
-          { text: '41 Go 与前端交互及 AI 工程化', icon: '🤝', link: '/S6-Go/8-41-Go与前端交互及AI工程化' },
+          {
+            text: '41 Go 与前端交互及 AI 工程化',
+            icon: '🤝',
+            link: '/S6-Go/8-41-Go与前端交互及AI工程化',
+          },
           { text: '42 面试真题与系统设计', icon: '🏗️', link: '/S6-Go/8-42-面试真题与系统设计' },
           { text: '43 面试技巧与职业规划', icon: '🧭', link: '/S6-Go/8-43-面试技巧与职业规划' },
         ],
