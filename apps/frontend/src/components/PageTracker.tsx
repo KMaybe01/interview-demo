@@ -27,7 +27,7 @@ const navigationTimings: ReadonlyMap<string, number> = (() => {
 export default function PageTracker({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { pathname } = location;
-  const renderStartRef = useRef(0);
+  const renderStartRef = useRef(performance.now());
   const reportedRef = useRef(false);
   const prevPathRef = useRef(pathname);
   const referrerRef = useRef('');
@@ -40,13 +40,15 @@ export default function PageTracker({ children }: { children: React.ReactNode })
   }
 
   useEffect(() => {
-    if (reportedRef.current) {
-      return;
-    }
-    reportedRef.current = true;
-
-    // Use setTimeout to ensure we measure after the browser has painted
+    // Keep the guard inside the callback: under StrictMode React runs
+    // setup -> cleanup -> setup, so flipping reportedRef during setup would
+    // cancel the only timer and suppress every page report in development.
     const timer = setTimeout(() => {
+      if (reportedRef.current) {
+        return;
+      }
+      reportedRef.current = true;
+
       if (pathname === '/login' || getAccessToken() == null) {
         return;
       }
