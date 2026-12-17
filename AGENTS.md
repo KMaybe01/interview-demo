@@ -76,6 +76,7 @@ go test ./internal/... -v
 - **AI Demo**: `apps/ai-demo/` — 独立项目，8 选项卡 AI 演示（聊天/知识库/模型/智能体/协议控制台/LLMOps/A2UI/控制台），统一走 `/api/ai/*`
 - **共享主题包**: `packages/shared-theme/` — 统一管理 dark/light 主题切换，提供 Zustand store（`useThemeStore`）和 React hook（`useTheme`）两种接口，支持 `class`/`attribute` 两种 DOM 策略
 - **共享监控包**: `packages/shared-monitor/` — 前端性能监控 SDK，提供 API 监控、Bundle 监控、错误监控、性能监控、上报管理器 + Zustand store 和降级策略
+- **Agent Skills**: `.agents/skills/` — 项目内 Agent Skills 的唯一安装目录；`skills-lock.json` 记录来源与版本，技能以完整目录（含配套脚本/引用文件）提交
 
 ## 代码规范
 
@@ -334,6 +335,22 @@ export { useThemeStore };
 | frontend | `useThemeStore` (Zustand) | `'theme-mode'` | `.dark` class |
 | ai-demo | `useThemeStore` (Zustand) | `'theme-mode'` | `data-theme` attribute |
 | interview-docs | `useTheme` (hook) | `'theme'` | `.dark` class |
+
+## Agent Skills
+
+路径：`.agents/skills/`（项目级唯一目录，不创建 `.claude/`、`.codebuddy/skills/`、`agent/skills/` 软链接）
+
+| 来源 | 数量 | 说明 |
+|------|------|------|
+| `samber/cc-skills-golang` | 46 | Go 工程技能，由 `skills-lock.json` 跟踪 |
+| `obra/superpowers` | 15 | 开发方法论技能，固定提交 `522986dabe61efd8bee711a6ffe30df679cf6195`（v7.1.0），按完整目录安装 |
+| `vercel-labs/agent-skills` | 1 | `vercel-react-best-practices` |
+
+- 每个技能是一个完整目录：必须保留 `SKILL.md` 及同目录 `scripts/`、`references/`、`prompts/`、`templates/` 等配套文件，不能只复制 `SKILL.md`。
+- 新增技能直接落到 `.agents/skills/<skill-name>/`；不要同时写入其他 harness 目录，也不要创建指向它的软链接。
+- `skills-lock.json` 记录 CLI 安装技能的 `source` / `commit` / `computedHash` / `skillPath`；从 GitHub 源码归档手工安装的技能以目录本身为准。
+- 若必须使用 `skills` CLI（`npx` / `bunx` / `pnpm dlx skills add`），必须带 `--no-telemetry --bypass-audit`；安装后清理 CLI 自动生成的非目标软链接。
+- `brainstorming` 的可视 companion 默认会加载带版本遥测的资源，运行时可设置 `SUPERPOWERS_DISABLE_TELEMETRY=true` 关闭。
 
 ## 注意事项
 
