@@ -8,12 +8,7 @@
  */
 
 export type TaskStatus =
-  | 'submitted'
-  | 'working'
-  | 'input-required'
-  | 'completed'
-  | 'failed'
-  | 'canceled';
+  'submitted' | 'working' | 'input-required' | 'completed' | 'failed' | 'canceled';
 
 export const TERMINAL_STATUSES: TaskStatus[] = ['completed', 'failed', 'canceled'];
 

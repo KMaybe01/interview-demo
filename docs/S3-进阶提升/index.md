@@ -162,8 +162,8 @@ graph TB
 | Rollup | **4.64.4** | — |
 | esbuild | **0.28.2**（仍为 0.x） | — |
 | SWC | **1.16.13** | — |
-| oxlint | **1.89.0** | 已移除（原唯一 linter），改用 `bun check` |
-| oxfmt | **0.74.0** | 已移除（原唯一 formatter），改用 `bun fmt` |
+| oxlint | **1.89.0** | 已移除（原唯一 linter），改用 ESLint 9 Flat Config（`eslint.config.mjs`，`bunx eslint`） |
+| oxfmt | **0.74.0** | 已移除（原唯一 formatter），改用 `bun fmt`（读取 `.prettierrc.json`） |
 | Biome | **2.5.15** | —（对比项，本仓库未采用） |
 | Turborepo | **2.11.7** | 仓库使用的任务编排器 |
 | Nx | **23.3.0** | —（对比项） |

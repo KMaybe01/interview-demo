@@ -315,11 +315,4 @@ export interface PluginParameter {
 
 /** 侧边栏菜单键：必须与 AIDemo.tsx 的 NAV_ITEMS 路径保持一致 */
 export type MenuKey =
-  | 'dashboard'
-  | 'chat'
-  | 'knowledge'
-  | 'models'
-  | 'agents'
-  | 'protocols'
-  | 'observability'
-  | 'a2ui';
+  'dashboard' | 'chat' | 'knowledge' | 'models' | 'agents' | 'protocols' | 'observability' | 'a2ui';

@@ -514,12 +514,7 @@ export interface MCPDiscoverResult {
 // ---------------------------------------------------------------- A2A
 
 export type A2ATaskStatus =
-  | 'submitted'
-  | 'working'
-  | 'input-required'
-  | 'completed'
-  | 'failed'
-  | 'canceled';
+  'submitted' | 'working' | 'input-required' | 'completed' | 'failed' | 'canceled';
 
 export interface A2APart {
   type: 'text' | 'data' | 'file';

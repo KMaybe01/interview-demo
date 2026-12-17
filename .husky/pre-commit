@@ -10,7 +10,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 # Go 后端质量门禁
 (cd "$ROOT/apps/backend" && go vet ./... && go build -o /dev/null ./...)
 
-# 仅对暂存文件做格式化（bun fmt；配置见根 .oxfmtrc.json）
+# 仅对暂存文件做 lint 与格式化（ESLint --fix + bun fmt；配置见根 eslint.config.mjs / .prettierrc.json）
 bunx lint-staged
 
 # 全量测试与类型检查

@@ -156,8 +156,7 @@ export class BundleMonitor {
 
   private getTotalLoadTime(): number {
     const nav = performance.getEntriesByType('navigation')[0] as
-      | PerformanceNavigationTiming
-      | undefined;
+      PerformanceNavigationTiming | undefined;
     if (nav) {
       return nav.loadEventEnd - nav.startTime;
     }

@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build && node gen-version.mjs",
     "preview": "vite preview",
-    "lint": "bun check",
-    "format": "bun fmt .",
+    "lint": "bunx eslint .",
+    "format": "bun fmt --ignore-path ../../.prettierignore .",
     "typecheck": "bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -48,8 +48,8 @@ cd apps/backend && go test ./internal/auth/... -run TestLogin -v
 | `bun run --cwd apps/frontend build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build` (Rolldown Rust 打包) |
 | `bun run --cwd apps/frontend test` | `vitest run`（单文件见「运行单个测试」） |
 | `bun run --cwd apps/frontend test:watch` | `vitest` (监听模式) |
-| `bun run --cwd apps/frontend lint` | `bun check`（Bun 内置类型检查；oxlint 已移除） |
-| `bun run --cwd apps/frontend format` | `bun fmt src/`（读取根 `.oxfmtrc.json`） |
+| `bun run --cwd apps/frontend lint` | `bunx eslint .`（读取根 `eslint.config.mjs`；ESLint 9） |
+| `bun run --cwd apps/frontend format` | `bun fmt --ignore-path ../../.prettierignore src/`（读取根 `.prettierrc.json`） |
 | `bun run --cwd apps/frontend typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` — 类型检查 |
 
 也可直接 `cd apps/frontend` 后执行上述命令。
@@ -62,8 +62,8 @@ cd apps/backend && go test ./internal/auth/... -run TestLogin -v
 | `bun run --cwd apps/ai-demo build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build` |
 | `bun run --cwd apps/ai-demo test` | `vitest run` |
 | `bun run --cwd apps/ai-demo test:watch` | `vitest` (监听模式) |
-| `bun run --cwd apps/ai-demo lint` | `bun check` |
-| `bun run --cwd apps/ai-demo format` | `bun fmt src/` |
+| `bun run --cwd apps/ai-demo lint` | `bunx eslint .` |
+| `bun run --cwd apps/ai-demo format` | `bun fmt --ignore-path ../../.prettierignore src/` |
 | `bun run --cwd apps/ai-demo typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` |
 
 `apps/interview-docs/`（前端知识库文档站点）：
@@ -74,8 +74,8 @@ cd apps/backend && go test ./internal/auth/... -run TestLogin -v
 | `cd apps/interview-docs && bun run build` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit && vite build && node gen-version.mjs` |
 | `cd apps/interview-docs && bun run test` | `vitest run` |
 | `cd apps/interview-docs && bun run test:watch` | `vitest` (监听模式) |
-| `cd apps/interview-docs && bun run lint` | `bun check` |
-| `cd apps/interview-docs && bun run format` | `bun fmt .` |
+| `cd apps/interview-docs && bun run lint` | `bunx eslint .` |
+| `cd apps/interview-docs && bun run format` | `bun fmt --ignore-path ../../.prettierignore .` |
 | `cd apps/interview-docs && bun run typecheck` | `bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit` |
 
 `apps/backend/`（Go backend）：
@@ -123,7 +123,7 @@ docker compose up --build
 
 ## 代码规范
 
-- 格式化配置（根目录 `.oxfmtrc.json`，`bun fmt` 兼容读取 Prettier/oxfmt 配置）：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.oxfmtrc.json` 里 `**/*.md` 已忽略，避免中文表格重排产生大 diff）；`bun check` 负责类型检查，oxlint/oxfmt 已从依赖移除（`oxlint.config.mts` 与 `ultracite` 暂未清理）
+- 格式化配置（根 `.prettierrc.json` + `.prettierignore`，`bun fmt` 读取 Prettier 配置）：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.prettierignore` 已忽略，避免中文表格重排产生大 diff）；Lint 用根 `eslint.config.mjs`（ESLint 9 Flat Config，`bunx eslint`；Bun 1.4.6-canary 已提供内置 `bun lint`，稳定版发布后可替换为 `bun lint`）；`bun check` 仅做 TypeScript 类型检查；oxlint/oxfmt 与 ultracite 已移除（旧 `oxlint.config.mts` 已删除）
 - 所有页面导入路径必须带 `.tsx` 扩展名 (`allowImportingTsExtensions`)
 - 组件：PascalCase 文件名，`export default function ComponentName()`
 - 工具函数：camelCase 文件名
@@ -350,8 +350,8 @@ PageTracker (App.tsx 中包裹每个路由)
 | `bun run --cwd apps/ai-course server` | 独立启动 BFF（`node:http`，默认 :8787） |
 | `bun run --cwd apps/ai-course build` | 类型检查 + 生产构建 |
 | `bun run --cwd apps/ai-course test` | `vitest run`（`src/__tests__` 下 5 文件 40 用例） |
-| `bun run --cwd apps/ai-course lint` | `bun check` |
-| `bun run --cwd apps/ai-course format` | `bun fmt src/ server/ shared/` |
+| `bun run --cwd apps/ai-course lint` | `bunx eslint .` |
+| `bun run --cwd apps/ai-course format` | `bun fmt --ignore-path ../../.prettierignore src/ server/ shared/` |
 | `bun run --cwd apps/ai-course typecheck` | tsrs 类型检查 |
 
 - 它是 `docs/S5-AI` 教程的**主线**（AI SDK 7 + TS 全栈），每关一个 `src/stages/NN-*/` 目录
@@ -407,7 +407,7 @@ export { useThemeStore };
 
 - **Pre-commit hook**（`.husky/pre-commit`）：
   - 若暂存了 `package.json`：自动 `bun install && bun prune` 并把 `bun.lock` 加入暂存
-  - 依次执行 `go vet ./... && go build -o /dev/null ./...`（在 `apps/backend`）、`bunx lint-staged`（仅暂存文件 `bun fmt`）、`bun run test`、`bun run typecheck`、`bun run lint`
+  - 依次执行 `go vet ./... && go build -o /dev/null ./...`（在 `apps/backend`）、`bunx lint-staged`（仅暂存文件 `bunx eslint --fix` + `bun fmt`，CSS 仅 `bun fmt`）、`bun run test`、`bun run typecheck`、`bun run lint`
   - Go 编译失败或任一 workspace 检查失败都会阻塞提交，提交前先本地跑通
 - commitlint 配置在根 `commitlint.config.cjs`，作为全局 devDependencies 管理
 - `apps/backend/Makefile` **不存在**于仓库中
@@ -416,4 +416,4 @@ export { useThemeStore };
 - 工作区可能残留未跟踪的 `agent/skills/`（软链接挂载点，会导致 ripgrep 遍历报 `os error 448`）与 Windows 产物 `nul`；不要提交，遍历/搜索时避开 `agent/`
 - 使用 `--filter` 参数限定 turbo 只作用于特定 workspace，如 `bun run build --filter=@interview-demo/frontend`
 - Vite 配置中 `form` 代码分割组包含 ajv 但**未使用** @rjsf
-- **类型检查**: `bun check`（Bun 内置，`lint` 脚本调用，按各 app `tsconfig.json` 含 references）+ tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植，由根 `package.json` 的 `@tsrs/wasm` 统一提供，`typecheck`/`build` 脚本统一调用 `bunx tsrs-wasm`，wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；格式化用 `bun fmt` 并读取根 `.oxfmtrc.json`（仅根目录配置，就近查找生效）；oxlint/oxfmt 依赖已移除，`oxlint.config.mts` 与 `ultracite` 暂未清理
+- **类型检查**: `bun check`（Bun 内置类型检查，按各 app `tsconfig.json` 含 references；`typecheck` 脚本另调 tsrs）+ tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植，由根 `package.json` 的 `@tsrs/wasm` 统一提供，`typecheck`/`build` 脚本统一调用 `bunx tsrs-wasm`，wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；格式化用 `bun fmt` 读取根 `.prettierrc.json` / `.prettierignore`；lint 用根 `eslint.config.mjs` + `bunx eslint`（Bun 1.4.5 稳定版尚无内置 `bun lint`，1.4.6-canary 已提供，稳定版发布后可替换）；oxlint/oxfmt 与 ultracite 依赖已移除，旧 `oxlint.config.mts` 已删除

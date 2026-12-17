@@ -31,13 +31,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const { Text } = Typography;
 
 type PaymentStatus =
-  | 'PENDING'
-  | 'PROCESSING'
-  | 'SUCCESS'
-  | 'FAIL'
-  | 'REFUNDING'
-  | 'REFUNDED'
-  | 'CLOSED';
+  'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAIL' | 'REFUNDING' | 'REFUNDED' | 'CLOSED';
 
 interface PaymentOrder {
   id: string;

@@ -1,0 +1,16 @@
+**/dist/**
+**/node_modules/**
+**/coverage/**
+**/.turbo/**
+bun.lock
+**/*.md
+apps/backend/**
+apps/interview-docs/public/**
+docs/**
+.agents/**
+agent/**
+.github/**
+helm/**
+.codebuddy/**
+.idea/**
+.openidea/**

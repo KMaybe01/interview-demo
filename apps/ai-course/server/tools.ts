@@ -13,11 +13,7 @@ import { search } from './rag.ts';
 export type ToolLevel = 'L0' | 'L1' | 'L2';
 
 export type AuditOutcome =
-  | 'success'
-  | 'failure'
-  | 'blocked_permission'
-  | 'blocked_injection'
-  | 'blocked_rate_limit';
+  'success' | 'failure' | 'blocked_permission' | 'blocked_injection' | 'blocked_rate_limit';
 
 export interface AgentTool {
   name: string;
