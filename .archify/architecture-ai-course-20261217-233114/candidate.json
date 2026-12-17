@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI Course 教学主线 · 高层架构",
+    "output": ".archify/architecture-ai-course-20261217-233114/ai-course.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/KMaybe01/interview-demo.git",
+      "revision": "210f7ce28961b4b0b634e1543e82fd67e6f78072"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "learner",
+      "type": "external",
+      "label": "学习者",
+      "sublabel": "桌面 / 移动浏览器"
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "教程 SPA 外壳",
+      "sublabel": "6 关卡导航 · 哈希切换",
+      "tag": "StageComponent",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/ai-course/src/App.tsx",
+          "line": 37,
+          "end_line": 43
+        },
+        {
+          "path": "apps/ai-course/src/App.tsx",
+          "line": 89,
+          "end_line": 99
+        }
+      ]
+    },
+    {
+      "id": "stages",
+      "type": "frontend",
+      "label": "六关卡交互页面",
+      "sublabel": "对话 / RAG / Agent / 工程化 / 协议 / UI",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/ai-course/src/stages/index.tsx",
+          "line": 26,
+          "end_line": 75
+        },
+        {
+          "path": "apps/ai-course/src/stages/01-chat/ChatStage.tsx",
+          "line": 39,
+          "end_line": 43
+        },
+        {
+          "path": "apps/ai-course/src/stages/03-agent/AgentStage.tsx",
+          "line": 76,
+          "end_line": 86
+        }
+      ]
+    },
+    {
+      "id": "bff",
+      "type": "backend",
+      "label": "Vite 内置 BFF 路由",
+      "sublabel": "createApiHandler · /api/*",
+      "tag": "REST + SSE",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/ai-course/vite.config.ts",
+          "line": 10,
+          "end_line": 20
+        },
+        {
+          "path": "apps/ai-course/server/handler.ts",
+          "line": 25,
+          "end_line": 33
+        },
+        {
+          "path": "apps/ai-course/server/handler.ts",
+          "line": 190,
+          "end_line": 202
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Prompt Guard",
+      "sublabel": "注入检测 · PII 脱敏 · 截断 4000",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/guard.ts",
+          "line": 121,
+          "end_line": 124
+        },
+        {
+          "path": "apps/ai-course/server/guard.ts",
+          "line": 131,
+          "end_line": 149
+        },
+        {
+          "path": "apps/ai-course/server/handler.ts",
+          "line": 100
+        }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "database",
+      "label": "内存 RAG 检索",
+      "sublabel": "分块 500/60 · 关键词召回",
+      "tag": "in-memory",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/rag.ts",
+          "line": 32
+        },
+        {
+          "path": "apps/ai-course/server/rag.ts",
+          "line": 36
+        },
+        {
+          "path": "apps/ai-course/server/rag.ts",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "type": "backend",
+      "label": "Agent 工具循环",
+      "sublabel": "最多 5 步 · L0-L2 工具 · 审批",
+      "tag": "HITL",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/agent.ts",
+          "line": 13,
+          "end_line": 14
+        },
+        {
+          "path": "apps/ai-course/server/agent.ts",
+          "line": 125,
+          "end_line": 144
+        },
+        {
+          "path": "apps/ai-course/server/tools.ts",
+          "line": 13,
+          "end_line": 28
+        }
+      ]
+    },
+    {
+      "id": "resilience",
+      "type": "backend",
+      "label": "熔断与可观测",
+      "sublabel": "CircuitBreaker · trace 轨迹",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/resilience.ts",
+          "line": 29
+        },
+        {
+          "path": "apps/ai-course/server/resilience.ts",
+          "line": 109
+        },
+        {
+          "path": "apps/ai-course/server/obs.ts",
+          "line": 41,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "MCP 协议端点",
+      "sublabel": "2026-07-28 · 单端点 JSON-RPC",
+      "tag": "server/discover",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/mcp.ts",
+          "line": 14
+        },
+        {
+          "path": "apps/ai-course/server/mcp.ts",
+          "line": 68
+        },
+        {
+          "path": "apps/ai-course/server/mcp.ts",
+          "line": 113,
+          "end_line": 153
+        }
+      ]
+    },
+    {
+      "id": "a2a",
+      "type": "backend",
+      "label": "A2A Agent 任务",
+      "sublabel": "Agent Card · 任务状态机 · 取消",
+      "tag": "A2A v1.0",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/a2a.ts",
+          "line": 10,
+          "end_line": 13
+        },
+        {
+          "path": "apps/ai-course/server/a2a.ts",
+          "line": 49,
+          "end_line": 81
+        },
+        {
+          "path": "apps/ai-course/server/a2a.ts",
+          "line": 118,
+          "end_line": 123
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "backend",
+      "label": "模型解析层",
+      "sublabel": "在线 OpenAI / 离线确定性 mock",
+      "tag": "AI SDK",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/models.ts",
+          "line": 26,
+          "end_line": 31
+        },
+        {
+          "path": "apps/ai-course/server/models.ts",
+          "line": 54,
+          "end_line": 68
+        },
+        {
+          "path": "apps/ai-course/server/models.ts",
+          "line": 77,
+          "end_line": 86
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "cloud",
+      "label": "OpenAI 模型服务",
+      "sublabel": "仅在线模式（OPENAI_API_KEY）",
+      "sources": [
+        {
+          "path": "apps/ai-course/server/models.ts",
+          "line": 33,
+          "end_line": 42
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "浏览器（apps/ai-course/src）",
+      "wraps": [
+        "spa",
+        "stages"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Vite 同源 BFF（apps/ai-course/server）",
+      "wraps": [
+        "bff",
+        "guard",
+        "rag",
+        "agent",
+        "resilience",
+        "mcp",
+        "a2a",
+        "models"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "open",
+      "from": "learner",
+      "to": "spa",
+      "label": "打开教程",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "switch-stage",
+      "from": "spa",
+      "to": "stages",
+      "label": "切换六个关卡",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "stage-bff",
+      "from": "stages",
+      "to": "bff",
+      "label": "fetch /api/*（REST / SSE）",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "bff-models",
+      "from": "bff",
+      "to": "models",
+      "label": "按 tier 解析并流式生成",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "models-providers",
+      "from": "models",
+      "to": "providers",
+      "label": "在线模式调用 OpenAI"
+    },
+    {
+      "id": "bff-guard",
+      "from": "bff",
+      "to": "guard",
+      "label": "聊天先经注入检查"
+    },
+    {
+      "id": "bff-rag",
+      "from": "bff",
+      "to": "rag",
+      "label": "文档 CRUD / 检索 / 可选增强"
+    },
+    {
+      "id": "bff-agent",
+      "from": "bff",
+      "to": "agent",
+      "label": "工具循环 / 审批 / 审计"
+    },
+    {
+      "id": "bff-resilience",
+      "from": "bff",
+      "to": "resilience",
+      "label": "模拟故障 / 查询链路"
+    },
+    {
+      "id": "bff-mcp",
+      "from": "bff",
+      "to": "mcp",
+      "label": "POST /api/mcp"
+    },
+    {
+      "id": "bff-a2a",
+      "from": "bff",
+      "to": "a2a",
+      "label": "Agent 与任务 REST"
+    },
+    {
+      "id": "mcp-rag",
+      "from": "mcp",
+      "to": "rag",
+      "label": "tools/call 调用检索"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主路径",
+      "items": [
+        "浏览器加载 SPA 并切换六关卡 → 关卡 fetch /api/* → Vite 插件内 BFF 路由 → 解析模型并 streamText 流式返回"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "关卡与协议",
+      "items": [
+        "ChatStage 用 DefaultChatTransport 对接 /api/chat；RAG 关卡把 stage 设为 rag 在服务端检索增强",
+        "Agent 关卡执行 L0-L2 工具循环，L2 触发审批工单，审批后继续；协议关卡直接调 /api/mcp 与 /api/a2a",
+        "无 OPENAI_API_KEY 时进入离线演示模式，由 mockModel 实现 LanguageModelV2 确定性输出"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "范围与待确认",
+      "items": [
+        "RAG 文档、任务、审批、审计与 trace 全部保存在进程内存，重启即清空",
+        "费用表为教学示例值；部署与生产持久化不在源码内；server/index.ts 可在 :8787 独立启动同一 BFF"
+      ]
+    }
+  ]
+}

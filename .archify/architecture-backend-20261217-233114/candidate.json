@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Go 后端服务 · 高层架构",
+    "output": ".archify/architecture-backend-20261217-233114/backend.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/KMaybe01/interview-demo.git",
+      "revision": "210f7ce28961b4b0b634e1543e82fd67e6f78072"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "前端与调用方",
+      "sublabel": "Bearer JWT · /api/*",
+      "pos": [500, 40],
+      "size": [135, 60]
+    },
+    {
+      "id": "gateway",
+      "type": "backend",
+      "label": "Gin API 网关",
+      "sublabel": "CORS · 公共/受保护分组 · 响应缓存",
+      "tag": "Gin :8080",
+      "emphasis": true,
+      "pos": [460, 150],
+      "size": [216, 72],
+      "sources": [
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 89,
+          "end_line": 105
+        },
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 176,
+          "end_line": 190
+        },
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 303,
+          "end_line": 309
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "JWT 认证与刷新",
+      "sublabel": "双 Token · 刷新重放检测",
+      "tag": "AuthMiddleware",
+      "emphasis": true,
+      "pos": [491, 290],
+      "size": [153, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/auth/service.go",
+          "line": 105,
+          "end_line": 115
+        },
+        {
+          "path": "apps/backend/internal/auth/service.go",
+          "line": 242,
+          "end_line": 270
+        },
+        {
+          "path": "apps/backend/internal/auth/service.go",
+          "line": 337
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "type": "backend",
+      "label": "通用对话与记忆",
+      "sublabel": "/api/chat* · 内存对话记忆",
+      "pos": [60, 296],
+      "size": [166, 60],
+      "sources": [
+        {
+          "path": "apps/backend/internal/chat/handler.go",
+          "line": 82
+        },
+        {
+          "path": "apps/backend/internal/chat/handler.go",
+          "line": 189
+        },
+        {
+          "path": "apps/backend/internal/memory/service.go",
+          "line": 19,
+          "end_line": 26
+        }
+      ]
+    },
+    {
+      "id": "domains",
+      "type": "backend",
+      "label": "演示业务与告警模块",
+      "sublabel": "支付 / 上传 / GIS / Vitals / 告警",
+      "pos": [900, 296],
+      "size": [216, 60],
+      "sources": [
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 192,
+          "end_line": 200
+        },
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 232,
+          "end_line": 271
+        },
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 284,
+          "end_line": 286
+        }
+      ]
+    },
+    {
+      "id": "airouter",
+      "type": "backend",
+      "label": "AI 编排 airouter",
+      "sublabel": "Guard → RAG → 工具循环 → SSE",
+      "tag": "HITL",
+      "emphasis": true,
+      "pos": [475, 430],
+      "size": [185, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/airouter/service.go",
+          "line": 52,
+          "end_line": 58
+        },
+        {
+          "path": "apps/backend/internal/airouter/router.go",
+          "line": 26,
+          "end_line": 63
+        },
+        {
+          "path": "apps/backend/internal/airouter/runner.go",
+          "line": 198,
+          "end_line": 202
+        }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "database",
+      "label": "RAG 知识库",
+      "sublabel": "内存分块 · 关键词 + 向量 RRF",
+      "tag": "in-memory",
+      "pos": [40, 440],
+      "size": [185, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/knowledge/rag.go",
+          "line": 15,
+          "end_line": 24
+        },
+        {
+          "path": "apps/backend/internal/knowledge/rag.go",
+          "line": 204,
+          "end_line": 216
+        },
+        {
+          "path": "apps/backend/internal/knowledge/rag.go",
+          "line": 310,
+          "end_line": 348
+        }
+      ]
+    },
+    {
+      "id": "protocols",
+      "type": "backend",
+      "label": "MCP 与 A2A 服务",
+      "sublabel": "单端点 JSON-RPC · Agent Card / 任务",
+      "tag": "2026-07-28 / v1.0",
+      "pos": [850, 440],
+      "size": [229, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/airouter/router.go",
+          "line": 53,
+          "end_line": 64
+        },
+        {
+          "path": "apps/backend/internal/mcp/server.go",
+          "line": 232
+        },
+        {
+          "path": "apps/backend/internal/a2a/server.go",
+          "line": 51,
+          "end_line": 63
+        }
+      ]
+    },
+    {
+      "id": "obs",
+      "type": "backend",
+      "label": "可观测与评测",
+      "sublabel": "Trace 30min TTL · 评测 · Prompt",
+      "pos": [40, 590],
+      "size": [204, 60],
+      "sources": [
+        {
+          "path": "apps/backend/internal/obs/types.go",
+          "line": 133,
+          "end_line": 141
+        },
+        {
+          "path": "apps/backend/internal/obs/eval.go",
+          "line": 100,
+          "end_line": 109
+        },
+        {
+          "path": "apps/backend/internal/obs/prompt.go",
+          "line": 175,
+          "end_line": 176
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "backend",
+      "label": "LLM Provider 注册表",
+      "sublabel": "多供应商 · 熔断回退 · offline 降级",
+      "tag": "Fallback",
+      "emphasis": true,
+      "pos": [456, 590],
+      "size": [223, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/llm/registry.go",
+          "line": 276,
+          "end_line": 290
+        },
+        {
+          "path": "apps/backend/internal/llm/resilience.go",
+          "line": 175,
+          "end_line": 185
+        },
+        {
+          "path": "apps/backend/internal/llm/offline.go",
+          "line": 12,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "工具注册与审批",
+      "sublabel": "L0-L3 · 参数沙箱 · 审批工单",
+      "tag": "HITL",
+      "pos": [880, 590],
+      "size": [179, 72],
+      "sources": [
+        {
+          "path": "apps/backend/internal/tool/registry.go",
+          "line": 126,
+          "end_line": 147
+        },
+        {
+          "path": "apps/backend/internal/tool/sandbox.go",
+          "line": 64
+        },
+        {
+          "path": "apps/backend/internal/tool/sandbox.go",
+          "line": 340,
+          "end_line": 348
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "cloud",
+      "label": "上游模型服务",
+      "sublabel": "OpenAI / DeepSeek / Gemini / Qwen / Ollama",
+      "pos": [440, 740],
+      "size": [256, 60],
+      "sources": [
+        {
+          "path": "apps/backend/internal/llm/registry.go",
+          "line": 287,
+          "end_line": 290
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Go 进程（apps/backend）",
+      "wraps": [
+        "gateway",
+        "auth",
+        "airouter",
+        "tools",
+        "llm",
+        "rag",
+        "obs",
+        "protocols",
+        "chat",
+        "domains"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-gateway",
+      "from": "client",
+      "to": "gateway",
+      "label": "Bearer 访问 /api/*",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "gateway-auth",
+      "from": "gateway",
+      "to": "auth",
+      "label": "登录 / 刷新 / 鉴权中间件",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "auth-airouter",
+      "from": "auth",
+      "to": "airouter",
+      "label": "鉴权通过后进入 /api/ai/*",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "airouter-llm",
+      "from": "airouter",
+      "to": "llm",
+      "label": "解析模型 / 流式调用",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "llm-providers",
+      "from": "llm",
+      "to": "providers",
+      "label": "按环境变量调用供应商"
+    },
+    {
+      "id": "airouter-rag",
+      "from": "airouter",
+      "to": "rag",
+      "label": "HybridSearch 召回 TopK"
+    },
+    {
+      "id": "airouter-tools",
+      "from": "airouter",
+      "to": "tools",
+      "label": "工具循环 / 审批工单"
+    },
+    {
+      "id": "airouter-obs",
+      "from": "airouter",
+      "to": "obs",
+      "label": "Trace / Run / 审计记录"
+    },
+    {
+      "id": "airouter-protocols",
+      "from": "airouter",
+      "to": "protocols",
+      "label": "挂载 /mcp 与 /a2a"
+    },
+    {
+      "id": "protocols-tools",
+      "from": "protocols",
+      "to": "tools",
+      "label": "MCP 适配工具注册表"
+    },
+    {
+      "id": "auth-chat",
+      "from": "auth",
+      "to": "chat",
+      "label": "受保护的 /api/chat*"
+    },
+    {
+      "id": "auth-domains",
+      "from": "auth",
+      "to": "domains",
+      "label": "受保护演示域路由"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主路径",
+      "items": [
+        "调用方带 Bearer 访问 /api/ai/* → Gin 鉴权 → airouter 编排（输入 Guard、可选 RAG、模型路由、工具循环/HITL、输出 Guard）→ 以 SSE 返回事件流"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "关键机制",
+      "items": [
+        "JWT 双 Token：refresh 通过 MarkIfUnused 检测重放；CORS 默认禁用，由 CORS_ORIGIN 显式配置",
+        "LLM 供应商按环境变量注册（OpenAI / DeepSeek / Gemini / Qwen / Ollama），失败时熔断并回退，最终可降级到 offline degraded",
+        "工具分 L0-L3 权限档位并带参数沙箱、审计与审批工单；MCP 2026-07-28 单端点与 A2A v1.0 挂载在 /api/ai 下"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "范围与待确认",
+      "items": [
+        "知识库、对话记忆、Trace、审批工单、评测与 A2A 任务均保存在进程内存，重启清空；仓库内未见外部数据库",
+        "未配置 JWT_SECRET 或 AUTH_PASSWORD 时启动期随机生成并打印日志；生产部署、反向代理与外部网关不在仓库内"
+      ]
+    }
+  ]
+}

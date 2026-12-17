@@ -1,0 +1,456 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Frontend 演示平台 · 高层架构",
+    "output": ".archify/architecture-frontend-20261217-232600/frontend.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/KMaybe01/interview-demo.git",
+      "revision": "210f7ce28961b4b0b634e1543e82fd67e6f78072"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "浏览器用户",
+      "sublabel": "桌面 / 移动端",
+      "pos": [
+        528,
+        40
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "shell",
+      "type": "frontend",
+      "label": "SPA 运行时",
+      "sublabel": "React 19 · Router · AntD",
+      "tag": "StyleProvider",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/frontend/src/main.tsx",
+          "line": 13,
+          "end_line": 22
+        },
+        {
+          "path": "apps/frontend/src/App.tsx",
+          "line": 27,
+          "end_line": 36
+        }
+      ],
+      "pos": [
+        520,
+        160
+      ],
+      "size": [
+        176,
+        72
+      ]
+    },
+    {
+      "id": "login",
+      "type": "frontend",
+      "label": "登录页",
+      "sublabel": "POST /api/auth/login",
+      "tag": "JWT",
+      "sources": [
+        {
+          "path": "apps/frontend/src/pages/Login.tsx",
+          "line": 43,
+          "end_line": 64
+        },
+        {
+          "path": "apps/frontend/src/stores/authStore.ts",
+          "line": 43,
+          "end_line": 58
+        }
+      ],
+      "pos": [
+        880,
+        300
+      ],
+      "size": [
+        160,
+        72
+      ]
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "认证与路由守卫",
+      "sublabel": "未登录重定向 /login",
+      "tag": "AuthGuard",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/frontend/src/components/AuthGuard.tsx",
+          "line": 4,
+          "end_line": 11
+        },
+        {
+          "path": "apps/frontend/src/utils/token.ts",
+          "line": 38,
+          "end_line": 41
+        },
+        {
+          "path": "apps/frontend/src/stores/authStore.ts",
+          "line": 24,
+          "end_line": 41
+        }
+      ],
+      "pos": [
+        520,
+        300
+      ],
+      "size": [
+        176,
+        72
+      ]
+    },
+    {
+      "id": "layout",
+      "type": "frontend",
+      "label": "主布局与侧边栏",
+      "sublabel": "由 routes 生成菜单",
+      "sources": [
+        {
+          "path": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 51,
+          "end_line": 59
+        },
+        {
+          "path": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 93,
+          "end_line": 101
+        }
+      ],
+      "pos": [
+        520,
+        440
+      ],
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "frontend",
+      "label": "15 个演示页面",
+      "sublabel": "React.lazy 按路由拆包",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/frontend/src/routes/index.tsx",
+          "line": 27,
+          "end_line": 119
+        },
+        {
+          "path": "apps/frontend/src/App.tsx",
+          "line": 50,
+          "end_line": 67
+        }
+      ],
+      "pos": [
+        520,
+        570
+      ],
+      "size": [
+        176,
+        60
+      ]
+    },
+    {
+      "id": "api",
+      "type": "frontend",
+      "label": "API 客户端",
+      "sublabel": "Axios /api · Bearer 注入",
+      "tag": "401 单飞刷新",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/frontend/src/utils/fetchClient.ts",
+          "line": 110,
+          "end_line": 135
+        },
+        {
+          "path": "apps/frontend/src/utils/fetchClient.ts",
+          "line": 137,
+          "end_line": 180
+        },
+        {
+          "path": "apps/frontend/src/utils/fetchClient.ts",
+          "line": 230,
+          "end_line": 257
+        }
+      ],
+      "pos": [
+        520,
+        700
+      ],
+      "size": [
+        176,
+        72
+      ]
+    },
+    {
+      "id": "workers",
+      "type": "frontend",
+      "label": "Web Workers",
+      "sublabel": "合并 / 解密 / SHA-256",
+      "sources": [
+        {
+          "path": "apps/frontend/src/pages/WebWorkerMerge.tsx",
+          "line": 141
+        },
+        {
+          "path": "apps/frontend/src/pages/LogStream.tsx",
+          "line": 197
+        },
+        {
+          "path": "apps/frontend/src/pages/ChunkedUpload.tsx",
+          "line": 128
+        }
+      ],
+      "pos": [
+        230,
+        570
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "monitor",
+      "type": "frontend",
+      "label": "监控与 Web Vitals",
+      "sublabel": "3s 批上报 /api/vitals",
+      "tag": "shared-monitor",
+      "sources": [
+        {
+          "path": "apps/frontend/src/main.tsx",
+          "line": 6,
+          "end_line": 11
+        },
+        {
+          "path": "apps/frontend/src/utils/vitalsReporter.ts",
+          "line": 19,
+          "end_line": 29
+        },
+        {
+          "path": "apps/frontend/src/monitor/index.ts",
+          "line": 32,
+          "end_line": 39
+        }
+      ],
+      "pos": [
+        60,
+        160
+      ],
+      "size": [
+        176,
+        72
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "浏览器本地存储",
+      "sublabel": "access / refresh Token",
+      "tag": "localStorage",
+      "sources": [
+        {
+          "path": "apps/frontend/src/utils/token.ts",
+          "line": 1,
+          "end_line": 20
+        }
+      ],
+      "pos": [
+        880,
+        440
+      ],
+      "size": [
+        176,
+        72
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "backend",
+      "label": "Go 后端 API",
+      "sublabel": "REST / SSE / WebSocket",
+      "sources": [
+        {
+          "path": "apps/frontend/vite.config.ts",
+          "line": 41,
+          "end_line": 52
+        },
+        {
+          "path": "apps/backend/cmd/server/main.go",
+          "line": 176,
+          "end_line": 190
+        }
+      ],
+      "pos": [
+        528,
+        850
+      ],
+      "size": [
+        160,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "浏览器运行时（apps/frontend）",
+      "wraps": [
+        "shell",
+        "login",
+        "guard",
+        "layout",
+        "pages",
+        "api",
+        "workers",
+        "monitor",
+        "storage"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "open-app",
+      "from": "user",
+      "to": "shell",
+      "label": "加载 SPA",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "shell-guard",
+      "from": "shell",
+      "to": "guard",
+      "label": "匹配受保护路由",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "guard-login",
+      "from": "guard",
+      "to": "login",
+      "label": "未登录重定向"
+    },
+    {
+      "id": "login-api",
+      "from": "login",
+      "to": "api",
+      "label": "POST /api/auth/login"
+    },
+    {
+      "id": "login-storage",
+      "from": "login",
+      "to": "storage",
+      "label": "写入双 Token"
+    },
+    {
+      "id": "guard-storage",
+      "from": "guard",
+      "to": "storage",
+      "label": "读取登录态"
+    },
+    {
+      "id": "guard-layout",
+      "from": "guard",
+      "to": "layout",
+      "label": "已登录放行",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "layout-pages",
+      "from": "layout",
+      "to": "pages",
+      "label": "渲染当前页面",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "pages-api",
+      "from": "pages",
+      "to": "api",
+      "label": "调用 /api/*",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "api-backend",
+      "from": "api",
+      "to": "backend",
+      "label": "HTTP / SSE / WS",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "api-storage",
+      "from": "api",
+      "to": "storage",
+      "label": "刷新并重写 Token"
+    },
+    {
+      "id": "pages-workers",
+      "from": "pages",
+      "to": "workers",
+      "label": "派发计算任务"
+    },
+    {
+      "id": "shell-monitor",
+      "from": "shell",
+      "to": "monitor",
+      "label": "启动埋点"
+    },
+    {
+      "id": "monitor-api",
+      "from": "monitor",
+      "to": "api",
+      "label": "上报 Vitals"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主路径",
+      "items": [
+        "打开 SPA → 未登录重定向 /login → 换取双 Token → 进入主布局 → 懒加载演示页 → /api/* 请求到 Go 后端"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "前端机制",
+      "items": [
+        "Axios 请求拦截注入 Bearer；401 时单飞刷新并重放原请求",
+        "SSE 场景通过 authFetch 携带 Authorization 并流式读取",
+        "Web Worker 承担排序合并、日志解密与分片哈希"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "范围与待确认",
+      "items": [
+        "生产部署与反向代理不在 apps/frontend 源码内；:8080 仅来自 dev 代理配置",
+        "Go 后端与共享包只作为依赖边界出现，未展开内部实现"
+      ]
+    }
+  ]
+}

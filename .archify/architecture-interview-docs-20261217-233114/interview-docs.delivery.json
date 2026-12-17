@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "685e103b-79cc-4f82-a1d6-158a44320544",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\code\\React\\interview-demo\\.archify\\architecture-interview-docs-20261217-233114\\candidate.json",
+  "output": "D:\\code\\React\\interview-demo\\.archify\\architecture-interview-docs-20261217-233114\\interview-docs.html",
+  "specification": {
+    "sha256": "dd9c67e1e717886384311073650fbc59a717ce5eb11e398bcd03346596a06de2",
+    "bytes": 8322
+  },
+  "artifact": {
+    "sha256": "f2aaeee5b433a6d5bf6e22129a3b1b1a2e66a764a9ba4a2e9672f1ac304eb39f",
+    "bytes": 964181
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "2d07a53c6c310c3b356ca5a3625dcc1243d7eae22f9c9ce49c1e3350ea172a41",
+    "findingsSha256": "5885125674c97e68b14d466aca9d50a2762631247813d0838c548a788cfda2f9"
+  },
+  "run": {
+    "locale": "zh-CN",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node C:\\Users\\16148\\.codebuddy\\skills\\archify\\bin\\archify.mjs start D:\\code\\React\\interview-demo --out d:\\code\\React\\interview-demo\\.archify\\code-analysis-repo-20261217-231037 --locale zh-CN --language ts --baseline d:\\code\\React\\interview-demo\\.archify\\code-analysis-repo-20261217-231037\\baseline.json --quality standard",
+      "shell": "cmd.exe"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 1
+      },
+      {
+        "adapter": "java",
+        "files": 1
+      },
+      {
+        "adapter": "go",
+        "files": 122
+      },
+      {
+        "adapter": "rust",
+        "files": 1
+      }
+    ],
+    "boundaries": null
+  }
+}

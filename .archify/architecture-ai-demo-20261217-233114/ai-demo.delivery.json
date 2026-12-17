@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d1005c5c-063f-41f8-88bf-924d981fd9b7",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\code\\React\\interview-demo\\.archify\\architecture-ai-demo-20261217-233114\\candidate.json",
+  "output": "D:\\code\\React\\interview-demo\\.archify\\architecture-ai-demo-20261217-233114\\ai-demo.html",
+  "specification": {
+    "sha256": "5b3b6bfd513101e83d5eab12e44e18e54ca9828125d533d3b3cd7208e0f75424",
+    "bytes": 8976
+  },
+  "artifact": {
+    "sha256": "f9c36d395f8da34797b6253329d4f39707f59de901d4756c0fff6d07cd29b515",
+    "bytes": 968307
+  }
+}

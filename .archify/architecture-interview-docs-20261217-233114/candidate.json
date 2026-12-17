@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Interview Docs 文档站 · 高层架构",
+    "output": ".archify/architecture-interview-docs-20261217-233114/interview-docs.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/KMaybe01/interview-demo.git",
+      "revision": "210f7ce28961b4b0b634e1543e82fd67e6f78072"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "reader",
+      "type": "external",
+      "label": "读者",
+      "sublabel": "桌面 / 移动浏览器"
+    },
+    {
+      "id": "shell",
+      "type": "frontend",
+      "label": "文档站 SPA",
+      "sublabel": "React 19 · HashRouter",
+      "tag": "ErrorBoundary",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/main.tsx",
+          "line": 10,
+          "end_line": 15
+        },
+        {
+          "path": "apps/interview-docs/src/App.tsx",
+          "line": 32,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "docPage",
+      "type": "frontend",
+      "label": "文档阅读页",
+      "sublabel": "虚拟滚动 · 大纲 · 上下篇",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/components/DocPage.tsx",
+          "line": 221,
+          "end_line": 225
+        },
+        {
+          "path": "apps/interview-docs/src/components/DocVirtualScroll.tsx",
+          "line": 10,
+          "end_line": 18
+        },
+        {
+          "path": "apps/interview-docs/src/utils/split-markdown.ts",
+          "line": 19,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "type": "frontend",
+      "label": "内容索引与加载",
+      "sublabel": "import.meta.glob · ?raw",
+      "tag": "docUrls",
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/data/docUrls.ts",
+          "line": 1,
+          "end_line": 4
+        },
+        {
+          "path": "apps/interview-docs/src/data/docUrls.ts",
+          "line": 19,
+          "end_line": 30
+        },
+        {
+          "path": "apps/interview-docs/src/data/content.ts",
+          "line": 16,
+          "end_line": 28
+        }
+      ]
+    },
+    {
+      "id": "markdown",
+      "type": "frontend",
+      "label": "Markdown 渲染器",
+      "sublabel": "GFM · 代码高亮 · 懒加载 Mermaid",
+      "tag": "react-markdown",
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/components/MarkdownRenderer.tsx",
+          "line": 19,
+          "end_line": 20
+        },
+        {
+          "path": "apps/interview-docs/src/components/MarkdownRenderer.tsx",
+          "line": 183,
+          "end_line": 199
+        },
+        {
+          "path": "apps/interview-docs/src/components/MarkdownRenderer.tsx",
+          "line": 293,
+          "end_line": 295
+        }
+      ]
+    },
+    {
+      "id": "mermaid",
+      "type": "frontend",
+      "label": "Mermaid 图表",
+      "sublabel": "按需加载 · mermaid.render",
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/components/MermaidDiagram.tsx",
+          "line": 19,
+          "end_line": 33
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "frontend",
+      "label": "侧边栏与全文搜索",
+      "sublabel": "navigation.ts + 页面索引",
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/data/navigation.ts",
+          "line": 8
+        },
+        {
+          "path": "apps/interview-docs/src/components/Sidebar.tsx",
+          "line": 78,
+          "end_line": 79
+        },
+        {
+          "path": "apps/interview-docs/src/components/GlobalSearch.tsx",
+          "line": 68,
+          "end_line": 76
+        }
+      ]
+    },
+    {
+      "id": "version",
+      "type": "frontend",
+      "label": "版本更新提示",
+      "sublabel": "轮询同源 version.json",
+      "sources": [
+        {
+          "path": "apps/interview-docs/src/components/UpdateNotification.tsx",
+          "line": 11,
+          "end_line": 12
+        },
+        {
+          "path": "apps/interview-docs/src/components/UpdateNotification.tsx",
+          "line": 22,
+          "end_line": 28
+        },
+        {
+          "path": "apps/interview-docs/gen-version.mjs",
+          "line": 13,
+          "end_line": 16
+        }
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "cloud",
+      "label": "GitHub Pages 静态托管",
+      "sublabel": "dist · 无运行时后端 API",
+      "tag": "VITE_BASE_PATH",
+      "sources": [
+        {
+          "path": "apps/interview-docs/vite.config.ts",
+          "line": 6
+        },
+        {
+          "path": ".github/workflows/deploy-interview-docs.yml",
+          "line": 43,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "GitHub Actions 部署",
+      "sublabel": "main 改动触发 · deploy-pages",
+      "sources": [
+        {
+          "path": ".github/workflows/deploy-interview-docs.yml",
+          "line": 3,
+          "end_line": 9
+        },
+        {
+          "path": ".github/workflows/deploy-interview-docs.yml",
+          "line": 39,
+          "end_line": 41
+        },
+        {
+          "path": ".github/workflows/deploy-interview-docs.yml",
+          "line": 56
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "浏览器运行时（apps/interview-docs）",
+      "wraps": [
+        "shell",
+        "docPage",
+        "content",
+        "markdown",
+        "mermaid",
+        "search",
+        "version"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "open",
+      "from": "reader",
+      "to": "shell",
+      "label": "打开文档站",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "route-doc",
+      "from": "shell",
+      "to": "docPage",
+      "label": "HashRouter 匹配路径",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "load-content",
+      "from": "docPage",
+      "to": "content",
+      "label": "loadContent(pathname)",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "render-md",
+      "from": "content",
+      "to": "markdown",
+      "label": "章节 Markdown 交渲染",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "md-mermaid",
+      "from": "markdown",
+      "to": "mermaid",
+      "label": "mermaid 代码块懒渲染"
+    },
+    {
+      "id": "shell-search",
+      "from": "shell",
+      "to": "search",
+      "label": "导航与搜索入口"
+    },
+    {
+      "id": "search-doc",
+      "from": "search",
+      "to": "docPage",
+      "label": "定位目标文档章节"
+    },
+    {
+      "id": "shell-version",
+      "from": "shell",
+      "to": "version",
+      "label": "检查更新"
+    },
+    {
+      "id": "version-pages",
+      "from": "version",
+      "to": "pages",
+      "label": "拉取 version.json"
+    },
+    {
+      "id": "pages-shell",
+      "from": "pages",
+      "to": "shell",
+      "label": "托管 dist 静态资源"
+    },
+    {
+      "id": "ci-pages",
+      "from": "ci",
+      "to": "pages",
+      "label": "构建并发布 Pages"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主路径",
+      "items": [
+        "读者打开静态站点 → HashRouter 匹配文档路径 → loadContent 读取 ?raw Markdown → 分节虚拟滚动渲染 → 代码高亮与 Mermaid 图表按需生成"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "内容与导航",
+      "items": [
+        "import.meta.glob 自动发现 docs/S1-S6 下全部 Markdown；侧边栏 navigation.ts 由人工维护",
+        "全局搜索基于 navigation 页面索引匹配并跳转到对应文档哈希",
+        "站点完全静态，运行时没有后端 API 调用；更新提示只拉取同源 version.json"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "范围与待确认",
+      "items": [
+        "GitHub Actions 在 main 分支 apps/interview-docs 变更时，以 VITE_BASE_PATH 构建并发布 dist 到 GitHub Pages",
+        "gen-version.mjs 写入 version.json 并复制 index.html 为 404.html；其他部署方式不在本仓库配置内"
+      ]
+    }
+  ]
+}

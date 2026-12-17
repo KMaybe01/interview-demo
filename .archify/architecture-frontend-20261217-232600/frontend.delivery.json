@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1da621a9-ae09-4440-98e5-9f75609ac644",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\code\\React\\interview-demo\\.archify\\architecture-frontend-20261217-232600\\candidate.json",
+  "output": "D:\\code\\React\\interview-demo\\.archify\\architecture-frontend-20261217-232600\\frontend.html",
+  "specification": {
+    "sha256": "cd6e2599f10b5877ba99fd9a6bafa9dc27dc928e967a74f3599bc90ac27b5cb0",
+    "bytes": 9577
+  },
+  "artifact": {
+    "sha256": "217b61c4820ceca1f4973c847719499b5f979ab1c0d25d07636efc38352c0b0c",
+    "bytes": 968416
+  }
+}

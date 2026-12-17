@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI Demo 演示台 · 高层架构",
+    "output": ".archify/architecture-ai-demo-20261217-233114/ai-demo.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/KMaybe01/interview-demo.git",
+      "revision": "210f7ce28961b4b0b634e1543e82fd67e6f78072"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "演示用户",
+      "sublabel": "桌面浏览器",
+      "pos": [492, 40],
+      "size": [192, 60]
+    },
+    {
+      "id": "shell",
+      "type": "frontend",
+      "label": "演示台 SPA",
+      "sublabel": "8 选项卡 · React 19",
+      "tag": "XProvider",
+      "emphasis": true,
+      "pos": [484, 160],
+      "size": [208, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 28,
+          "end_line": 35
+        },
+        {
+          "path": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 69,
+          "end_line": 76
+        },
+        {
+          "path": "apps/ai-demo/src/App.tsx",
+          "line": 55,
+          "end_line": 68
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "流式对话 AIChat",
+      "sublabel": "SSE 流 · RAG · HITL",
+      "tag": "streamChat",
+      "emphasis": true,
+      "pos": [80, 330],
+      "size": [156, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 235
+        },
+        {
+          "path": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 325
+        },
+        {
+          "path": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 465
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "type": "frontend",
+      "label": "业务演示面板",
+      "sublabel": "知识库 / 模型 / 智能体 / 控制台",
+      "pos": [280, 336],
+      "size": [216, 60],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/components/KnowledgeBase.tsx",
+          "line": 102
+        },
+        {
+          "path": "apps/ai-demo/src/components/Models.tsx",
+          "line": 64
+        },
+        {
+          "path": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 149,
+          "end_line": 154
+        }
+      ]
+    },
+    {
+      "id": "protocol",
+      "type": "frontend",
+      "label": "协议控制台",
+      "sublabel": "MCP discover · A2A 任务",
+      "tag": "MCP / A2A",
+      "pos": [560, 330],
+      "size": [153, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/components/ProtocolConsole.tsx",
+          "line": 74
+        },
+        {
+          "path": "apps/ai-demo/src/components/ProtocolConsole.tsx",
+          "line": 94
+        },
+        {
+          "path": "apps/ai-demo/src/components/ProtocolConsole.tsx",
+          "line": 283
+        }
+      ]
+    },
+    {
+      "id": "observability",
+      "type": "frontend",
+      "label": "LLMOps 可观测",
+      "sublabel": "指标 · 链路 · 评测 · Prompt",
+      "pos": [820, 336],
+      "size": [192, 60],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/components/Observability.tsx",
+          "line": 103
+        },
+        {
+          "path": "apps/ai-demo/src/components/Observability.tsx",
+          "line": 107
+        },
+        {
+          "path": "apps/ai-demo/src/components/Observability.tsx",
+          "line": 109
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "frontend",
+      "label": "API 与 SSE 客户端",
+      "sublabel": "aiApi / aiStream / authFetch",
+      "tag": "REST + SSE",
+      "emphasis": true,
+      "pos": [484, 540],
+      "size": [200, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/services/aiApi.ts",
+          "line": 46
+        },
+        {
+          "path": "apps/ai-demo/src/services/aiApi.ts",
+          "line": 184,
+          "end_line": 211
+        },
+        {
+          "path": "apps/ai-demo/src/services/aiStream.ts",
+          "line": 63,
+          "end_line": 92
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "登录与 Token 刷新",
+      "sublabel": "localStorage 双 Token",
+      "tag": "authFetch",
+      "pos": [820, 720],
+      "size": [216, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/services/auth.ts",
+          "line": 87,
+          "end_line": 100
+        },
+        {
+          "path": "apps/ai-demo/src/services/auth.ts",
+          "line": 107,
+          "end_line": 131
+        }
+      ]
+    },
+    {
+      "id": "chatStore",
+      "type": "database",
+      "label": "对话历史存储",
+      "sublabel": "localStorage · chat_conversations",
+      "tag": "localStorage",
+      "pos": [80, 720],
+      "size": [216, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/src/stores/chatStore.ts",
+          "line": 71
+        },
+        {
+          "path": "apps/ai-demo/src/stores/chatStore.ts",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "backend",
+      "label": "Go 后端 /api/ai/*",
+      "sublabel": "REST · SSE · MCP · A2A",
+      "tag": "Go + Gin",
+      "pos": [484, 880],
+      "size": [200, 72],
+      "sources": [
+        {
+          "path": "apps/ai-demo/vite.config.ts",
+          "line": 42,
+          "end_line": 44
+        },
+        {
+          "path": "apps/backend/internal/airouter/router.go",
+          "line": 26,
+          "end_line": 64
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "浏览器运行时（apps/ai-demo）",
+      "wraps": [
+        "shell",
+        "chat",
+        "workspace",
+        "protocol",
+        "observability",
+        "api",
+        "auth",
+        "chatStore"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "open",
+      "from": "user",
+      "to": "shell",
+      "label": "打开演示台",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "tab-chat",
+      "from": "shell",
+      "to": "chat",
+      "label": "渲染对话选项卡",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "chat-api",
+      "from": "chat",
+      "to": "api",
+      "label": "调用 streamChat / HITL",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "api-backend",
+      "from": "api",
+      "to": "backend",
+      "label": "HTTP + SSE /api/ai/*",
+      "variant": "emphasis",
+      "emphasis": true
+    },
+    {
+      "id": "tab-workspace",
+      "from": "shell",
+      "to": "workspace",
+      "label": "切换业务选项卡"
+    },
+    {
+      "id": "tab-protocol",
+      "from": "shell",
+      "to": "protocol",
+      "label": "切换协议控制台"
+    },
+    {
+      "id": "tab-observability",
+      "from": "shell",
+      "to": "observability",
+      "label": "切换 LLMOps"
+    },
+    {
+      "id": "shell-auth",
+      "from": "shell",
+      "to": "auth",
+      "label": "登录 / 登出"
+    },
+    {
+      "id": "workspace-api",
+      "from": "workspace",
+      "to": "api",
+      "label": "知识库 / 模型 / 智能体 API"
+    },
+    {
+      "id": "protocol-api",
+      "from": "protocol",
+      "to": "api",
+      "label": "MCP JSON-RPC / A2A REST"
+    },
+    {
+      "id": "observability-api",
+      "from": "observability",
+      "to": "api",
+      "label": "指标 / 评测 / Prompt"
+    },
+    {
+      "id": "chat-store",
+      "from": "chat",
+      "to": "chatStore",
+      "label": "读写对话历史"
+    },
+    {
+      "id": "api-auth",
+      "from": "api",
+      "to": "auth",
+      "label": "authFetch 注入并刷新 Token"
+    },
+    {
+      "id": "auth-backend",
+      "from": "auth",
+      "to": "backend",
+      "label": "POST /api/auth/login|refresh"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主路径",
+      "items": [
+        "用户打开演示台 → 进入默认 AI 对话选项卡 → streamChat 流式调用 /api/ai/chat/stream → 经 authFetch 携带 Bearer → Go 后端返回 SSE 事件"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "交互与持久化",
+      "items": [
+        "8 个选项卡均为 React.lazy 按需加载，对话、知识库、模型、智能体、协议、LLMOps、控制台与 A2UI 各自独立",
+        "对话流支持 RAG 开关与 approval_required 人工确认，确认后调用 approvalAPI.resolve",
+        "对话历史保存在浏览器 localStorage 的 chat_conversations 键"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "范围与待确认",
+      "items": [
+        "A2UI 选项卡使用 @a2ui/react 与本地 demo 目录，未发现对应的后端 API 调用",
+        "Go 后端与模型供应商只作为依赖边界出现；生产部署与反向代理配置不在 apps/ai-demo 源码内"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2109 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "210f7ce28961b4b0b634e1543e82fd67e6f78072",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/KMaybe01/interview-demo.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "4927f109717af3df835a95d15bcefb3f33f0f149623c852a4106bc99f5a66b6c"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "typescript": "nested-source-roots-v2"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 97
+  },
+  "modules": [
+    {
+      "id": "agents-skills",
+      "label": ".agents/skills",
+      "path": ".agents/skills",
+      "files": 310,
+      "loc": 110807,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        ".agents/skills/archify/modules/code-analysis/core/index.mjs",
+        ".agents/skills/archify/modules/code-analysis/evaluate/index.mjs",
+        ".agents/skills/archify/modules/code-analysis/evaluate/rules/index.mjs"
+      ]
+    },
+    {
+      "id": "apps-ai-course",
+      "label": "apps/ai-course",
+      "path": "apps/ai-course",
+      "files": 15,
+      "loc": 2073,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/ai-course/shared/cost.ts",
+        "apps/ai-course/server/index.ts",
+        "apps/ai-course/server/a2a.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-course-src",
+      "label": "apps/ai-course/src",
+      "path": "apps/ai-course/src",
+      "files": 2,
+      "loc": 116,
+      "fanIn": 0,
+      "fanOut": 2,
+      "instability": 1,
+      "entry": [
+        "apps/ai-course/src/main.tsx",
+        "apps/ai-course/src/App.tsx"
+      ]
+    },
+    {
+      "id": "apps-ai-course-src-stages",
+      "label": "apps/ai-course/src/stages",
+      "path": "apps/ai-course/src/stages",
+      "files": 7,
+      "loc": 1550,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "apps/ai-course/src/stages/index.tsx",
+        "apps/ai-course/src/stages/01-chat/ChatStage.tsx",
+        "apps/ai-course/src/stages/02-rag/RagStage.tsx"
+      ]
+    },
+    {
+      "id": "apps-ai-course-src-ui",
+      "label": "apps/ai-course/src/ui",
+      "path": "apps/ai-course/src/ui",
+      "files": 1,
+      "loc": 88,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/ai-course/src/ui/styles.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-demo",
+      "label": "apps/ai-demo",
+      "path": "apps/ai-demo",
+      "files": 1,
+      "loc": 125,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "apps/ai-demo/vite.config.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src",
+      "label": "apps/ai-demo/src",
+      "path": "apps/ai-demo/src",
+      "files": 4,
+      "loc": 347,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "apps/ai-demo/src/AIDemo.tsx",
+        "apps/ai-demo/src/main.tsx",
+        "apps/ai-demo/src/App.tsx"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src-components",
+      "label": "apps/ai-demo/src/components",
+      "path": "apps/ai-demo/src/components",
+      "files": 10,
+      "loc": 5378,
+      "fanIn": 1,
+      "fanOut": 5,
+      "instability": 0.833,
+      "entry": [
+        "apps/ai-demo/src/components/A2UI.tsx",
+        "apps/ai-demo/src/components/AIChat.tsx",
+        "apps/ai-demo/src/components/Agents.tsx"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src-services",
+      "label": "apps/ai-demo/src/services",
+      "path": "apps/ai-demo/src/services",
+      "files": 4,
+      "loc": 946,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "apps/ai-demo/src/services/aiApi.ts",
+        "apps/ai-demo/src/services/api.ts",
+        "apps/ai-demo/src/services/auth.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src-stores",
+      "label": "apps/ai-demo/src/stores",
+      "path": "apps/ai-demo/src/stores",
+      "files": 2,
+      "loc": 242,
+      "fanIn": 2,
+      "fanOut": 2,
+      "instability": 0.5,
+      "entry": [
+        "apps/ai-demo/src/stores/chatStore.ts",
+        "apps/ai-demo/src/stores/themeStore.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src-types",
+      "label": "apps/ai-demo/src/types",
+      "path": "apps/ai-demo/src/types",
+      "files": 2,
+      "loc": 926,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/ai-demo/src/types/ai.ts",
+        "apps/ai-demo/src/types/index.ts"
+      ]
+    },
+    {
+      "id": "apps-ai-demo-src-utils",
+      "label": "apps/ai-demo/src/utils",
+      "path": "apps/ai-demo/src/utils",
+      "files": 8,
+      "loc": 723,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/ai-demo/src/utils/response-cache.ts",
+        "apps/ai-demo/src/utils/telemetry.ts",
+        "apps/ai-demo/src/utils/token-estimator.ts"
+      ]
+    },
+    {
+      "id": "apps-frontend",
+      "label": "apps/frontend",
+      "path": "apps/frontend",
+      "files": 1,
+      "loc": 131,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "apps/frontend/vite.config.ts"
+      ]
+    },
+    {
+      "id": "apps-frontend-src",
+      "label": "apps/frontend/src",
+      "path": "apps/frontend/src",
+      "files": 2,
+      "loc": 97,
+      "fanIn": 0,
+      "fanOut": 7,
+      "instability": 1,
+      "entry": [
+        "apps/frontend/src/main.tsx",
+        "apps/frontend/src/App.tsx"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-components",
+      "label": "apps/frontend/src/components",
+      "path": "apps/frontend/src/components",
+      "files": 15,
+      "loc": 1507,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "apps/frontend/src/components/AuthGuard.tsx",
+        "apps/frontend/src/components/GridDistortion.tsx",
+        "apps/frontend/src/components/PageTracker.tsx"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-layouts",
+      "label": "apps/frontend/src/layouts",
+      "path": "apps/frontend/src/layouts",
+      "files": 1,
+      "loc": 157,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "apps/frontend/src/layouts/MainLayout.tsx"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-monitor",
+      "label": "apps/frontend/src/monitor",
+      "path": "apps/frontend/src/monitor",
+      "files": 1,
+      "loc": 40,
+      "fanIn": 1,
+      "fanOut": 2,
+      "instability": 0.667,
+      "entry": [
+        "apps/frontend/src/monitor/index.ts"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-pages",
+      "label": "apps/frontend/src/pages",
+      "path": "apps/frontend/src/pages",
+      "files": 20,
+      "loc": 8905,
+      "fanIn": 2,
+      "fanOut": 4,
+      "instability": 0.667,
+      "entry": [
+        "apps/frontend/src/pages/AlertWebSocket.tsx",
+        "apps/frontend/src/pages/ChunkedUpload.tsx",
+        "apps/frontend/src/pages/Dashboard.tsx"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-routes",
+      "label": "apps/frontend/src/routes",
+      "path": "apps/frontend/src/routes",
+      "files": 1,
+      "loc": 119,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "apps/frontend/src/routes/index.tsx"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-stores",
+      "label": "apps/frontend/src/stores",
+      "path": "apps/frontend/src/stores",
+      "files": 8,
+      "loc": 564,
+      "fanIn": 5,
+      "fanOut": 3,
+      "instability": 0.375,
+      "entry": [
+        "apps/frontend/src/stores/index.ts",
+        "apps/frontend/src/stores/lruRouteStore.ts",
+        "apps/frontend/src/stores/alertStore.ts"
+      ]
+    },
+    {
+      "id": "apps-frontend-src-utils",
+      "label": "apps/frontend/src/utils",
+      "path": "apps/frontend/src/utils",
+      "files": 12,
+      "loc": 1401,
+      "fanIn": 6,
+      "fanOut": 2,
+      "instability": 0.25,
+      "entry": [
+        "apps/frontend/src/utils/fetchClient.ts",
+        "apps/frontend/src/utils/token.ts",
+        "apps/frontend/src/utils/rbac.ts"
+      ]
+    },
+    {
+      "id": "apps-interview-docs",
+      "label": "apps/interview-docs",
+      "path": "apps/interview-docs",
+      "files": 2,
+      "loc": 119,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "apps/interview-docs/gen-version.mjs",
+        "apps/interview-docs/vite.config.ts"
+      ]
+    },
+    {
+      "id": "apps-interview-docs-src",
+      "label": "apps/interview-docs/src",
+      "path": "apps/interview-docs/src",
+      "files": 3,
+      "loc": 90,
+      "fanIn": 0,
+      "fanOut": 1,
+      "instability": 1,
+      "entry": [
+        "apps/interview-docs/src/main.tsx",
+        "apps/interview-docs/src/App.tsx",
+        "apps/interview-docs/src/test-setup.ts"
+      ]
+    },
+    {
+      "id": "apps-interview-docs-src-components",
+      "label": "apps/interview-docs/src/components",
+      "path": "apps/interview-docs/src/components",
+      "files": 13,
+      "loc": 2374,
+      "fanIn": 1,
+      "fanOut": 4,
+      "instability": 0.8,
+      "entry": [
+        "apps/interview-docs/src/components/DocPage.tsx",
+        "apps/interview-docs/src/components/ErrorBoundary.tsx",
+        "apps/interview-docs/src/components/Header.tsx"
+      ]
+    },
+    {
+      "id": "apps-interview-docs-src-data",
+      "label": "apps/interview-docs/src/data",
+      "path": "apps/interview-docs/src/data",
+      "files": 4,
+      "loc": 783,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/interview-docs/src/data/content.ts",
+        "apps/interview-docs/src/data/docSequence.ts",
+        "apps/interview-docs/src/data/navigation.ts"
+      ]
+    },
+    {
+      "id": "apps-interview-docs-src-hooks",
+      "label": "apps/interview-docs/src/hooks",
+      "path": "apps/interview-docs/src/hooks",
+      "files": 2,
+      "loc": 158,
+      "fanIn": 1,
+      "fanOut": 1,
+      "instability": 0.5,
+      "entry": [
+        "apps/interview-docs/src/hooks/useSidebar.ts",
+        "apps/interview-docs/src/hooks/useTheme.ts"
+      ]
+    },
+    {
+      "id": "apps-interview-docs-src-utils",
+      "label": "apps/interview-docs/src/utils",
+      "path": "apps/interview-docs/src/utils",
+      "files": 2,
+      "loc": 105,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "apps/interview-docs/src/utils/slugify.ts",
+        "apps/interview-docs/src/utils/split-markdown.ts"
+      ]
+    },
+    {
+      "id": "changelog-config",
+      "label": "changelog.config.mjs",
+      "path": "",
+      "files": 1,
+      "loc": 23,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "changelog.config.mjs"
+      ]
+    },
+    {
+      "id": "commitlint-config",
+      "label": "commitlint.config.cjs",
+      "path": "",
+      "files": 1,
+      "loc": 27,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "commitlint.config.cjs"
+      ]
+    },
+    {
+      "id": "eslint-config",
+      "label": "eslint.config.mjs",
+      "path": "",
+      "files": 1,
+      "loc": 93,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "eslint.config.mjs"
+      ]
+    },
+    {
+      "id": "packages-shared-monitor-src",
+      "label": "packages/shared-monitor/src",
+      "path": "packages/shared-monitor/src",
+      "files": 10,
+      "loc": 1035,
+      "fanIn": 3,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "packages/shared-monitor/src/index.ts",
+        "packages/shared-monitor/src/apiMonitor.ts",
+        "packages/shared-monitor/src/bundleMonitor.ts"
+      ]
+    },
+    {
+      "id": "packages-shared-theme-src",
+      "label": "packages/shared-theme/src",
+      "path": "packages/shared-theme/src",
+      "files": 7,
+      "loc": 302,
+      "fanIn": 6,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "packages/shared-theme/src/index.ts",
+        "packages/shared-theme/src/ThemeToggle.tsx",
+        "packages/shared-theme/src/dom.ts"
+      ]
+    },
+    {
+      "id": "scripts",
+      "label": "scripts",
+      "path": "scripts",
+      "files": 1,
+      "loc": 199,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "scripts/check-docs-links.mjs"
+      ]
+    }
+  ],
+  "fileModules": {
+    ".agents/skills/archify-pr/bin/archify-pr.mjs": "agents-skills",
+    ".agents/skills/archify/bin/archify.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/artifact-commands.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/browser-evidence.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/compare-command.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-command.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-journal.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-ownership.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-paths.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-provenance.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-target-state.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/delivery-transaction.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/finalize-command.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/maintenance-commands.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/runtime.mjs": "agents-skills",
+    ".agents/skills/archify/bin/cli/staging.mjs": "agents-skills",
+    ".agents/skills/archify/bin/delivery-update.mjs": "agents-skills",
+    ".agents/skills/archify/bin/export-svg.mjs": "agents-skills",
+    ".agents/skills/archify/bin/finalize.mjs": "agents-skills",
+    ".agents/skills/archify/bin/open-artifact.mjs": "agents-skills",
+    ".agents/skills/archify/bin/preview.mjs": "agents-skills",
+    ".agents/skills/archify/bin/recover-output.mjs": "agents-skills",
+    ".agents/skills/archify/bin/update-notice.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-browser.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-constants.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-diagnostics.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-failure.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-metrics.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-observation.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-paths.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-run.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-state.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check-transaction.mjs": "agents-skills",
+    ".agents/skills/archify/bin/visual-check.mjs": "agents-skills",
+    ".agents/skills/archify/delta/architecture-delta.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/browser-check.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/charts.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/check.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/diagrams.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/diff.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/inline.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/layout.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/page-bundle.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/parse.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/patch.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/prepare.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/reader.js": "agents-skills",
+    ".agents/skills/archify/explainer/render.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/revision.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/sources.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/validate.mjs": "agents-skills",
+    ".agents/skills/archify/explainer/writing.mjs": "agents-skills",
+    ".agents/skills/archify/migrations/workflow-v2.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/analyze-run.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/check.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/drift.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/import-review.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/prepare.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/serve.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/task.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/verify-change.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/bin/verify-drift.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/diagnostics.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/glob.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/line-ranges.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/source-decoding.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/source-range.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/core/typescript-text.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/architecture/boundary.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/complexity/function.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/concentration.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/cycle-graph.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/cycle.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/hub.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/import-cycle.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/internal-leak.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/coupling/scc.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/redundancy/duplicate-block.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/evaluate/rules/redundancy/jscpd.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/c/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/cpp/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/go/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/calls.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/functions.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/imports.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/parse.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/projects.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/java/semantic.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/analyze.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/bindings.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/collect.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/declarations.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/facts.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/flow.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/source.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/py/syntax.ts": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/rust/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/diagnostics.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/files.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/git.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/glob.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/schema.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/semantics.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/shared/source-range.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/calls.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/functions.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/imported-calls.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/runtime-package-target.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/sdk.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/snapshot-host.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/extract/ts/syntax-walk.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/graphs/module.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/common.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/eslint.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/fingerprints.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/github-review.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/ruff.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/import/sarif.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/analysis.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/architecture-brief.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/architecture-drift.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/change-question.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/diagram-mapping.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/drift-capture.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/drift-input.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/drift-verification.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/duplicates.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/evidence.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/explain.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/external.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/git-sources.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/module-summary.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/output.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/pull-request-impact.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/pull-request.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/question-calls.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/question-incoming.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/review.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/snapshot.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/task-command.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/task-id.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/task.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/verification-context.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/verification-history.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/lib/verification.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/architecture-handoff.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/atlas.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client-assets.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client/atlas.js": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client/atlas3d.js": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client/drift.js": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client/overlay.js": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/client/verification.js": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/drift.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/i18n.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/inject.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/overview.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/page.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/pull-request-markdown.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/pull-request.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/source-changes.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/overlay/standalone.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/schemas/index.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/schemas/semantics.mjs": "agents-skills",
+    ".agents/skills/archify/modules/code-analysis/schemas/validate.mjs": "agents-skills",
+    ".agents/skills/archify/pr/attach-common.mjs": "agents-skills",
+    ".agents/skills/archify/pr/attach-gitlab.mjs": "agents-skills",
+    ".agents/skills/archify/pr/attach.mjs": "agents-skills",
+    ".agents/skills/archify/pr/build.mjs": "agents-skills",
+    ".agents/skills/archify/pr/cli.mjs": "agents-skills",
+    ".agents/skills/archify/pr/errors.mjs": "agents-skills",
+    ".agents/skills/archify/pr/manifest.mjs": "agents-skills",
+    ".agents/skills/archify/pr/markdown.mjs": "agents-skills",
+    ".agents/skills/archify/pr/metadata.mjs": "agents-skills",
+    ".agents/skills/archify/pr/preflight.mjs": "agents-skills",
+    ".agents/skills/archify/pr/story-svg.mjs": "agents-skills",
+    ".agents/skills/archify/recipes/scenarios.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-boundaries.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-compiler.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-composition.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-output.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-repairs.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-route-refinement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/architecture-validation.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/automatic-placement-candidates.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/automatic-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/crossed-leaf-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/frame-attachment-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/frame-lane-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/grid.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/junction-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/label-spacing-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/labels.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/parallel-path-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/render-architecture.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/routing-finished.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/routing-geometry.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/routing-readability.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/routing.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/straight-chain-placement.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/architecture/structured-subtree-candidates.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/class/render-class.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-compiler.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-labels.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-layout.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-proposals.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-repairs.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-routing.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-svg.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/dataflow-validation.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/joint-label-routing.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/label-capacity.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/render-dataflow.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/dataflow/stage-rows.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/erd-layout.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/erd-routing.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/erd-svg.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/erd-validation.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/grid.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/erd/render-erd.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/explainer/render-explainer.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/lifecycle/render-lifecycle.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/sequence/render-sequence.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/arrowhead.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/atomic-output.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/automatic-labels.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/brand-marks.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/change-marks.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/cli.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/desktop-readability.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/diagnostics.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/diagram-semantics.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/engineering-profiles.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/geometry.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/i18n.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/layout-report.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/legend.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/node-card-style.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/node-collections.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/output-path.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/owned-temp-directory.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/path-semantics.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/portable-path.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/reference-repair.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/repair-text.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/repository-evidence.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/repository-location.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/route-crossings.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/route-proposal-clearance.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/route-quality.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/sidecar-path.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/software-notices.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/spatial-grid.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/svg-bake.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/svg-export.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/svg-path-analysis.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/svg-semantics.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/svg-tags.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/text-fit.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/utils.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/shared/validator.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/timeline/render-timeline.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/tree/render-tree.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/waterfall/render-waterfall.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/render-workflow.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-compiler.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-layout.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-migration-geometry.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-pins.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-placement-repair.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-route-candidates.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-routing.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-svg.mjs": "agents-skills",
+    ".agents/skills/archify/renderers/workflow/workflow-validation.mjs": "agents-skills",
+    ".agents/skills/archify/scripts/check-render-output.mjs": "agents-skills",
+    ".agents/skills/archify/scripts/check-update.mjs": "agents-skills",
+    ".agents/skills/archify/scripts/delivery-update-child.mjs": "agents-skills",
+    ".agents/skills/archify/scripts/render-examples.mjs": "agents-skills",
+    ".agents/skills/archify/scripts/update-contract.mjs": "agents-skills",
+    ".agents/skills/archify/story/choreography-plan.mjs": "agents-skills",
+    ".agents/skills/archify/story/cli.mjs": "agents-skills",
+    ".agents/skills/archify/story/code-highlight.mjs": "agents-skills",
+    ".agents/skills/archify/story/component-stage.mjs": "agents-skills",
+    ".agents/skills/archify/story/native-motion.js": "agents-skills",
+    ".agents/skills/archify/story/output.mjs": "agents-skills",
+    ".agents/skills/archify/story/scope-field.js": "agents-skills",
+    ".agents/skills/archify/story/story-attachment.js": "agents-skills",
+    ".agents/skills/archify/story/story-attachment.mjs": "agents-skills",
+    ".agents/skills/archify/story/story-audio.js": "agents-skills",
+    ".agents/skills/archify/story/story-container.js": "agents-skills",
+    ".agents/skills/archify/story/story-export.js": "agents-skills",
+    ".agents/skills/archify/story/story-plan.mjs": "agents-skills",
+    ".agents/skills/archify/story/story-stage-html.mjs": "agents-skills",
+    ".agents/skills/archify/story/story-stage-runtime.js": "agents-skills",
+    ".agents/skills/archify/story/story-svg.mjs": "agents-skills",
+    ".agents/skills/archify/story/story.js": "agents-skills",
+    ".agents/skills/archify/story/svg-bake.mjs": "agents-skills",
+    ".agents/skills/archify/story/tool.mjs": "agents-skills",
+    ".agents/skills/brainstorming/scripts/helper.js": "agents-skills",
+    ".agents/skills/brainstorming/scripts/server.cjs": "agents-skills",
+    ".agents/skills/systematic-debugging/condition-based-waiting-example.ts": "agents-skills",
+    ".agents/skills/writing-skills/render-graphs.js": "agents-skills",
+    "apps/ai-course/server/a2a.ts": "apps-ai-course",
+    "apps/ai-course/server/agent.ts": "apps-ai-course",
+    "apps/ai-course/server/approvals.ts": "apps-ai-course",
+    "apps/ai-course/server/guard.ts": "apps-ai-course",
+    "apps/ai-course/server/handler.ts": "apps-ai-course",
+    "apps/ai-course/server/index.ts": "apps-ai-course",
+    "apps/ai-course/server/mcp.ts": "apps-ai-course",
+    "apps/ai-course/server/mockModel.ts": "apps-ai-course",
+    "apps/ai-course/server/models.ts": "apps-ai-course",
+    "apps/ai-course/server/obs.ts": "apps-ai-course",
+    "apps/ai-course/server/rag.ts": "apps-ai-course",
+    "apps/ai-course/server/resilience.ts": "apps-ai-course",
+    "apps/ai-course/server/tools.ts": "apps-ai-course",
+    "apps/ai-course/shared/cost.ts": "apps-ai-course",
+    "apps/ai-course/src/App.tsx": "apps-ai-course-src",
+    "apps/ai-course/src/main.tsx": "apps-ai-course-src",
+    "apps/ai-course/src/stages/01-chat/ChatStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/02-rag/RagStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/03-agent/AgentStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/04-prod/ProdStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/05-proto/ProtoStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/06-ui/UiStage.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/stages/index.tsx": "apps-ai-course-src-stages",
+    "apps/ai-course/src/ui/styles.ts": "apps-ai-course-src-ui",
+    "apps/ai-course/vite.config.ts": "apps-ai-course",
+    "apps/ai-demo/src/AIDemo.tsx": "apps-ai-demo-src",
+    "apps/ai-demo/src/App.tsx": "apps-ai-demo-src",
+    "apps/ai-demo/src/components/A2UI.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/AIChat.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/Agents.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/Dashboard.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/ErrorBoundary.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/KnowledgeBase.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/Login.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/Models.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/Observability.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/components/ProtocolConsole.tsx": "apps-ai-demo-src-components",
+    "apps/ai-demo/src/main.tsx": "apps-ai-demo-src",
+    "apps/ai-demo/src/services/aiApi.ts": "apps-ai-demo-src-services",
+    "apps/ai-demo/src/services/aiStream.ts": "apps-ai-demo-src-services",
+    "apps/ai-demo/src/services/api.ts": "apps-ai-demo-src-services",
+    "apps/ai-demo/src/services/auth.ts": "apps-ai-demo-src-services",
+    "apps/ai-demo/src/stores/chatStore.ts": "apps-ai-demo-src-stores",
+    "apps/ai-demo/src/stores/themeStore.ts": "apps-ai-demo-src-stores",
+    "apps/ai-demo/src/test-setup.ts": "apps-ai-demo-src",
+    "apps/ai-demo/src/types/ai.ts": "apps-ai-demo-src-types",
+    "apps/ai-demo/src/types/index.ts": "apps-ai-demo-src-types",
+    "apps/ai-demo/src/utils/context-manager.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/data-masker.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/error-handler.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/prompt-guard.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/response-cache.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/telemetry.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/text-splitter.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/src/utils/token-estimator.ts": "apps-ai-demo-src-utils",
+    "apps/ai-demo/vite.config.ts": "apps-ai-demo",
+    "apps/frontend/src/App.tsx": "apps-frontend-src",
+    "apps/frontend/src/components/AuthGuard.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/GridDistortion.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/PageTracker.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/PageTransition.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/DynamicForm.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/Renderer.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/ArrayField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/DateTimeField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/JsonField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/NumberField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/SelectField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/StringField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/fields/SwitchField.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/registry.tsx": "apps-frontend-src-components",
+    "apps/frontend/src/components/dynamic-form/types.ts": "apps-frontend-src-components",
+    "apps/frontend/src/layouts/MainLayout.tsx": "apps-frontend-src-layouts",
+    "apps/frontend/src/main.tsx": "apps-frontend-src",
+    "apps/frontend/src/monitor/index.ts": "apps-frontend-src-monitor",
+    "apps/frontend/src/pages/AlertWebSocket.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/ChunkedUpload.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/Dashboard.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/GisRendering.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/JsonSchemaForm.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/LogStream.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/Login.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/LruRouteCache.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/LruRouteCacheConfig.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/LruRouteCacheLogs.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/LruRouteCacheMonitor.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/MonitorDashboard.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/RbacPermission.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/RequestLoading.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/SseLogStream.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/TokenRefresh.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/TreeDataEngine.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/UniPay.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/WebWorkerMerge.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/pages/__mocks__/GisRendering.tsx": "apps-frontend-src-pages",
+    "apps/frontend/src/routes/index.tsx": "apps-frontend-src-routes",
+    "apps/frontend/src/stores/alertStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/authStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/index.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/lruRouteStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/monitorStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/requestLoadingStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/themeStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/stores/uploadStore.ts": "apps-frontend-src-stores",
+    "apps/frontend/src/utils/decrypt.worker.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/degradation.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/fetchClient.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/hash.worker.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/lru.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/merge.worker.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/rbac.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/requestResource.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/token.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/vitalsReporter.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/vitalsSnapshot.ts": "apps-frontend-src-utils",
+    "apps/frontend/src/utils/wsTransport.ts": "apps-frontend-src-utils",
+    "apps/frontend/vite.config.ts": "apps-frontend",
+    "apps/interview-docs/gen-version.mjs": "apps-interview-docs",
+    "apps/interview-docs/src/App.tsx": "apps-interview-docs-src",
+    "apps/interview-docs/src/components/DocPage.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/DocPageNav.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/DocVirtualScroll.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/ErrorBoundary.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/GlobalSearch.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/Header.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/HeroCanvas.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/HomePage.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/MarkdownRenderer.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/MermaidDiagram.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/Outline.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/Sidebar.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/components/UpdateNotification.tsx": "apps-interview-docs-src-components",
+    "apps/interview-docs/src/data/content.ts": "apps-interview-docs-src-data",
+    "apps/interview-docs/src/data/docSequence.ts": "apps-interview-docs-src-data",
+    "apps/interview-docs/src/data/docUrls.ts": "apps-interview-docs-src-data",
+    "apps/interview-docs/src/data/navigation.ts": "apps-interview-docs-src-data",
+    "apps/interview-docs/src/hooks/useSidebar.ts": "apps-interview-docs-src-hooks",
+    "apps/interview-docs/src/hooks/useTheme.ts": "apps-interview-docs-src-hooks",
+    "apps/interview-docs/src/main.tsx": "apps-interview-docs-src",
+    "apps/interview-docs/src/test-setup.ts": "apps-interview-docs-src",
+    "apps/interview-docs/src/utils/slugify.ts": "apps-interview-docs-src-utils",
+    "apps/interview-docs/src/utils/split-markdown.ts": "apps-interview-docs-src-utils",
+    "apps/interview-docs/vite.config.ts": "apps-interview-docs",
+    "changelog.config.mjs": "changelog-config",
+    "commitlint.config.cjs": "commitlint-config",
+    "eslint.config.mjs": "eslint-config",
+    "packages/shared-monitor/src/apiMonitor.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/bundleMonitor.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/degradation.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/errorMonitor.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/index.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/performanceMonitor.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/reportManager.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/statSDK.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/store.ts": "packages-shared-monitor-src",
+    "packages/shared-monitor/src/types.ts": "packages-shared-monitor-src",
+    "packages/shared-theme/src/ThemeToggle.tsx": "packages-shared-theme-src",
+    "packages/shared-theme/src/dom.ts": "packages-shared-theme-src",
+    "packages/shared-theme/src/hook.ts": "packages-shared-theme-src",
+    "packages/shared-theme/src/index.ts": "packages-shared-theme-src",
+    "packages/shared-theme/src/store.ts": "packages-shared-theme-src",
+    "packages/shared-theme/src/transition.tsx": "packages-shared-theme-src",
+    "packages/shared-theme/src/types.ts": "packages-shared-theme-src",
+    "scripts/check-docs-links.mjs": "scripts"
+  },
+  "edges": [
+    {
+      "from": "apps-ai-course-src",
+      "to": "apps-ai-course-src-stages",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-course/src/App.tsx",
+          "line": 2,
+          "to": "apps/ai-course/src/stages/index.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-course-src",
+      "to": "apps-ai-course-src-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-course/src/App.tsx",
+          "line": 3,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-course-src-stages",
+      "to": "apps-ai-course",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-course/src/stages/01-chat/ChatStage.tsx",
+          "line": 4,
+          "to": "apps/ai-course/shared/cost.ts"
+        },
+        {
+          "file": "apps/ai-course/src/stages/02-rag/RagStage.tsx",
+          "line": 4,
+          "to": "apps/ai-course/shared/cost.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-course-src-stages",
+      "to": "apps-ai-course-src-ui",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-course/src/stages/01-chat/ChatStage.tsx",
+          "line": 5,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        },
+        {
+          "file": "apps/ai-course/src/stages/02-rag/RagStage.tsx",
+          "line": 5,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        },
+        {
+          "file": "apps/ai-course/src/stages/03-agent/AgentStage.tsx",
+          "line": 2,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        },
+        {
+          "file": "apps/ai-course/src/stages/04-prod/ProdStage.tsx",
+          "line": 2,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        },
+        {
+          "file": "apps/ai-course/src/stages/05-proto/ProtoStage.tsx",
+          "line": 2,
+          "to": "apps/ai-course/src/ui/styles.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src",
+      "to": "apps-ai-demo-src-components",
+      "weight": 10,
+      "kinds": {
+        "dynamic": 8,
+        "eager": 2,
+        "lazy": 8,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 26,
+          "to": "apps/ai-demo/src/components/ErrorBoundary.tsx"
+        },
+        {
+          "file": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 28,
+          "to": "apps/ai-demo/src/components/A2UI.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 29,
+          "to": "apps/ai-demo/src/components/Agents.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 30,
+          "to": "apps/ai-demo/src/components/AIChat.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/ai-demo/src/AIDemo.tsx",
+          "line": 31,
+          "to": "apps/ai-demo/src/components/Dashboard.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src",
+      "to": "apps-ai-demo-src-services",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/App.tsx",
+          "line": 10,
+          "to": "apps/ai-demo/src/services/auth.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src",
+      "to": "apps-ai-demo-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/App.tsx",
+          "line": 17,
+          "to": "apps/ai-demo/src/stores/themeStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src",
+      "to": "packages-shared-theme-src",
+      "weight": 2,
+      "kinds": {
+        "eager": 1,
+        "static": 2,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/App.tsx",
+          "line": 3,
+          "to": "packages/shared-theme/src/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/App.tsx",
+          "line": 4,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-components",
+      "to": "apps-ai-demo-src",
+      "weight": 8,
+      "kinds": {
+        "eager": 8,
+        "static": 8
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/components/A2UI.tsx",
+          "line": 17,
+          "to": "apps/ai-demo/src/AIDemo.tsx"
+        },
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 28,
+          "to": "apps/ai-demo/src/AIDemo.tsx"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Agents.tsx",
+          "line": 43,
+          "to": "apps/ai-demo/src/AIDemo.tsx"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 32,
+          "to": "apps/ai-demo/src/AIDemo.tsx"
+        },
+        {
+          "file": "apps/ai-demo/src/components/KnowledgeBase.tsx",
+          "line": 39,
+          "to": "apps/ai-demo/src/AIDemo.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-components",
+      "to": "apps-ai-demo-src-services",
+      "weight": 11,
+      "kinds": {
+        "eager": 11,
+        "static": 11
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 29,
+          "to": "apps/ai-demo/src/services/aiApi.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 30,
+          "to": "apps/ai-demo/src/services/aiStream.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 31,
+          "to": "apps/ai-demo/src/services/api.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Agents.tsx",
+          "line": 44,
+          "to": "apps/ai-demo/src/services/api.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 33,
+          "to": "apps/ai-demo/src/services/aiApi.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-components",
+      "to": "apps-ai-demo-src-stores",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 32,
+          "to": "apps/ai-demo/src/stores/chatStore.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 35,
+          "to": "apps/ai-demo/src/stores/chatStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-components",
+      "to": "apps-ai-demo-src-types",
+      "weight": 7,
+      "kinds": {
+        "eager": 0,
+        "static": 7,
+        "typeOnly": 7
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 33,
+          "to": "apps/ai-demo/src/types/ai.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/components/AIChat.tsx",
+          "line": 42,
+          "to": "apps/ai-demo/src/types/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/components/Agents.tsx",
+          "line": 45,
+          "to": "apps/ai-demo/src/types/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/components/KnowledgeBase.tsx",
+          "line": 41,
+          "to": "apps/ai-demo/src/types/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/components/Models.tsx",
+          "line": 23,
+          "to": "apps/ai-demo/src/types/ai.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-components",
+      "to": "apps-ai-demo-src-utils",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/components/Agents.tsx",
+          "line": 53,
+          "to": "apps/ai-demo/src/utils/token-estimator.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 36,
+          "to": "apps/ai-demo/src/utils/response-cache.ts"
+        },
+        {
+          "file": "apps/ai-demo/src/components/Dashboard.tsx",
+          "line": 37,
+          "to": "apps/ai-demo/src/utils/telemetry.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-services",
+      "to": "apps-ai-demo-src-types",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/services/aiApi.ts",
+          "line": 8,
+          "to": "apps/ai-demo/src/types/ai.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/services/aiStream.ts",
+          "line": 11,
+          "to": "apps/ai-demo/src/types/ai.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/ai-demo/src/services/api.ts",
+          "line": 1,
+          "to": "apps/ai-demo/src/types/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-stores",
+      "to": "apps-ai-demo-src-types",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/stores/chatStore.ts",
+          "line": 2,
+          "to": "apps/ai-demo/src/types/index.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "apps-ai-demo-src-stores",
+      "to": "packages-shared-theme-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/ai-demo/src/stores/themeStore.ts",
+          "line": 1,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-components",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 5,
+          "to": "apps/frontend/src/components/AuthGuard.tsx"
+        },
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 6,
+          "to": "apps/frontend/src/components/PageTracker.tsx"
+        },
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 7,
+          "to": "apps/frontend/src/components/PageTransition.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-layouts",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 8,
+          "to": "apps/frontend/src/layouts/MainLayout.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-monitor",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/main.tsx",
+          "line": 6,
+          "to": "apps/frontend/src/monitor/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-pages",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 9,
+          "to": "apps/frontend/src/pages/Login.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-routes",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 10,
+          "to": "apps/frontend/src/routes/index.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/App.tsx",
+          "line": 11,
+          "to": "apps/frontend/src/stores/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src",
+      "to": "apps-frontend-src-utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/main.tsx",
+          "line": 7,
+          "to": "apps/frontend/src/utils/vitalsReporter.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-components",
+      "to": "apps-frontend-src-routes",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/components/PageTracker.tsx",
+          "line": 3,
+          "to": "apps/frontend/src/routes/index.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-components",
+      "to": "apps-frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/components/AuthGuard.tsx",
+          "line": 2,
+          "to": "apps/frontend/src/stores/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-components",
+      "to": "apps-frontend-src-utils",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/components/PageTracker.tsx",
+          "line": 4,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        },
+        {
+          "file": "apps/frontend/src/components/PageTracker.tsx",
+          "line": 5,
+          "to": "apps/frontend/src/utils/token.ts"
+        },
+        {
+          "file": "apps/frontend/src/components/PageTracker.tsx",
+          "line": 6,
+          "to": "apps/frontend/src/utils/vitalsSnapshot.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-layouts",
+      "to": "apps-frontend-src-routes",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 6,
+          "to": "apps/frontend/src/routes/index.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-layouts",
+      "to": "apps-frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 7,
+          "to": "apps/frontend/src/stores/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-layouts",
+      "to": "apps-frontend-src-utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 8,
+          "to": "apps/frontend/src/utils/token.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-layouts",
+      "to": "packages-shared-theme-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/layouts/MainLayout.tsx",
+          "line": 2,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-monitor",
+      "to": "apps-frontend-src-utils",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/monitor/index.ts",
+          "line": 10,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        },
+        {
+          "file": "apps/frontend/src/monitor/index.ts",
+          "line": 11,
+          "to": "apps/frontend/src/utils/token.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-monitor",
+      "to": "packages-shared-monitor-src",
+      "weight": 3,
+      "kinds": {
+        "eager": 2,
+        "export": 2,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/monitor/index.ts",
+          "line": 1,
+          "to": "packages/shared-monitor/src/index.ts"
+        },
+        {
+          "file": "apps/frontend/src/monitor/index.ts",
+          "line": 13,
+          "to": "packages/shared-monitor/src/index.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/frontend/src/monitor/index.ts",
+          "line": 22,
+          "to": "packages/shared-monitor/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-pages",
+      "to": "apps-frontend-src-components",
+      "weight": 11,
+      "kinds": {
+        "eager": 10,
+        "static": 11,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 18,
+          "to": "apps/frontend/src/components/dynamic-form/DynamicForm.tsx"
+        },
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 19,
+          "to": "apps/frontend/src/components/dynamic-form/fields/ArrayField.tsx"
+        },
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 20,
+          "to": "apps/frontend/src/components/dynamic-form/fields/DateTimeField.tsx"
+        },
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 21,
+          "to": "apps/frontend/src/components/dynamic-form/fields/JsonField.tsx"
+        },
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 22,
+          "to": "apps/frontend/src/components/dynamic-form/fields/NumberField.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-pages",
+      "to": "apps-frontend-src-routes",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/pages/Dashboard.tsx",
+          "line": 3,
+          "to": "apps/frontend/src/routes/index.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-pages",
+      "to": "apps-frontend-src-stores",
+      "weight": 11,
+      "kinds": {
+        "eager": 9,
+        "static": 11,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/pages/AlertWebSocket.tsx",
+          "line": 24,
+          "to": "apps/frontend/src/stores/alertStore.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/ChunkedUpload.tsx",
+          "line": 30,
+          "to": "apps/frontend/src/stores/index.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/ChunkedUpload.tsx",
+          "line": 31,
+          "to": "apps/frontend/src/stores/uploadStore.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/frontend/src/pages/Login.tsx",
+          "line": 7,
+          "to": "apps/frontend/src/stores/index.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/LruRouteCache.tsx",
+          "line": 5,
+          "to": "apps/frontend/src/stores/lruRouteStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-pages",
+      "to": "apps-frontend-src-utils",
+      "weight": 16,
+      "kinds": {
+        "eager": 16,
+        "static": 16
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/pages/AlertWebSocket.tsx",
+          "line": 30,
+          "to": "apps/frontend/src/utils/wsTransport.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/ChunkedUpload.tsx",
+          "line": 32,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "line": 28,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/LogStream.tsx",
+          "line": 3,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        },
+        {
+          "file": "apps/frontend/src/pages/Login.tsx",
+          "line": 8,
+          "to": "apps/frontend/src/utils/fetchClient.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-routes",
+      "to": "apps-frontend-src-pages",
+      "weight": 15,
+      "kinds": {
+        "dynamic": 15,
+        "eager": 0,
+        "lazy": 15
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/routes/index.tsx",
+          "line": 32,
+          "to": "apps/frontend/src/pages/Dashboard.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/frontend/src/routes/index.tsx",
+          "line": 38,
+          "to": "apps/frontend/src/pages/MonitorDashboard.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/frontend/src/routes/index.tsx",
+          "line": 44,
+          "to": "apps/frontend/src/pages/AlertWebSocket.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/frontend/src/routes/index.tsx",
+          "line": 50,
+          "to": "apps/frontend/src/pages/JsonSchemaForm.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "apps/frontend/src/routes/index.tsx",
+          "line": 56,
+          "to": "apps/frontend/src/pages/LruRouteCache.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-stores",
+      "to": "apps-frontend-src-utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/stores/authStore.ts",
+          "line": 2,
+          "to": "apps/frontend/src/utils/token.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-stores",
+      "to": "packages-shared-monitor-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "export": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/stores/monitorStore.ts",
+          "line": 1,
+          "to": "packages/shared-monitor/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-stores",
+      "to": "packages-shared-theme-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/stores/themeStore.ts",
+          "line": 1,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-utils",
+      "to": "apps-frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/utils/wsTransport.ts",
+          "line": 1,
+          "to": "apps/frontend/src/stores/alertStore.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "apps-frontend-src-utils",
+      "to": "packages-shared-monitor-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "export": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/frontend/src/utils/degradation.ts",
+          "line": 1,
+          "to": "packages/shared-monitor/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src",
+      "to": "apps-interview-docs-src-components",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/App.tsx",
+          "line": 3,
+          "to": "apps/interview-docs/src/components/DocPage.tsx"
+        },
+        {
+          "file": "apps/interview-docs/src/App.tsx",
+          "line": 4,
+          "to": "apps/interview-docs/src/components/ErrorBoundary.tsx"
+        },
+        {
+          "file": "apps/interview-docs/src/App.tsx",
+          "line": 5,
+          "to": "apps/interview-docs/src/components/Header.tsx"
+        },
+        {
+          "file": "apps/interview-docs/src/App.tsx",
+          "line": 6,
+          "to": "apps/interview-docs/src/components/HomePage.tsx"
+        },
+        {
+          "file": "apps/interview-docs/src/App.tsx",
+          "line": 7,
+          "to": "apps/interview-docs/src/components/Sidebar.tsx"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src-components",
+      "to": "apps-interview-docs-src-data",
+      "weight": 6,
+      "kinds": {
+        "eager": 5,
+        "static": 6,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/components/DocPage.tsx",
+          "line": 4,
+          "to": "apps/interview-docs/src/data/content.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/DocPage.tsx",
+          "line": 5,
+          "to": "apps/interview-docs/src/data/docSequence.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/DocPageNav.tsx",
+          "line": 2,
+          "to": "apps/interview-docs/src/data/docSequence.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "apps/interview-docs/src/components/GlobalSearch.tsx",
+          "line": 4,
+          "to": "apps/interview-docs/src/data/content.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/GlobalSearch.tsx",
+          "line": 5,
+          "to": "apps/interview-docs/src/data/navigation.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src-components",
+      "to": "apps-interview-docs-src-hooks",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/components/Header.tsx",
+          "line": 5,
+          "to": "apps/interview-docs/src/hooks/useTheme.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/Sidebar.tsx",
+          "line": 9,
+          "to": "apps/interview-docs/src/hooks/useSidebar.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src-components",
+      "to": "apps-interview-docs-src-utils",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/components/DocPage.tsx",
+          "line": 6,
+          "to": "apps/interview-docs/src/utils/slugify.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/DocPage.tsx",
+          "line": 7,
+          "to": "apps/interview-docs/src/utils/split-markdown.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/DocVirtualScroll.tsx",
+          "line": 3,
+          "to": "apps/interview-docs/src/utils/split-markdown.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/GlobalSearch.tsx",
+          "line": 6,
+          "to": "apps/interview-docs/src/utils/slugify.ts"
+        },
+        {
+          "file": "apps/interview-docs/src/components/MarkdownRenderer.tsx",
+          "line": 17,
+          "to": "apps/interview-docs/src/utils/slugify.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src-components",
+      "to": "packages-shared-theme-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/components/Header.tsx",
+          "line": 1,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    },
+    {
+      "from": "apps-interview-docs-src-hooks",
+      "to": "packages-shared-theme-src",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "apps/interview-docs/src/hooks/useTheme.ts",
+          "line": 1,
+          "to": "packages/shared-theme/src/index.ts"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 773,
+    "outside": 0,
+    "unknown": 4,
+    "opaque": 5
+  }
+}
