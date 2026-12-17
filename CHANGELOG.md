@@ -1,4 +1,20 @@
-## [3.4.0](https://github.com/KMaybe01/interview-demo/compare/v4.1.0...v3.4.0) (2026-12-16)
+## [4.3.0](https://github.com/KMaybe01/interview-demo/compare/v4.2.0...v4.3.0) (2026-12-17)
+
+### Documentation
+
+* update agents ([00fa3e2](https://github.com/KMaybe01/interview-demo/commit/00fa3e281e017815d7bc6ccbceb38a6a434b603f))
+
+### Miscellaneous Chores
+
+* **deps:** 升级 Bun 至 1.4.5 并更新项目文档 ([e8c9561](https://github.com/KMaybe01/interview-demo/commit/e8c9561a5b499b946d83e3aeeab2979d67506d4e))
+* **lint:** 迁移至 ESLint 9 Flat Config 并移除 oxlint ([c2f6f1c](https://github.com/KMaybe01/interview-demo/commit/c2f6f1c8361c4c5fd98a81f2d6363df14491a941))
+* **lint:** 清理过时的 lint 禁用注释 ([1d6f6b3](https://github.com/KMaybe01/interview-demo/commit/1d6f6b372798c6aace7daa1f1d72554bd164b675))
+* update docker ([f190feb](https://github.com/KMaybe01/interview-demo/commit/f190febb864410110686116f0fa7ae1742587df2))
+* update lint ([e4c2576](https://github.com/KMaybe01/interview-demo/commit/e4c25769fcd73754a331ca961f38e95076643678))
+* update v4.2.0 ([1026427](https://github.com/KMaybe01/interview-demo/commit/1026427ecb76df8a0fc46c20c4ccd998d56b7ac7))
+* **version:** update version v4.3.0 ([1952f86](https://github.com/KMaybe01/interview-demo/commit/1952f86cc9ad9b9d657df449e8a3a8ec61a8aea2))
+
+## [4.2.0](https://github.com/KMaybe01/interview-demo/compare/v4.1.0...v4.2.0) (2026-12-16)
 
 ### Features
 
