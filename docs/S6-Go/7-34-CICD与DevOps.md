@@ -118,7 +118,7 @@ ENTRYPOINT ["/server"]
   ```
 - **部署侧**：`kubectl set image` / Helm upgrade / Argo CD 同步；生产建议**自动部署到预发 + 人工审批到生产**。
 
-**🔁 前端类比**：`bun install → oxlint/oxfmt → vitest → vite build → 上传 CDN` 就是前端流水线，后端只是把「上传静态资源」换成「构建镜像 + 滚动发布」。
+**🔁 前端类比**：`bun install → bun run lint（ESLint 9）→ vitest → vite build → 上传 CDN` 就是前端流水线，后端只是把「上传静态资源」换成「构建镜像 + 滚动发布」。
 
 **📝 一句话总结**：lint → test → build → image → deploy 五段式，便宜的先跑，制品只构建一次并逐环境晋级。
 

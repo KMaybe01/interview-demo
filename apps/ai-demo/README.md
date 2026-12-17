@@ -38,7 +38,7 @@ bun run dev                  # turbo 并行启动所有服务
 bun run --cwd apps/ai-demo dev      # 开发服务器 :5175
 bun run --cwd apps/ai-demo build    # 生产构建
 bun run --cwd apps/ai-demo typecheck # 类型检查
-bun run --cwd apps/ai-demo lint     # oxlint 代码检查
+bun run --cwd apps/ai-demo lint     # bunx eslint .（读取根 eslint.config.mjs）
 ```
 
 > 首次访问会进入登录页，使用后端管理员账号（`AUTH_USERNAME` / `AUTH_PASSWORD`，本地默认 `admin` / `admin123`）登录；Token 保存在 localStorage，请求自动携带 Bearer Token 并在过期前轮换 Refresh Token。
@@ -94,7 +94,7 @@ bun run --cwd apps/ai-demo lint     # oxlint 代码检查
 | 状态 | Zustand 5 |
 | 主题 | @interview-demo/shared-theme（Zustand store via data-theme attribute） |
 | 测试 | Vitest 4 + @testing-library/react 16 |
-| 格式/Lint | oxlint + oxfmt（单引号、分号、尾逗号、行宽 100） |
+| 格式/Lint | bun fmt（根 `.prettierrc.json`）+ ESLint 9 Flat Config（根 `eslint.config.mjs`）：单引号、分号、尾逗号、行宽 100 |
 
 ## 项目结构
 

@@ -58,7 +58,7 @@ hooks.on('PreToolUse', ({ tool, args }) => {
 
 ## 4. 验证与观测
 
-- 配置一个 `PostToolUse` 钩子：每次 `Edit` 后自动跑 `oxlint --fix` + `oxfmt`。确认改完文件立即被格式化。
+- 配置一个 `PostToolUse` 钩子：每次 `Edit` 后自动跑 `bunx eslint --fix` + `bun fmt`。确认改完文件立即被格式化。
 - 写一条 Memory「本仓库禁止 npm」：新会话里让 Agent 装依赖，确认它自动用 `bun`。
 - 调一个 Skill「加 CRUD 接口」：确认它按固定套路产出 controller/service/route 而不偏离。
 - **可断言的验收条件**：① `PreToolUse` 对 `git push --force` 返回 `block: true`，且工具**没有被执行**（不是执行后回滚）；② 新会话首条请求中必须出现 Memory 里的「用 bun、禁 npm」约定；③ 同一 Skill 连续调用 3 次，产出结构一致（文件清单与顺序相同）。

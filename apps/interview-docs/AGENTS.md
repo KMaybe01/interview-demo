@@ -8,7 +8,8 @@ React 19 静态文档站点，GitHub Pages 部署，内容为前端面试知识�
 bun dev           # dev server (port 5000)
 bun run build     # bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit → vite build → node gen-version.mjs
 bun run preview   # serve dist/
-bun run lint      # bunx oxlint --fix . (lint 自动修复；格式化由 bun run format 负责)
+bun run lint      # bunx eslint .（读取根 eslint.config.mjs；ESLint 9 Flat Config）
+bun run format    # bun fmt --ignore-path ../../.prettierignore .（读取根 .prettierrc.json）
 bun run typecheck # bunx tsrs-wasm -p tsconfig.app.json --noEmit && bunx tsrs-wasm -p tsconfig.node.json --noEmit
 bun test          # vitest run
 bun run test:watch # vitest (watch mode)
@@ -41,8 +42,8 @@ bun run changelog # conventional-changelog
 
 ## Coding Conventions
 
-- **oxlint + oxfmt** (根目录统一管理, `.oxlintrc.json` / `.oxfmtrc.json`): space indent 2, single quotes, semicolons `always`, trailing commas `all`, line width 100. Markdown 不参与格式化。
-- interview-docs 在 `.oxlintrc.json` 的 `overrides` 里单独放宽了 no-unused-vars、no-non-null-assertion、no-array-index-key、react/no-danger 与部分 a11y 规则。
+- **ESLint 9 Flat Config + bun fmt**：Lint 用根 `eslint.config.mjs`（`bunx eslint .`），格式化用 `bun fmt` 读取根 `.prettierrc.json` / `.prettierignore`：space indent 2、single quotes、semicolons `always`、trailing commas `all`、line width 100，Markdown 不参与格式化。
+- interview-docs 的单独放宽规则写在根 `eslint.config.mjs` 的 `files: ['apps/interview-docs/**']` 块里（no-unused-vars、no-non-null-assertion、react/no-danger 与部分 a11y 规则）。
 - TypeScript: `strict: true`, `jsx: "react-jsx"`.
 - Docs: Chinese, UTF-8, filename pattern `NN-中文标题.md`.
 - Nav icons use emoji prefixes.

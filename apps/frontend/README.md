@@ -20,7 +20,7 @@ React 19 + TypeScript 7 + Vite 8 前端 SPA，为 **16 个技术场景**（含�
 | Axios 1 | HTTP 客户端（统一请求层 + 自动 401 刷新） |
 | react-window | 虚拟滚动 |
 | web-vitals 5 | 页面性能指标采集 |
-| oxlint 1.89 + oxfmt 0.74 | Lint + Format |
+| ESLint 9 + bun fmt | Lint + Format（根 `eslint.config.mjs` / `.prettierrc.json`） |
 
 ## 项目结构
 
@@ -126,8 +126,8 @@ bun dev
 
 ```bash
 bun run build       # bunx tsrs-wasm 类型检查 + vite build (Rolldown)
-bun run lint        # oxlint --fix
-bun run format      # oxfmt
+bun run lint        # bunx eslint .（读取根 eslint.config.mjs）
+bun run format      # bun fmt（读取根 .prettierrc.json / .prettierignore）
 ```
 
 ## 测试
@@ -177,7 +177,7 @@ src/
 ## 代码质量
 
 - **React 19 编译器** Babel 插件启用（自动 memo，40+ 组件受益）
-- **oxlint 1.89 + oxfmt 0.74** lint + format（根目录 `.oxlintrc.json` / `.oxfmtrc.json`）
+- **ESLint 9 Flat Config + bun fmt** lint + format（根目录 `eslint.config.mjs` / `.prettierrc.json` / `.prettierignore`）
 - **Husky** pre-commit hook（lint-staged）
 - **commitlint** conventional commits
 - **conventional-changelog** CHANGELOG 自动生成（`bun run changelog`）

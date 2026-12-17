@@ -519,7 +519,7 @@
 | 路由 / 鉴权 | 新页面漏挂守卫、401 刷新逻辑死循环、登录态闪烁 | 对照 `apps/frontend/src/components/AuthGuard.tsx`、`apps/frontend/src/utils/fetchClient.ts` |
 | 渲染 / 性能 | 大列表不虚拟化、每帧重算、重依赖进首屏、无意义 re-render | 路由懒加载；重库按需引入；列表考虑 `react-window` |
 | 安全 | `dangerouslySetInnerHTML` 渲染未净化内容、token / key 进 URL 或日志、密钥打进前端 bundle | 默认禁用危险 HTML；密钥只走服务端 / 环境变量；提交前检查 diff |
-| 类型 / 项目约定 | 用 `any`、漏 `.tsx` 扩展名、绕过 linter、自造样式体系 | `.oxlintrc.json` + `tsrs-wasm` typecheck；样式只用 AntD + `style` prop |
+| 类型 / 项目约定 | 用 `any`、漏 `.tsx` 扩展名、绕过 linter、自造样式体系 | 根 `eslint.config.mjs` + `tsrs-wasm` typecheck；样式只用 AntD + `style` prop |
 | 依赖变更 | 新增不必要包、幻觉包、体积暴涨 | 以 lockfile 为准并核验来源；能复用现有依赖就不新增 |
 | Worker / 重计算 | 主线程阻塞、Worker 消息协议或取消没处理 | 对照 `apps/frontend/src/utils/{merge,hash,decrypt}.worker.ts` |
 

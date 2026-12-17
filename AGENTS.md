@@ -123,7 +123,7 @@ docker compose up --build
 
 ## 代码规范
 
-- 格式化配置（根 `.prettierrc.json` + `.prettierignore`，`bun fmt` 读取 Prettier 配置）：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.prettierignore` 已忽略，避免中文表格重排产生大 diff）；Lint 用根 `eslint.config.mjs`（ESLint 9 Flat Config，`bunx eslint`；Bun 1.4.6-canary 已提供内置 `bun lint`，稳定版发布后可替换为 `bun lint`）；`bun check` 仅做 TypeScript 类型检查；oxlint/oxfmt 与 ultracite 已移除（旧 `oxlint.config.mts` 已删除）
+- 格式化配置（根 `.prettierrc.json` + `.prettierignore`，`bun fmt` 读取 Prettier 配置）：2 空格缩进、单引号、**必须分号**、尾逗号、行宽 100；Markdown 不参与格式化（`.prettierignore` 已忽略，避免中文表格重排产生大 diff）；Lint 用根 `eslint.config.mjs`（ESLint 9 Flat Config，`bunx eslint`；Bun 1.4.6-canary 已提供内置 `bun lint`，稳定版发布后可替换为 `bun lint`）；`bun check` 仅做 TypeScript 类型检查
 - 所有页面导入路径必须带 `.tsx` 扩展名 (`allowImportingTsExtensions`)
 - 组件：PascalCase 文件名，`export default function ComponentName()`
 - 工具函数：camelCase 文件名
@@ -416,4 +416,4 @@ export { useThemeStore };
 - 工作区可能残留未跟踪的 `agent/skills/`（软链接挂载点，会导致 ripgrep 遍历报 `os error 448`）与 Windows 产物 `nul`；不要提交，遍历/搜索时避开 `agent/`
 - 使用 `--filter` 参数限定 turbo 只作用于特定 workspace，如 `bun run build --filter=@interview-demo/frontend`
 - Vite 配置中 `form` 代码分割组包含 ajv 但**未使用** @rjsf
-- **类型检查**: `bun check`（Bun 内置类型检查，按各 app `tsconfig.json` 含 references；`typecheck` 脚本另调 tsrs）+ tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植，由根 `package.json` 的 `@tsrs/wasm` 统一提供，`typecheck`/`build` 脚本统一调用 `bunx tsrs-wasm`，wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；格式化用 `bun fmt` 读取根 `.prettierrc.json` / `.prettierignore`；lint 用根 `eslint.config.mjs` + `bunx eslint`（Bun 1.4.5 稳定版尚无内置 `bun lint`，1.4.6-canary 已提供，稳定版发布后可替换）；oxlint/oxfmt 与 ultracite 依赖已移除，旧 `oxlint.config.mts` 已删除
+- **类型检查**: `bun check`（Bun 内置类型检查，按各 app `tsconfig.json` 含 references；`typecheck` 脚本另调 tsrs）+ tsrs（oxc-project 的 TypeScript 7 编译器 Rust 移植，由根 `package.json` 的 `@tsrs/wasm` 统一提供，`typecheck`/`build` 脚本统一调用 `bunx tsrs-wasm`，wasm 版跨平台含 Windows；原生 `tsrs` 包 0.18.0 尚无 Windows 二进制，故不采用）；格式化用 `bun fmt` 读取根 `.prettierrc.json` / `.prettierignore`；lint 用根 `eslint.config.mjs` + `bunx eslint`（Bun 1.4.5 稳定版尚无内置 `bun lint`，1.4.6-canary 已提供，稳定版发布后可替换）

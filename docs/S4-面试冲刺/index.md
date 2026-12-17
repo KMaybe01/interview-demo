@@ -128,8 +128,6 @@ graph TB
 | Vite | **8.3.4** | 本仓库 `^8.0.16` |
 | Rolldown | **1.2.13** | Vite 生产底座 |
 | Bun | **1.4.5** | 本仓库 `packageManager: bun@1.4.5` |
-| oxlint | **1.89.0** | 本仓库已移除，改用 ESLint 9 Flat Config（`eslint.config.mjs`，`bunx eslint`） |
-| oxfmt | **0.74.0** | 本仓库已移除，改用 `bun fmt`（读取 `.prettierrc.json`） |
 | antd | **6.6.5** | — |
 | NG-ZORRO | **22.1.1** | 配 Angular 22 |
 | Zustand | **5.0.15** | — |
