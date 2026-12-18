@@ -528,6 +528,12 @@ export const navConfig: NavItem[] = [
           { text: '前沿趋势', icon: '🔮', link: '/S5-AI/09-面试篇/06-前沿趋势篇' },
           { text: '项目表述模板', icon: '📋', link: '/S5-AI/09-面试篇/07-项目表述模板' },
           { text: 'Vibe Coding', icon: '✨', link: '/S5-AI/09-面试篇/08-VibeCoding篇' },
+          {
+            text: '年底上生产压力测试',
+            icon: '🔥',
+            link: '/S5-AI/09-面试篇/09-年底上生产面试追问压力测试',
+          },
+          { text: 'AI 编程高频 14 问', icon: '❓', link: '/S5-AI/09-面试篇/10-AI编程高频14问' },
         ],
         text: '⑨ 面试篇',
       },
