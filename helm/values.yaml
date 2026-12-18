@@ -1,38 +1,107 @@
 ---
+# ── 全局 ─────────────────────────────────────────────────────────────
 global:
+  # 仅用于可选的 Namespace 资源；日常部署请用 helm -n <ns> --create-namespace
   namespace: interview-demo
-
+  # 镜像仓库前缀，CI 用 --set global.imageRegistry="$CI_REGISTRY_IMAGE" 覆盖
+  imageRegistry: registry.example.com/interview-demo
+  # app.kubernetes.io/version 标签值，部署时建议覆盖为实际镜像版本
+  appVersion: "1.0.0"
   labels:
-    managed-by: helm
+    managed-by: Helm
     part-of: interview-demo
 
+# 是否由 chart 创建 Namespace（默认 false，与 -n --create-namespace 配合）
+namespace:
+  create: false
+
+# 私有镜像仓库拉取密钥，例如 [{name: gitlab-registry}]
+imagePullSecrets: []
+
+# ── 后端认证 ──────────────────────────────────────────────────────────
+# 生产环境推荐 existingSecret；留空时必须提供 jwtSecret / authPassword
+auth:
+  existingSecret: ""
+  jwtSecret: ""
+  authPassword: ""
+
+# ── 网络策略 ──────────────────────────────────────────────────────────
+# 需要集群 CNI 支持 NetworkPolicy
+networkPolicy:
+  enabled: false
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: ingress-nginx
+
+# ── Ingress ───────────────────────────────────────────────────────────
 ingress:
   enabled: true
   className: nginx
   host: interview-demo.example.com
   annotations:
-    nginx.ingress.kubernetes.io/use-regex: "true"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+  tls:
+    enabled: false
+    secretName: interview-demo-tls
 
+# ── 通用 Pod / 容器安全上下文 ─────────────────────────────────────────
+# backend 为静态 Go 二进制，可完整加固。
+# frontend / interview-docs 基于 nginx:alpine，默认以 root 监听 80 端口，
+# 因此在切换到 nginx-unprivileged 之前只做部分加固（见各组件注释）。
+securityContext:
+  backend:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 10001
+      fsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+  frontend:
+    pod:
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+  interviewDocs:
+    pod:
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+
+# ── backend ───────────────────────────────────────────────────────────
 backend:
   name: backend
   serviceName: backend-service
+  service:
+    type: ClusterIP
   image:
-    repository: registry.gitlab.com/${CI_PROJECT_PATH}/backend
-    tag: latest
-    pullPolicy: Always
+    repository: backend
+    tag: ""
+    pullPolicy: IfNotPresent
   replicas: 2
   port: 8080
+  minReadySeconds: 0
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
-  envFrom:
-    - configMapRef:
-        name: backend-config
+  extraEnvFrom: []
+  # 后端上传功能会在相对目录 uploads/ 下写分片与会话文件；
+  # 开启 readOnlyRootFilesystem 后必须提供可写卷。
+  extraVolumes:
+    - name: upload-data
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: upload-data
+      mountPath: /uploads
   resources:
     requests:
       cpu: 100m
@@ -56,20 +125,27 @@ backend:
     failureThreshold: 2
   terminationGracePeriodSeconds: 30
 
+# ── frontend ──────────────────────────────────────────────────────────
 frontend:
   name: frontend
   serviceName: frontend-service
+  service:
+    type: ClusterIP
   image:
-    repository: registry.gitlab.com/${CI_PROJECT_PATH}/frontend
-    tag: latest
-    pullPolicy: Always
+    repository: frontend
+    tag: ""
+    pullPolicy: IfNotPresent
   replicas: 2
   port: 80
+  minReadySeconds: 0
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
+  extraEnvFrom: []
+  extraVolumes: []
+  extraVolumeMounts: []
   resources:
     requests:
       cpu: 50m
@@ -93,20 +169,27 @@ frontend:
     failureThreshold: 2
   terminationGracePeriodSeconds: 30
 
+# ── interview-docs ────────────────────────────────────────────────────
 interviewDocs:
   name: interview-docs
   serviceName: interview-docs-service
+  service:
+    type: ClusterIP
   image:
-    repository: registry.gitlab.com/${CI_PROJECT_PATH}/interview-docs
-    tag: latest
-    pullPolicy: Always
+    repository: interview-docs
+    tag: ""
+    pullPolicy: IfNotPresent
   replicas: 1
   port: 80
+  minReadySeconds: 0
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
+  extraEnvFrom: []
+  extraVolumes: []
+  extraVolumeMounts: []
   resources:
     requests:
       cpu: 50m
@@ -130,8 +213,10 @@ interviewDocs:
     failureThreshold: 2
   terminationGracePeriodSeconds: 30
 
+# ── 后端 ConfigMap ─────────────────────────────────────────────────────
 configmap:
   name: backend-config
   data:
     GIN_MODE: "release"
-    BACKEND_PORT: "8080"
+    PORT: "8080"
+    CORS_ORIGIN: ""

@@ -1,0 +1,32 @@
+1. 访问应用：
+
+   http{{ if .Values.ingress.tls.enabled }}s{{ end }}://{{ .Values.ingress.host }}
+
+   {{- if not .Values.ingress.enabled }}
+   （当前 ingress.enabled=false，需通过端口转发访问：
+     kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-{{ .Values.frontend.serviceName }} 8080:80 ）
+   {{- end }}
+
+2. 路由：
+
+   /api、/ws、/.well-known/agent.json → {{ .Release.Name }}-{{ .Values.backend.serviceName }}
+   /interview-demo                   → {{ .Release.Name }}-{{ .Values.interviewDocs.serviceName }}
+   /                                 → {{ .Release.Name }}-{{ .Values.frontend.serviceName }}
+
+3. 认证：
+
+   {{- if .Values.auth.existingSecret }}
+   后端已从 Secret "{{ .Values.auth.existingSecret }}" 读取 JWT_SECRET / AUTH_PASSWORD。
+   {{- else }}
+   后端已从本次创建的 Secret "{{ include "interview-demo.authSecretName" . }}" 读取 JWT_SECRET / AUTH_PASSWORD。
+   生产环境请改用外部 Secret 或 Sealed Secrets / External Secrets，不要明文提交 values。
+   {{- end }}
+
+4. 升级提示：
+
+   请始终使用不可变镜像 tag，例如：
+   helm upgrade --install {{ .Release.Name }} ./helm -n {{ .Release.Namespace }} \
+     --set global.imageRegistry="$CI_REGISTRY_IMAGE" \
+     --set backend.image.tag="$CI_COMMIT_SHORT_SHA" \
+     --set frontend.image.tag="$CI_COMMIT_SHORT_SHA" \
+     --set interviewDocs.image.tag="$CI_COMMIT_SHORT_SHA"

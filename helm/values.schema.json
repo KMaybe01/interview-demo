@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["global", "auth", "ingress", "backend", "frontend", "interviewDocs", "configmap"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "required": ["imageRegistry"],
+      "properties": {
+        "namespace": { "type": "string", "minLength": 1 },
+        "appVersion": { "type": "string", "minLength": 1 },
+        "imageRegistry": {
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "\\$\\{" }
+        }
+      }
+    },
+    "namespace": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "jwtSecret": { "type": "string" },
+        "authPassword": { "type": "string" }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ingressNamespaceSelector": { "type": "object" }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": ["host", "className"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string", "minLength": 1 },
+        "host": { "type": "string", "minLength": 1 },
+        "annotations": { "type": "object" },
+        "tls": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "secretName": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "configmap": {
+      "type": "object",
+      "required": ["name", "data"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "data": { "type": "object" }
+      }
+    },
+    "backend": { "$ref": "#/definitions/component" },
+    "frontend": { "$ref": "#/definitions/component" },
+    "interviewDocs": { "$ref": "#/definitions/component" },
+    "securityContext": { "type": "object" }
+  },
+  "definitions": {
+    "component": {
+      "type": "object",
+      "required": ["name", "serviceName", "image", "service"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "serviceName": { "type": "string", "minLength": 1 },
+        "service": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] }
+          }
+        },
+        "image": {
+          "type": "object",
+          "required": ["repository"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "minLength": 1,
+              "not": { "pattern": "\\$\\{" }
+            },
+            "tag": { "type": "string" },
+            "pullPolicy": {
+              "type": "string",
+              "enum": ["Always", "IfNotPresent", "Never"]
+            }
+          }
+        },
+        "replicas": { "type": "integer", "minimum": 0 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
+        "strategy": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string", "enum": ["RollingUpdate", "Recreate"] }
+          }
+        },
+        "resources": { "type": "object" },
+        "livenessProbe": { "type": "object" },
+        "readinessProbe": { "type": "object" },
+        "extraEnvFrom": { "type": "array" },
+        "extraVolumes": { "type": "array" },
+        "extraVolumeMounts": { "type": "array" }
+      }
+    }
+  }
+}

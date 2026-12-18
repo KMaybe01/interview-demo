@@ -2,46 +2,61 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ $.Release.Name }}-ingress
-  namespace: {{ .Values.global.namespace }}
+  name: {{ .Release.Name }}-ingress
+  {{- with .Values.ingress.annotations }}
   annotations:
-    {{- range $key, $value := .Values.ingress.annotations }}
+    {{- range $key, $value := . }}
     {{ $key }}: {{ $value | quote }}
     {{- end }}
+  {{- end }}
   labels:
     {{- include "interview-demo.labels" . | nindent 4 }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host | quote }}
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
+          {{- /* A2A Agent Card 注册在根路径，必须精确匹配，且先于 / 兜底规则 */}}
+          - path: /.well-known/agent.json
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "interview-demo.serviceName" (dict "Release" .Release "component" .Values.backend) }}
+                port:
+                  name: http
           - path: /api
             pathType: Prefix
             backend:
               service:
-                name: {{ .Values.backend.serviceName }}
+                name: {{ include "interview-demo.serviceName" (dict "Release" .Release "component" .Values.backend) }}
                 port:
                   name: http
           - path: /ws
             pathType: Prefix
             backend:
               service:
-                name: {{ .Values.backend.serviceName }}
+                name: {{ include "interview-demo.serviceName" (dict "Release" .Release "component" .Values.backend) }}
                 port:
                   name: http
           - path: /interview-demo
             pathType: Prefix
             backend:
               service:
-                name: {{ .Values.interviewDocs.serviceName }}
+                name: {{ include "interview-demo.serviceName" (dict "Release" .Release "component" .Values.interviewDocs) }}
                 port:
                   name: http
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ .Values.frontend.serviceName }}
+                name: {{ include "interview-demo.serviceName" (dict "Release" .Release "component" .Values.frontend) }}
                 port:
                   name: http
 {{- end }}

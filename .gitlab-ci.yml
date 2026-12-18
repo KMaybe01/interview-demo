@@ -22,6 +22,24 @@ stages:
 
 # ── Validate ──────────────────────────────────────────────
 
+helm-lint:
+  stage: validate
+  image:
+    name: alpine/helm:3.16.2
+    entrypoint: [""]
+  script:
+    - |
+      helm lint ./helm --set auth.existingSecret=ci-placeholder
+      helm template interview-demo ./helm --set auth.existingSecret=ci-placeholder > /tmp/rendered.yaml
+      if grep -Fq '${' /tmp/rendered.yaml; then
+        echo "found unexpanded placeholder in rendered manifests"
+        exit 1
+      fi
+      grep -Fq '/.well-known/agent.json' /tmp/rendered.yaml
+  only:
+    - main
+    - merge_requests
+
 lint-backend:
   stage: validate
   image: golang:${GO_VERSION}-alpine

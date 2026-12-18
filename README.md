@@ -152,24 +152,37 @@ GitLab CI（`.gitlab-ci.yml`）分四阶段：`validate`（go vet / go test -rac
 
 ### Helm Chart
 
-Chart 位于 `helm/`，包含 `backend` / `frontend` / `interview-docs` 三组 Deployment + Service、Ingress、ConfigMap 与 Namespace 模板（**不含 ai-demo**）。
+Chart 位于 `helm/`，包含 `backend` / `frontend` / `interview-docs` 三组 Deployment + Service（由 `templates/_deployment.tpl` / `_service.tpl` 统一渲染）、Ingress、ConfigMap、Secret、可选 NetworkPolicy / Namespace 模板（**不含 ai-demo**）。`values.schema.json` 校验必填项与非法 `${}` 占位符，`templates/NOTES.txt` 给出访问与升级提示。
 
 Ingress 路由（与 `helm/templates/ingress.yaml` 一致）：
 
 | Path | 后端 Service |
 |------|--------------|
-| `/api` `/ws` | `backend-service:8080` |
-| `/interview-demo` | `interview-docs-service:80` |
-| `/` | `frontend-service:80` |
+| `/.well-known/agent.json`（Exact，A2A Agent Card） | `<release>-backend-service:8080` |
+| `/api` `/ws` | `<release>-backend-service:8080` |
+| `/interview-demo` | `<release>-interview-docs-service:80` |
+| `/` | `<release>-frontend-service:80` |
+
+部署示例（CI 传入不可变 tag，密钥来自外部 Secret）：
 
 ```bash
+kubectl create secret generic interview-demo-auth -n interview-demo \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
+  --from-literal=AUTH_PASSWORD='admin123' --dry-run=client -o yaml | kubectl apply -f -
+
 helm upgrade --install interview-demo ./helm \
   --namespace interview-demo --create-namespace \
-  --set backend.image.repository=registry.example.com/backend \
-  --set frontend.image.repository=registry.example.com/frontend \
-  --set interviewDocs.image.repository=registry.example.com/interview-docs \
+  --set global.imageRegistry="$CI_REGISTRY_IMAGE" \
+  --set auth.existingSecret=interview-demo-auth \
+  --set backend.image.tag="$CI_COMMIT_SHORT_SHA" \
+  --set frontend.image.tag="$CI_COMMIT_SHORT_SHA" \
+  --set interviewDocs.image.tag="$CI_COMMIT_SHORT_SHA" \
+  --set ingress.host=interview-demo.example.com \
+  --set ingress.tls.enabled=true \
   --wait --timeout 120s
 ```
+
+若不配置 `auth.existingSecret`，必须同时设置 `auth.jwtSecret` 和 `auth.authPassword`（chart 会创建 Secret）；生产环境推荐 Sealed Secrets / External Secrets，避免明文 values。镜像仓库前缀由 `global.imageRegistry` 提供，仓库名只写组件名；`values.yaml` 中不再使用 `${CI_PROJECT_PATH}` 占位符（Helm 不会展开环境变量）。
 
 ## 性能优化
 

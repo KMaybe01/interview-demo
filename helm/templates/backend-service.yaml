@@ -1,15 +1,1 @@
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Values.backend.serviceName }}
-  namespace: {{ .Values.global.namespace }}
-  labels:
-    app: {{ .Values.backend.name }}
-    {{- include "interview-demo.labels" . | nindent 4 }}
-spec:
-  selector:
-    app: {{ .Values.backend.name }}
-  ports:
-    - name: http
-      port: {{ .Values.backend.port }}
-      targetPort: http
+{{- include "interview-demo.service" (dict "Values" .Values "Release" .Release "Chart" .Chart "component" .Values.backend) -}}
