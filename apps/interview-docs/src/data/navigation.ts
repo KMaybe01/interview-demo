@@ -124,6 +124,11 @@ export const navConfig: NavItem[] = [
             icon: '📈',
             link: '/S6-Go/3-13-pprof-bench与性能剖析',
           },
+          {
+            text: '44 从零实现 TCP 服务器框架 Zinx',
+            icon: '🧩',
+            link: '/S6-Go/3-44-从零实现TCP服务器框架-Zinx',
+          },
         ],
         text: '篇三 · 内存与运行时原理',
       },
