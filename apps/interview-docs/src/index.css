@@ -817,6 +817,11 @@ pre:hover .code-copy-btn {
   .hero-eyebrow {
     font-size: 0.65rem;
   }
+  .feature-stage {
+    font-size: 2.2rem;
+    top: 12px;
+    right: 14px;
+  }
 }
 
 .feature-card {
@@ -857,6 +862,26 @@ pre:hover .code-copy-btn {
   opacity: 1;
 }
 
+.feature-stage {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 2.9rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--card-accent, var(--c-brand));
+  opacity: 0.09;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.feature-card:hover .feature-stage {
+  opacity: 0.18;
+  transform: translateY(-2px);
+}
+
 .feature-icon {
   display: grid;
   place-items: center;
@@ -878,10 +903,20 @@ pre:hover .code-copy-btn {
   min-width: 0;
 }
 
+.feature-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--card-accent, var(--c-brand));
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  opacity: 0.7;
+}
+
 .feature-title {
   display: block;
   color: var(--c-text-1);
-  font-size: 1.02rem;
+  font-size: 1.06rem;
   font-weight: 700;
   margin-bottom: 6px;
 }
@@ -922,12 +957,30 @@ pre:hover .code-copy-btn {
 }
 
 .home-motto blockquote {
+  position: relative;
   border-left: 4px solid var(--c-brand);
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  background: var(--c-bg-soft);
-  border-radius: 0 10px 10px 0;
-  font-size: 1.05rem;
+  padding: 20px 24px 20px 52px;
+  margin-bottom: 22px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c-brand) 8%, var(--c-bg-soft)),
+    var(--c-bg-soft)
+  );
+  border-radius: 0 12px 12px 0;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.home-motto blockquote::before {
+  content: '\201C';
+  position: absolute;
+  left: 18px;
+  top: 12px;
+  color: var(--c-brand);
+  font-size: 2.4rem;
+  font-family: Georgia, serif;
+  line-height: 1;
+  opacity: 0.45;
 }
 
 .motto-cards {
@@ -989,6 +1042,7 @@ pre:hover .code-copy-btn {
   .hero-btn-primary::after,
   .feature-card,
   .feature-card::before,
+  .feature-stage,
   .feature-arrow,
   .motto-card {
     transition-duration: 0.01ms;

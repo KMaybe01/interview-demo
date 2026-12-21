@@ -14,6 +14,7 @@ const rise: Variants = {
 
 const features = [
   {
+    stage: '01',
     icon: 'book',
     title: '基础夯实',
     details: 'HTML5 · CSS3 · JavaScript 核心 · Web API · 20+ 手写实现',
@@ -22,6 +23,7 @@ const features = [
     link: '/S1-基础夯实/',
   },
   {
+    stage: '02',
     icon: 'layers',
     title: '框架深入',
     details: 'Vue3 · React19 · Angular22 · 框架对比与选型',
@@ -30,6 +32,7 @@ const features = [
     link: '/S2-框架深入/',
   },
   {
+    stage: '03',
     icon: 'trend',
     title: '进阶提升',
     details: '浏览器原理 · 性能优化 · 工程化 · 监控埋点 · Node.js',
@@ -38,14 +41,16 @@ const features = [
     link: '/S3-进阶提升/',
   },
   {
+    stage: '04',
     icon: 'code',
     title: 'Go 语言',
     details: 'Go 基础 · 并发编程 · Web 开发 · 微服务架构',
-    count: '48 篇文档',
+    count: '49 篇文档',
     accent: '#00add8',
     link: '/S6-Go/',
   },
   {
+    stage: '05',
     icon: 'sparkles',
     title: 'AI 前沿',
     details:
@@ -55,6 +60,7 @@ const features = [
     link: '/S5-AI/',
   },
   {
+    stage: '06',
     icon: 'target',
     title: '面试冲刺',
     details: '简历优化 · 项目复盘 · 反向面试 · 真实项目深度分析',
@@ -138,10 +144,16 @@ function FeatureCard({ f, i }: { f: (typeof features)[number]; i: number }) {
         className="feature-card"
         style={{ '--card-accent': f.accent } as React.CSSProperties}
       >
+        <span className="feature-stage" aria-hidden="true">
+          {f.stage}
+        </span>
         <span className="feature-icon">
           <CardIcon name={f.icon} />
         </span>
         <div className="feature-body">
+          <span className="feature-kicker" aria-hidden="true">
+            STAGE {f.stage}
+          </span>
           <strong className="feature-title">{f.title}</strong>
           <p className="feature-details">{f.details}</p>
           <div className="feature-meta">
