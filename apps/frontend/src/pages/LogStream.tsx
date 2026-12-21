@@ -97,7 +97,7 @@ export default function LogStream() {
   const statsRef = useRef({ decryptedChunks: 0, totalChunks: 0, totalLines: 0 });
   const startTimeRef = useRef(0);
   const doneTimeRef = useRef(0);
-  const timerRef = useRef<number | undefined>(undefined);
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const statusRef = useRef<Status>('idle');
 
   const workerCount = useMemo(() => navigator.hardwareConcurrency || 4, []);
