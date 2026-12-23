@@ -583,16 +583,16 @@ export const navConfig: NavItem[] = [ /* 385 行，7 个顶层分区，115 条 l
 
 ```typescript
 export interface DocRef { url: string; title: string }
-export const sortedDocUrls: string[] = getAllDocUrls().sort(compareDocUrls);
+export const sortedDocUrls: string[] = [...navUrls, ...unlistedUrls 插入后的结果];
 export function getAdjacentDocs(url: string): { prev: DocRef | null; next: DocRef | null }
 ```
 
-- `NUMBER_PREFIX_RE = /^(?:\d+|阶段\d+(?:-\d+)?|第[一二三四五六七八九十百千\d]+[章讲部节])[-—、.\s]*/`
-- `compareDocUrls` 用 `new Intl.Collator('zh', { numeric: true, sensitivity: 'base' })` **逐段**比较路径，段数不同时短的在前 —— 因此 `阶段02 < 阶段10`、`1-04 < 3-10`，且阶段的 `index` 概览页排在其子文档之前。
-- `navTitles`：由 `collectNavTitles(navConfig)` 一次性构建的 `Map`；标题优先取导航文案，缺失时回退到 `titleFromSegment()`（剥掉数字前缀）。
+- `collectNavEntries(navConfig)` 按侧边栏 `navConfig` 的**深度优先遍历顺序**收集真实存在的文档 URL（`navUrls`），保证上下篇顺序与侧边栏完全一致。
+- `navTitles` 在同一趟遍历中构建 `link → text` 的 `Map`；标题优先取导航文案，缺失时回退到 `titleFromSegment()`（由 `NUMBER_PREFIX_RE` 剥掉数字前缀）。
+- 导航未收录的文档（如目录 `index.md` 概览页）按 `compareDocUrls`（`Intl.Collator('zh', { numeric: true, sensitivity: 'base' })` 逐段数字自然排序）排列，插入到同目录首个导航条目前，其余追加末尾。
 - 未知 URL 返回 `{ prev: null, next: null }`。
 
-正因如此，新增文档**不需要**任何排序维护 —— 只需加一条导航条目。
+正因如此，新增文档**不需要**任何排序维护 —— 只需加一条导航条目，上下篇顺序自动跟随侧边栏。
 
 ---
 
@@ -987,7 +987,7 @@ Vitest 4 + jsdom + `@testing-library/react` 16 + `@testing-library/user-event` 1
 | `src/components/__tests__/Outline.test.tsx` | 渲染「目录」+ 全部标题、4 个锚点链接、缩进 0/12/24/12 px、空数组渲染为空 |
 | `src/components/__tests__/DocPageNav.test.tsx` | prev/next 的 href 与标题、「已是第一章」/「已是最后一章」占位、两者皆空时渲染为空 |
 | `src/components/__tests__/ErrorBoundary.test.tsx` | 正常透传渲染、错误态显示「出错了」+ 错误信息、「未知错误」兜底、重新加载按钮调用 `window.location.reload` |
-| `src/data/__tests__/docSequence.test.ts` | `sortedDocUrls` 非空且无重复；数字自然序（`1-04` 早于 `3-10`）；首篇 `prev === null`、末篇 `next === null`；未知 URL 两者皆 null；S6-Go 全部文档都在导航中；导航中无失效的 S6-Go 链接 |
+| `src/data/__tests__/docSequence.test.ts` | `sortedDocUrls` 非空且无重复；与 `navConfig` DFS 顺序一致（含 S2 反自然序用例）；阶段数字序（`1-04` 早于 `3-10`）；首篇 `prev === null`、末篇 `next === null`；未知 URL 两者皆 null；S6-Go 全部文档都在导航中；导航中无失效的 S6-Go 链接 |
 | `src/hooks/__tests__/useTheme.test.tsx` | 默认 light、`html.dark` 时为 dark、toggle 同时切换 class 与 `localStorage['theme']` |
 | `src/utils/__tests__/slugify.test.ts` | `Hello World → hello-world`、标点剥离、中日文保留、首尾 `-` 修剪、空白折叠、空输出 |
 | `src/utils/__tests__/split-markdown.test.ts` | 4 段切分与层级、无标题文档产出 1 段、代码围栏内的 `#` 被忽略、`index`/`anchorId`/`estimatedHeight`、空输入产出 1 段、标题多余空格被修剪 |

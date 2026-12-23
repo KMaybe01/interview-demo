@@ -28,7 +28,7 @@ bun run changelog # conventional-changelog
 - Loaded via `import.meta.glob('/S{1,2,3,4,5,6}-*/**/*.md', { query: '?raw' })` in `src/data/docUrls.ts`; `src/data/content.ts` wraps it with frontmatter stripping (`loadContent`).
 - Route = MD file path minus `.md` extension. `index.md` maps to its parent directory path.
 - Frontmatter (`---...---`) is stripped automatically; only body content is rendered.
-- **Prev/next chapter nav** (`DocPageNav`, bottom of every doc page): ordering comes from `src/data/docSequence.ts` — URL segments compared with numeric-aware natural sort (`阶段02` < `阶段10`); titles prefer `navigation.ts` text, fallback to filename segment minus `NN-` prefix. No manual maintenance needed for new docs.
+- **Prev/next chapter nav** (`DocPageNav`, bottom of every doc page): ordering comes from `src/data/docSequence.ts` — follows the depth-first order of `navConfig` in `src/data/navigation.ts` (same as the sidebar); titles prefer `navigation.ts` text, fallback to filename segment minus `NN-` prefix. Docs not listed in `navConfig` (directory index pages) are inserted before the first nav entry in the same directory. No separate ordering maintenance needed for new docs.
 - **Adding a new doc requires**:
   1. Create the `.md` file in the appropriate `S?-*/` directory
   2. Add a nav entry in `src/data/navigation.ts`

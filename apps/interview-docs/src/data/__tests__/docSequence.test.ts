@@ -25,6 +25,24 @@ describe('docSequence', () => {
     }
   });
 
+  it('follows the sidebar navigation order rather than path sorting', () => {
+    const navLinks: string[] = [];
+    const walk = (items: NavItem[]) => {
+      for (const item of items) {
+        if (item.link && item.link !== '/') navLinks.push(item.link.replace(/\/+$/, ''));
+        if (item.items) walk(item.items);
+      }
+    };
+    walk(navConfig);
+
+    const docs = new Set(sortedDocUrls);
+    expect(sortedDocUrls.filter((url) => navLinks.includes(url))).toEqual(
+      navLinks.filter((url, idx) => docs.has(url) && navLinks.indexOf(url) === idx),
+    );
+    // 侧边栏 S2 顺序为「框架对比 → Angular22」，与自然排序相反
+    expect(getAdjacentDocs('/S2-框架深入/04-框架对比').next?.url).toBe('/S2-框架深入/03-Angular22');
+  });
+
   it('returns null prev for the first doc and null next for the last doc', () => {
     expect(getAdjacentDocs(sortedDocUrls[0]).prev).toBeNull();
     expect(getAdjacentDocs(sortedDocUrls[sortedDocUrls.length - 1]).next).toBeNull();
