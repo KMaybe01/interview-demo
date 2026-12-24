@@ -12,31 +12,8 @@ export const navConfig: NavItem[] = [
     items: [
       { icon: '🌐', link: '/S1-基础夯实/01-HTML', text: 'HTML' },
       { icon: '🎨', link: '/S1-基础夯实/02-CSS', text: 'CSS' },
-      { icon: '💻', link: '/S1-基础夯实/JavaScript核心/01-数据类型与ES6', text: '数据类型与 ES6' },
-      {
-        icon: '✨',
-        link: '/S1-基础夯实/JavaScript核心/02-JavaScript基础',
-        text: 'JavaScript 基础',
-      },
-      {
-        icon: '🔍',
-        link: '/S1-基础夯实/JavaScript核心/03-原型作用域与this',
-        text: '原型、作用域与 this',
-      },
-      { icon: '⏳', link: '/S1-基础夯实/JavaScript核心/04-异步编程', text: '异步编程' },
-      {
-        icon: '♻️',
-        link: '/S1-基础夯实/JavaScript核心/05-垃圾回收事件循环与新特性',
-        text: '垃圾回收/事件循环/新特性',
-      },
-      {
-        icon: '📘',
-        link: '/S1-基础夯实/JavaScript核心/06-TypeScript高频题',
-        text: 'TypeScript 高频题',
-      },
-      { icon: '🖥️', link: '/S1-基础夯实/JavaScript代码篇/01-浏览器WebAPI', text: '浏览器 Web API' },
-      { icon: '✍️', link: '/S1-基础夯实/JavaScript代码篇/02-手写实现', text: '手写代码实现' },
-      { icon: '🧪', link: '/S1-基础夯实/JavaScript代码篇/03-代码输出题', text: '代码输出题' },
+      { icon: '💻', link: '/S1-基础夯实/03-JavaScript核心', text: 'JavaScript 核心' },
+      { icon: '✍️', link: '/S1-基础夯实/04-JavaScript代码篇', text: 'JavaScript 代码篇' },
     ],
     text: '基础夯实',
   },

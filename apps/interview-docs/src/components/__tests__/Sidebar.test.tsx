@@ -109,9 +109,9 @@ describe('Sidebar', () => {
   });
 
   it('highlights the active route and auto-expands its ancestor groups', () => {
-    renderSidebar({}, '/S1-基础夯实/JavaScript核心/02-JavaScript基础');
+    renderSidebar({}, '/S1-基础夯实/03-JavaScript核心');
 
-    const link = screen.getByRole('link', { name: /JavaScript 基础/ });
+    const link = screen.getByRole('link', { name: /JavaScript 核心/ });
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /基础夯实/ })).toHaveAttribute(
       'aria-expanded',

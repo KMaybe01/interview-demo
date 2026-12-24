@@ -37,8 +37,8 @@
 |----|------|------|----------|----------|------|
 | 篇一 | [01-HTML](./01-HTML) | 语义化、资源加载、HTML5 能力、Web Components、PWA、ARIA | ★★★★☆ | 2 天 | 33 |
 | 篇二 | [02-CSS](./02-CSS) | 选择器与层叠、盒模型、Flex/Grid、定位、动画、现代 CSS、性能 | ★★★★☆ | 3 天 | 15 |
-| 篇三 | [JavaScript 核心](./JavaScript核心/) | 数据类型/ES6、基础手写、原型作用域闭包、this 与异步、GC 与事件循环、TypeScript | ★★★★★ | 8 天 | 22（TS） |
-| 篇四 | [JavaScript 代码篇](./JavaScript代码篇/) | 浏览器 Web API、手写实现、代码输出题 | ★★★★★ | 3 天 | 章内问答 |
+| 篇三 | [JavaScript 核心](./03-JavaScript核心) | 数据类型/ES6、基础手写、原型作用域闭包、this 与异步、GC 与事件循环、TypeScript | ★★★★★ | 8 天 | 22（TS） |
+| 篇四 | [JavaScript 代码篇](./04-JavaScript代码篇) | 浏览器 Web API、手写实现、代码输出题 | ★★★★★ | 3 天 | 章内问答 |
 
 ```mermaid
 graph TB
@@ -168,4 +168,4 @@ graph TB
 
 - **后续**：[S2 框架深入](../S2-框架深入/)（框架原理建立在 JS 原型、异步、闭包之上）、[S3 进阶提升](../S3-进阶提升/)、[S4 面试冲刺](../S4-面试冲刺/)
 - **横向**：[S5-AI](../S5-AI/)、[S6-Go](../S6-Go/)
-- **分册入口**：[JavaScript 核心（6 篇）](./JavaScript核心/) ｜ [JavaScript 代码篇（3 篇）](./JavaScript代码篇/)
+- **分册入口**：[JavaScript 核心](./03-JavaScript核心) ｜ [JavaScript 代码篇](./04-JavaScript代码篇)
