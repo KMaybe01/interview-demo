@@ -44,11 +44,11 @@
   },
   "lint-staged": {
     "apps/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}": [
-      "bunx eslint --fix",
+      "bun lint --fix",
       "bun fmt"
     ],
     "packages/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}": [
-      "bunx eslint --fix",
+      "bun lint --fix",
       "bun fmt"
     ],
     "apps/**/*.css": [

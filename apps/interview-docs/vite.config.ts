@@ -98,5 +98,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test-setup.ts',
     css: { modules: { classNameStrategy: 'non-scoped' } },
+    // 限制 worker 数，避免 monorepo 并行测试时因 jsdom/mermaid 内存占用触发 OOM
+    maxWorkers: 2,
   },
 });
