@@ -190,13 +190,13 @@ helm upgrade --install interview-demo ./helm \
 
 | 指标 | Frontend | Ai-demo | Interview-docs |
 |------|----------|---------|----------------|
-| 首屏 JS（未压缩） | ~1550 KB | ~2190 KB | ~1455 KB |
-| 首屏 JS（gzip） | ~487 KB | ~713 KB | ~466 KB |
-| 首屏 CSS（未压缩） | ~1.5 KB | ~10.8 KB | ~18.5 KB |
+| 首屏 JS（未压缩） | ~1580 KB | ~1563 KB | ~1687 KB |
+| 首屏 JS（gzip） | ~498 KB | ~494 KB | ~546 KB |
+| 首屏 CSS（未压缩） | ~1.5 KB | ~10.8 KB | ~25.3 KB |
 | 首屏请求数 | 9 | 10 | 5 |
-| JS chunk 总数（含按需） | 29 | 23 | 276（172 篇 md 各一个，合计 ~10 MB，全部按需） |
+| JS chunk 总数（含按需） | 29（合计 3.2 MB） | 21（合计 1.9 MB） | 387（合计 11.1 MB，166 篇 md + Mermaid 13 图表插件按需拆分） |
 
-数据来源：frontend / ai-demo 采自 2026-09-30 构建产物，interview-docs 采自 2026-10-08 重建产物。执行 `bun run build` 后可重新采集（或用 `bun run analyze:frontend` 生成 `stats.html` 查看逐包构成）。
+数据来源：2026-12-24 全量重建产物（interview-docs 已升级 react-markdown 10 / Mermaid 13 / Motion 15）。执行 `bun run build` 后可重新采集（或用 `bun run analyze:frontend` 生成 `stats.html` 查看逐包构成）。
 
 导航体验：路由 `React.lazy` 懒加载 + `Suspense` + Spin 加载态；文档站另按标题做虚拟滚动、Mermaid 仅命中图表时加载。
 
@@ -204,13 +204,13 @@ helm upgrade --install interview-demo ./helm \
 
 | 资源 | 预算 | Frontend | Ai-demo | Interview-docs | 状态 |
 |------|------|----------|---------|----------------|------|
-| 首屏 JS（gzip） | < 300 KB | ~487 KB | ~713 KB | ~466 KB | ⚠️ 超预算 |
-| 首屏 CSS | < 100 KB | ~1.5 KB | ~10.8 KB | ~18.5 KB | ✅ |
+| 首屏 JS（gzip） | < 300 KB | ~498 KB | ~494 KB | ~546 KB | ⚠️ 超预算 |
+| 首屏 CSS | < 100 KB | ~1.5 KB | ~10.8 KB | ~25.3 KB | ✅ |
 | 字体 | < 100 KB | 系统字体 | 系统字体 | 系统字体 | ✅ |
 | 首屏请求数 | < 15 | 9 | 10 | 5 | ✅ |
 
 ### 已知优化点
 
-- **interview-docs 主 chunk ~991 KB**：主要来自全量引入 `highlight.js`（190+ 语言）。改为按需注册语言子集即可大幅缩减首屏。
-- **ai-demo 首屏最大**：`@ant-design/x` 全家桶（x / x-sdk / x-markdown / x-card）约 1.2 MB 未压缩已进入首屏关键路径，可按选项卡做路由级懒加载。
-- **frontend antd vendor ~964 KB**：`antd` 整体打入一个 vendor chunk，可评估按页面拆分。
+- **interview-docs 主 chunk ~1052 KB**：全量引入 `highlight.js`（190+ 语言）仍是首屏最大来源，Mermaid 13 的模块化运行时也进入依赖链；改为按需注册语言子集即可显著缩减首屏。
+- **ai-demo 首屏 ~1563 KB**：较上一版（~2190 KB）已明显下降，但 `vendor-antd`（557 KB）+ `vendor-antd-x`（459 KB）+ `vendor-a2ui`（325 KB）仍在首屏关键路径，可按选项卡做路由级懒加载。
+- **frontend antd vendor ~962 KB**：`antd` 整体打入一个 vendor chunk；另有 `echarts` 按需 chunk ~1085 KB（未进首屏），可评估按页面拆分。
