@@ -11,17 +11,6 @@
 
 **最近更新：2026-12-11**
 
-| 章节 | 本次更新要点 |
-|:---|:---|
-| **[4.2 内部架构重构（v22.1.0）](#42-内部架构重构v2210)** | 🆕 新增：源码依赖从扁平目录收敛为**单向三层**（form-unit → builder → axyom-form）、唯一双槽位登记表、JSON 配置驱动模块、公开的导出契约冻结、rule 版校验器 |
-| **[JSON 配置驱动表单深度设计](#json-配置驱动表单深度设计json-form)** | 🆕 新增整章：JSON 表单设计全貌（背景目标、官方指南对照、配置 Schema、转换管线、结构签名、三处注册、公共 API、已知限制） |
-| [项目规模](#五项目规模) | 组件 21 种、校验器 15 种、测试 **31 文件 / 314 用例**、包版本 **22.1.0**、peerDeps 补齐 |
-| [FormBase 数据结构](#六核心数据结构) | v22 已退化为**纯配置对象**（`view` / `field` / `refresh` 全部移除）；新增 `emptyValue()` |
-| [迁移成本分析](#九迁移成本分析) | 破坏性变更 21 → **27 项**（B1–B27），工作量估算补「实际踩坑提示」 |
-| **[v22 升级实战：问题 → 根因 → 解决方案](#v22-升级实战问题--根因--解决方案)** | 22 个真实踩坑案例 + 升级 Checklist |
-| [面试高频问题](#四面试高频问题深度版) | Q4 / Q8 / Q12 / Q14 更新至 v22 现状；含 **[4.10 实战踩坑类追问](#410-实战踩坑类追问区分做过和背过)**（Q15–Q22）与 4.11 反问清单 |
-| [附录：改进建议](#附录改进建议含当前完成状态) | 补完成状态标记（✅ / ⚠️ / ⬜） |
-
 > **版本说明补充**：本文主体对比的是 v21（Reactive Forms）→ v22（Signal Forms）的**对外行为迁移**；
 > v22.1.0 又做了一轮**对外零变更的内部架构重构**（详见新增章节）。两轮变更正交：
 > 前者改调用方代码，后者只动库内部结构，消费方无需感知。
@@ -53,42 +42,44 @@
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    @axyom-ui/form 动态表单框架                       │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │   配置类模块    │  │   渲染引擎模块   │  │   验证器模块    │     │
-│  │  21种组件类型   │  │  动态组件分发   │  │  15种自定义     │     │
-│  │  声明式配置    │  │  注册表模式     │  │  跨字段联动     │     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                     核心基础设施                              │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ FormBase │  │Registry  │  │ DI配置   │  │ 工具函数  │   │   │
-│  │  │ 抽象基类 │  │ 注册表   │  │InjectionToken│ │ 验证器库 │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                   弹层扩展模块                                │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │DialogModal│  │FormModal │  │DynamicModal│ │FormFixed │   │   │
-│  │  │ 确认弹窗  │  │ 表单弹窗 │  │  Service  │ │Label指令 │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                   Signal Forms 核心                          │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │FieldTree │  │  Field   │  │  Schema  │  │ applyRules│   │   │
-│  │  │ 表单树   │  │ 字段对象 │  │ 验证规则 │  │ 规则编译  │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+
+flowchart TB
+    subgraph ROOT["@axyom-ui/form 动态表单框架"]
+        subgraph M1["配置类模块"]
+            M1A["21种组件类型"]
+            M1B["声明式配置"]
+        end
+        subgraph M2["渲染引擎模块"]
+            M2A["动态组件分发"]
+            M2B["注册表模式"]
+        end
+        subgraph M3["验证器模块"]
+            M3A["15种自定义"]
+            M3B["跨字段联动"]
+        end
+        subgraph INFRA["核心基础设施"]
+            I1["FormBase<br/>抽象基类"]
+            I2["Registry<br/>注册表"]
+            I3["DI配置<br/>InjectionToken"]
+            I4["工具函数<br/>验证器库"]
+        end
+        subgraph MODAL["弹层扩展模块"]
+            P1["DialogModal<br/>确认弹窗"]
+            P2["FormModal<br/>表单弹窗"]
+            P3["DynamicModal<br/>Service"]
+            P4["FormFixed<br/>Label指令"]
+        end
+        subgraph SF["Signal Forms 核心"]
+            S1["FieldTree<br/>表单树"]
+            S2["Field<br/>字段对象"]
+            S3["Schema<br/>验证规则"]
+            S4["applyRules<br/>规则编译"]
+        end
+        M1 --> INFRA
+        M2 --> INFRA
+        M3 --> INFRA
+    end
 ```
 
 #### 模块1：配置类模块
@@ -136,34 +127,36 @@
 
 #### 4.1 分层架构设计
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     应用层 (Application)                     │
-│         使用配置类定义表单，调用 toForm() 创建                │
-├─────────────────────────────────────────────────────────────┤
-│                     容器层 (Container)                        │
-│         AxyomFormComponent - 表单容器，管理布局              │
-│         AxyomFormModalComponent - 表单弹窗容器               │
-├─────────────────────────────────────────────────────────────┤
-│                     调度层 (Dispatcher)                       │
-│         FormUnitComponent - 根据类型动态分发组件             │
-│         FormUnitRegistryService - 类型→组件映射注册表        │
-├─────────────────────────────────────────────────────────────┤
-│                     组件层 (Component)                        │
-│         21种具体UI组件 (StringUnitComponent等)               │
-├─────────────────────────────────────────────────────────────┤
-│                     基类层 (Base)                             │
-│         FormBase - 数据模型 + applyRules()                   │
-│         FormBaseUnit - 组件交互基类 (Directive)              │
-│         OptionBase - 选项类组件抽象                          │
-├─────────────────────────────────────────────────────────────┤
-│                     基础设施层 (Infrastructure)               │
-│         验证器库 / 工具函数 / 配置注入Token                  │
-│         plainToClass / mergeDefault 工具                     │
-├─────────────────────────────────────────────────────────────┤
-│                     Signal Forms 层                          │
-│         FieldTree / Field / Schema / FormField 指令          │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+
+flowchart TB
+    subgraph L1["应用层 (Application)"]
+        L1A["使用配置类定义表单，调用 toForm() 创建"]
+    end
+    subgraph L2["容器层 (Container)"]
+        L2A["AxyomFormComponent - 表单容器，管理布局"]
+        L2B["AxyomFormModalComponent - 表单弹窗容器"]
+    end
+    subgraph L3["调度层 (Dispatcher)"]
+        L3A["FormUnitComponent - 根据类型动态分发组件"]
+        L3B["FormUnitRegistryService - 类型→组件映射注册表"]
+    end
+    subgraph L4["组件层 (Component)"]
+        L4A["21种具体UI组件 (StringUnitComponent等)"]
+    end
+    subgraph L5["基类层 (Base)"]
+        L5A["FormBase - 数据模型 + applyRules()"]
+        L5B["FormBaseUnit - 组件交互基类 (Directive)"]
+        L5C["OptionBase - 选项类组件抽象"]
+    end
+    subgraph L6["基础设施层 (Infrastructure)"]
+        L6A["验证器库 / 工具函数 / 配置注入Token"]
+        L6B["plainToClass / mergeDefault 工具"]
+    end
+    subgraph L7["Signal Forms 层"]
+        L7A["FieldTree / Field / Schema / FormField 指令"]
+    end
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
 ```
 
 > 上图是**运行期视角**的纵向分层（应用层 → 容器 → 调度 → 组件 → 基类 → 基础设施 → Signal Forms）。
@@ -176,9 +169,19 @@ v22.1.0 做了一轮**对外零变更**的内部重构（对应提交 `6e88513` 
 
 **① 源码依赖：从扁平目录收敛为单向三层**
 
-```
-form-unit ──► builder ──► axyom-form
-声明 + 渲染      装配         容器
+```mermaid
+
+flowchart TB
+    subgraph FU["声明 + 渲染"]
+        F["form-unit"]
+    end
+    subgraph BD["装配"]
+        B["builder"]
+    end
+    subgraph AF["容器"]
+        A["axyom-form"]
+    end
+    F --> B --> A
 ```
 
 - `form-unit/`：声明层（`FormBase`）与渲染层（21 种单元、`FormUnitComponent`）；
@@ -361,38 +364,40 @@ new StringUnit({
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         发布架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │  源码开发   │ ───► │  构建打包   │ ───► │  GitLab发布 │         │
-│  │  (TypeScript)│      │ (ng-packagr)│      │ (@axyom-ui) │         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                                               │                     │
-│                                               ▼                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    使用方式                                  │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ npm install │ │ Standalone│ │  Tree    │ │  按需引入 │   │   │
-│  │  │ @axyom-ui/form│ │ Component│ │  Shaking │ │  组件    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-│  v22 新增：                                                         │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │  Signal Forms 依赖                                           │   │
-│  │  @angular/forms/signals (Angular 22+)                       │   │
-│  │  @angular/cdk ^22.0.0 (新增 peer dependency)                │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+
+flowchart TB
+    subgraph PUB["发布架构"]
+        subgraph FLOW["发布流程"]
+            A["源码开发<br/>(TypeScript)"]
+            B["构建打包<br/>(ng-packagr)"]
+            C["GitLab发布<br/>(@axyom-ui)"]
+            A --> B --> C
+        end
+        subgraph USAGE["使用方式"]
+            U1["npm install<br/>@axyom-ui/form"]
+            U2["Standalone<br/>Component"]
+            U3["Tree<br/>Shaking"]
+            U4["按需引入<br/>组件"]
+        end
+        subgraph V22["v22 新增：Signal Forms 依赖"]
+            D1["@angular/forms/signals (Angular 22+)"]
+            D2["@angular/cdk ^22.0.0 (新增 peer dependency)"]
+        end
+        C --> USAGE
+    end
 ```
 
 ### 九、CI/CD流程
 
-```
-代码提交 → GitLab CI 触发（Bun 1.4.4）→ `bun install --frozen-lockfile` → spec 类型契约检查 + 单元测试 → 构建打包 → main 分支且包版本变更时发布到 GitLab NPM Registry
+```mermaid
+
+flowchart TD
+    A["代码提交"] --> B["GitLab CI 触发（Bun 1.4.4）"]
+    B --> C["bun install --frozen-lockfile"]
+    C --> D["spec 类型契约检查 + 单元测试"]
+    D --> E["构建打包"]
+    E --> F["main 分支且包版本变更时发布到 GitLab NPM Registry"]
 ```
 
 **v22 升级：**
@@ -444,30 +449,24 @@ new StringUnit({
 
 #### 2.1 核心架构对比
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    Reactive Forms 版本 (v21)                        │
-├─────────────────────────────────────────────────────────────────────┤
-│  FormBase → FormControl → FormGroup → formControlName → 模板绑定    │
-│                                                                     │
-│  问题：                                                              │
-│  - FormControl 与 FormGroup 强耦合                                   │
-│  - formControlName 指令式绑定                                        │
-│  - 粗粒度变更检测                                                    │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
 
-                              ↓ 重构为
-
-┌─────────────────────────────────────────────────────────────────────┐
-│                    Signal Forms 版本 (v22)                          │
-├─────────────────────────────────────────────────────────────────────┤
-│  FormBase → applyRules() → Schema → Field → [formField] → 模板绑定  │
-│                                                                     │
-│  改进：                                                              │
-│  - Schema 编译式，无运行时 FormControl 开销                          │
-│  - [formField] 声明式绑定，类型安全                                  │
-│  - 字段级 Signal 精准更新                                            │
-└─────────────────────────────────────────────────────────────────────┘
+flowchart TB
+    subgraph V21["Reactive Forms 版本 (v21)"]
+        A1["FormBase → FormControl → FormGroup → formControlName → 模板绑定"]
+        A2["问题："]
+        A3["- FormControl 与 FormGroup 强耦合"]
+        A4["- formControlName 指令式绑定"]
+        A5["- 粗粒度变更检测"]
+    end
+    subgraph V22["Signal Forms 版本 (v22)"]
+        B1["FormBase → applyRules() → Schema → Field → [formField] → 模板绑定"]
+        B2["改进："]
+        B3["- Schema 编译式，无运行时 FormControl 开销"]
+        B4["- [formField] 声明式绑定，类型安全"]
+        B5["- 字段级 Signal 精准更新"]
+    end
+    V21 -->|"重构为"| V22
 ```
 
 #### 2.2 核心类型变更
@@ -1294,30 +1293,42 @@ Phase 8  验证：条件渲染 · 跨字段重校验 · 弹窗取 visibleValue �
 
 ### J3. 架构总览与模块文件
 
-```
-JSON 配置(JsonFieldConfig[])
-  → validateJsonConfigs 边界校验（不合法即 throw，fail fast）
-  → jsonToFbs：kind → 单元类，new UnitClass(op)
-  → FormBase[] (fbs)
-      ├─ toModel(fbs)  → signal 模型
-      └─ toSchema(fbs) → SchemaFn
-  → toForm(fbs) → FieldTree
-  → <axyom-form> 按 controlType 渲染
-  → visibleValue(form, fbs) 提交（过滤隐藏字段）
+```mermaid
+
+flowchart TD
+    A["JSON 配置(JsonFieldConfig[])"] --> B["validateJsonConfigs 边界校验（不合法即 throw，fail fast）"]
+    B --> C["jsonToFbs：kind → 单元类，new UnitClass(op)"]
+    C --> D["FormBase[] (fbs)"]
+    D --> E["toModel(fbs) → signal 模型"]
+    D --> F["toSchema(fbs) → SchemaFn"]
+    E --> G["toForm(fbs) → FieldTree"]
+    F --> G
+    G --> H["&lt;axyom-form&gt; 按 controlType 渲染"]
+    H --> I["visibleValue(form, fbs) 提交（过滤隐藏字段）"]
 ```
 
 `jsonToFbs` 的关键步骤：① `getJsonFormUnitClass(kind)` → `Type<FormBase>`（未登记回退 `StringUnit`）；
 ② `new UnitClass(op)` 前 `delete kind` / `delete display`，其余键原样透传（函数 / Signal 不变）；
 ③ 返回 `FormBase[]` 交给既有 `toForm` 管线。
 
-```
-projects/form/src/lib/json-form/
-├── json-field-config.ts       # 配置类型：JsonFieldConfig / FormUnitKind / UnitExtras（自动派生）
-├── json-config-schema.ts      # 单一 per-key 描述表 PROPERTY_SPECS + 属性类型校验
-├── json-unit-registry.ts      # UNIT_CLASS_MAP + kind 注册表（registerJsonFormUnit 等）
-├── json-to-fbs.ts             # 转换管线：五个入口 + assertConfigs 边界校验
-├── json-form-structure.ts     # jsonStructureSignature 结构签名（热更新判定）
-└── *.spec.ts                  # 转换 / 可用性 / 字段配置 / 结构签名 / rule 版测试
+```mermaid
+
+flowchart TD
+    subgraph TREE["目录结构"]
+        R["projects/form/src/lib/json-form/"]
+        F1["json-field-config.ts<br/># 配置类型：JsonFieldConfig / FormUnitKind / UnitExtras（自动派生）"]
+        F2["json-config-schema.ts<br/># 单一 per-key 描述表 PROPERTY_SPECS + 属性类型校验"]
+        F3["json-unit-registry.ts<br/># UNIT_CLASS_MAP + kind 注册表（registerJsonFormUnit 等）"]
+        F4["json-to-fbs.ts<br/># 转换管线：五个入口 + assertConfigs 边界校验"]
+        F5["json-form-structure.ts<br/># jsonStructureSignature 结构签名（热更新判定）"]
+        F6["*.spec.ts<br/># 转换 / 可用性 / 字段配置 / 结构签名 / rule 版测试"]
+        R --> F1
+        R --> F2
+        R --> F3
+        R --> F4
+        R --> F5
+        R --> F6
+    end
 ```
 
 ### J4. 配置 Schema 设计
@@ -2590,16 +2601,13 @@ readonly formInput = computed(() => ({
 
 **Angular Signal 变更检测流程：**
 
-```
-1. fb() 或 form 变化
-   ↓
-2. Angular 标记 computed 为 dirty
-   ↓
-3. 下次访问 formInput() 时重新计算
-   ↓
-4. 如果结果与上次相同，不触发组件更新
-   ↓
-5. NgComponentOutlet 接收到新 inputs，按需更新子组件
+```mermaid
+
+flowchart TD
+    A["1. fb() 或 form 变化"] --> B["2. Angular 标记 computed 为 dirty"]
+    B --> C["3. 下次访问 formInput() 时重新计算"]
+    C --> D["4. 如果结果与上次相同，不触发组件更新"]
+    D --> E["5. NgComponentOutlet 接收到新 inputs，按需更新子组件"]
 ```
 
 **性能收益：**
@@ -3018,46 +3026,35 @@ private errorMessage(data: unknown): string {
 
 ### 5.1 技术栈全景
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        技术体系全景                               │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  前沿技术应用                                               │  │
-│  │  Angular 22 · Signal Forms · NgComponentOutlet · Standalone│  │
-│  │  TypeScript 6.0 · RxJS 7 · ng-zorro-antd 22                │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  架构设计能力                                               │  │
-│  │  注册表模式 · 模板方法 · 策略模式 · plainToClass模式       │  │
-│  │  运行期五层 / 源码三层 · 依赖注入 · 组件服务分离             │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  类型体操                                                   │  │
-│  │  泛型约束 · 工具类型 · 抽象类 · 方法重写                    │  │
-│  │  BaseInf类型推导 · 配置对象类型安全                         │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  响应式编程                                                 │  │
-│  │  Signal Forms · 字段级响应式 · computed缓存                 │  │
-│  │  自动依赖追踪 · 无内存泄漏                                  │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  性能优化                                                   │  │
-│  │  Tree-shaking · Schema编译 · 字段级更新                     │  │
-│  │  懒加载 · OnPush检测 · sideEffects:false                    │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  工程化                                                     │  │
-│  │  ng-packagr构建 · Vitest · CI/CD · GitLab NPM发布          │  │
-│  │  TypeScript严格模式 · ESLint · Prettier                     │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+
+flowchart TB
+    subgraph ALL["技术体系全景"]
+        subgraph T1["前沿技术应用"]
+            T1A["Angular 22 · Signal Forms · NgComponentOutlet · Standalone"]
+            T1B["TypeScript 6.0 · RxJS 7 · ng-zorro-antd 22"]
+        end
+        subgraph T2["架构设计能力"]
+            T2A["注册表模式 · 模板方法 · 策略模式 · plainToClass模式"]
+            T2B["运行期五层 / 源码三层 · 依赖注入 · 组件服务分离"]
+        end
+        subgraph T3["类型体操"]
+            T3A["泛型约束 · 工具类型 · 抽象类 · 方法重写"]
+            T3B["BaseInf类型推导 · 配置对象类型安全"]
+        end
+        subgraph T4["响应式编程"]
+            T4A["Signal Forms · 字段级响应式 · computed缓存"]
+            T4B["自动依赖追踪 · 无内存泄漏"]
+        end
+        subgraph T5["性能优化"]
+            T5A["Tree-shaking · Schema编译 · 字段级更新"]
+            T5B["懒加载 · OnPush检测 · sideEffects:false"]
+        end
+        subgraph T6["工程化"]
+            T6A["ng-packagr构建 · Vitest · CI/CD · GitLab NPM发布"]
+            T6B["TypeScript严格模式 · ESLint · Prettier"]
+        end
+    end
 ```
 
 ### 5.2 核心能力矩阵

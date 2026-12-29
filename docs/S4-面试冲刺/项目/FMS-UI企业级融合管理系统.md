@@ -6,305 +6,119 @@
 
 ### 一、项目背景
 
-在企业级网元管理场景中，运维工程师需要对海量的 **Small Cell（小基站）、FMS主控、AeMS集群、GW网关、FIS/FISP代理、FFS文件服务** 等多种网元设备进行统一监控和管理。本项目旨在构建一个**企业级融合管理系统前端**，通过Web界面实现对多类型网元设备的统一管理、配置下发、固件升级、告警监控、日志审计和安全管控。
+在企业级网元管理场景中，运维工程师需要对海量 **Small Cell（小基站）、FMS 主控、AeMS 集群、GW 网关、HgNB GW、FIS/FISP 代理、FFS 文件服务** 等多种网元设备进行统一监控和管理。本项目构建了一个**企业级融合管理系统前端**，通过 Web 界面实现多类型网元设备的统一管理、配置下发、固件升级、告警监控、日志审计和安全管控。
 
 ### 二、核心定位
 
 | 属性 | 说明 |
 |------|------|
-| **项目名称** | FMS-UI (Fusion Management System UI) |
+| **项目名称** | FMS-UI (Fusion Management System UI)，`package.json` 版本 `22.0.0` |
 | **产品定位** | 企业级融合网元管理中枢前端 |
 | **目标用户** | 网络运维工程师、系统管理员、安全审计人员 |
-| **部署环境** | Docker容器化 → K8s集群（内网部署） |
-| **访问方式** | 浏览器访问，Hash路由模式 |
-| **基础路径** | `/fms/fms-ui/` |
+| **部署环境** | Docker 多阶段构建（`oven/bun:1.5.0`）→ K8s/OpenShift 集群（内网部署） |
+| **访问方式** | 浏览器访问，Hash 路由（`provideRouter(routes, withHashLocation())`） |
+| **基础路径** | 生产 `/fms/fms-ui/`，开发 `/dev/fms-ui/`（`angular.json`） |
+| **包管理器** | bun `1.5.0`（`packageManager: "bun@1.5.0"`） |
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────────┐
-│                           FMS-UI 企业级融合管理系统                                    │
-├─────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐│
-│  │  仪表盘模块     │  │  SCM基站管理    │  │  AeMS集群管理   │  │  FMS主控管理    ││
-│  │  dashboard      │  │  cell-manage    │  │  aems-manage    │  │  fms-manage     ││
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘│
-│           │                    │                    │                    │          │
-│           ▼                    ▼                    ▼                    ▼          │
-│  ┌─────────────────────────────────────────────────────────────────────────────┐   │
-│  │                    K8s/OpenShift 集群                                         │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐      │   │
-│  │  │  GW网关  │  │ FIS代理  │  │FISP代理  │  │ FFS文件  │  │  报表    │      │   │
-│  │  │gw-manage │  │fis-manage│  │fis-proxy │  │ffs-manage│  │  report  │      │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘  └──────────┘      │   │
-│  └─────────────────────────────────────────────────────────────────────────────┘   │
-│                                                                                     │
-└─────────────────────────────────────────────────────────────────────────────────────┘
+顶级菜单由 `src/app/routes/routes.ts` 定义，共 **9 个功能分组**（`dashboard`、`fms`、`aems`、`scm`、`gw`、`hgnbgw`、`fism`、`fisp`、`ffs`），其中 `data.acl` 为页面权限字符串数组。
+
+```mermaid
+flowchart TB
+    subgraph System["FMS-UI 企业级融合管理系统"]
+        subgraph TopModules["核心功能分组"]
+            M1["Dashboard<br/>dashboard"]
+            M2["SCM<br/>/scm"]
+            M3["AeMS<br/>/aems"]
+            M4["FMS<br/>/fms"]
+            M5["GW<br/>/gw"]
+        end
+        Shell["路由壳 LayoutComponent（SlaveGuard + UserGuard）<br/>canActivateChild: [RedirectGuard] → ACL 按 data.acl 展开 ro/rw 校验"]
+        subgraph OtherModules["其余功能分组"]
+            M6["hgnbgw（HgNB GW）"]
+            M7["fism（FIS）"]
+            M8["fisp（FIS Proxy）"]
+            M9["ffs（FFS）"]
+        end
+        M1 --> Shell
+        M2 --> Shell
+        M3 --> Shell
+        M4 --> Shell
+        M5 --> Shell
+        Shell --> M6
+        Shell --> M7
+        Shell --> M8
+        Shell --> M9
+    end
 ```
 
-#### 模块1：仪表盘模块（dashboard）
+#### 模块 1：仪表盘（dashboard，`routes/dashboard/`）
+
+| 功能 | 说明 | 代码位置 |
+|------|------|----------|
+| 告警饼图 | ECharts 饼图展示告警分布 | `routes/dashboard/alarm-pie/` |
+| 设备统计 | ECharts 柱状/折线统计 | `routes/dashboard/statistic/` |
+| OSM 地图 | OpenLayers + `ol-mapbox-style`，服务端 BBOX 裁剪 + `Cluster` 聚合，点击弹出基本信息/邻区/操作菜单 | `routes/dashboard/osm-map/` |
+| 集群拓扑 | `nz-list` / `nz-descriptions` / `nz-card` 展示集群与站点主备、DB 状态（非 G6） | `routes/dashboard/topology/` |
+
+#### 模块 2：SCM 基站管理（cell-manage，`routes/cell-manage/`）⭐核心模块
 
 | 功能 | 说明 |
 |------|------|
-| **告警饼图** | ECharts饼图展示各类告警分布 |
-| **OSM地图** | OpenLayers地图展示网元地理位置（BBOX裁剪+聚合） |
-| **设备统计** | 网元在线/离线统计数据 |
-| **拓扑视图** | 集群拓扑可视化（AntV G6） |
-| **地图信息窗** | 点击设备显示基本信息、邻区信息、操作入口 |
+| 网元列表 | Active List（`active-list/`），含 RSSI 图表、地图点位操作等 |
+| 网元分组 | `cell-group/`，含增删分组与文件导入 MAC 列表 |
+| 网元型号 | `cell-model/`：固件、告警适配、RF 接口、重启参数、TPM 表、UI 参数、移动性配置 |
+| 告警管理 | `alarm/`：活跃告警、历史告警、告警确认 |
+| ODF 文件管理 | `file-manage/`：ODF 上传/查看、预检（CSON/GW/5G）、实施与结果 |
+| 批量操作 | `bulk-operate/`：任务管理、执行结果、模板管理；升级、重启、恢复出厂、频段选择、CSON 重置 |
+| 配置管理 | `cell-config/`：文件服务器配置、5G 邻区配置 |
+| Profile 管理 | `cell-profile/`：Profile 文件与参数管理、任务下发 |
+| 报表管理 | `cell-report/`：阈值告警报表、重复 ECGI、邻区信息报表 |
+| Provision 管理 | `provision/`：预配置列表、同步、自动映射 |
+| 重启 / Serving | `reboot/` 待重启参数列表、`serving/` 服务小区信息 |
 
-#### 模块2：SCM基站管理模块（cell-manage）⭐核心模块
-
-| 功能 | 说明 |
-|------|------|
-| **网元列表** | Active List，支持24+列数据展示、树形展开、搜索过滤 |
-| **网元分组** | 分组管理，支持增删改查和分组视图 |
-| **网元型号** | 固件管理、告警适配、RF接口、重启参数、TPM表、UI参数、移动性配置 |
-| **告警管理** | 活跃告警、历史告警、告警确认，支持ACK/删除/清除 |
-| **ODF文件管理** | 4G/5G网元ODF文件上传、预检、实施、结果查看 |
-| **批量操作** | 批量升级、批量重启、批量恢复出厂、批量带选择、批量CSON重置 |
-| **配置管理** | 文件服务器配置（自动日志/抓包/设备日志）、5G邻区配置 |
-| **Profile管理** | Profile参数文件管理、任务下发 |
-| **报表管理** | 阈值告警报表、重复ECGI报表、邻区信息报表 |
-| **Provision管理** | 预配置列表管理、同步、自动映射 |
-| **重启管理** | 待重启参数列表 |
-| **Serving管理** | 服务小区信息 |
-
-#### 模块3：AeMS集群管理模块（aems-manage）
+#### 模块 3：AeMS 集群管理（aems-manage，`routes/aems-manage/`）
 
 | 功能 | 说明 |
 |------|------|
-| **集群列表** | 集群基本信息、多集群管理、GTM切换 |
-| **系统配置** | 全局配置、GPS偏移、IOP库存、系统参数 |
-| **容量配置** | 告警存储容量、再平衡配置 |
-| **数据同步** | 数据补偿管理、新增数据补偿 |
-| **告警管理** | 活跃告警、历史告警、Support告警 |
+| 集群列表 | `aems-manage/routes.ts` 下集群相关页面多集群管理、GTM 切换 |
+| 系统/容量配置 | `aems-config/`：全局配置、GPS 偏移、IOP 库存、告警存储容量、再平衡 |
+| 数据同步 | `data-compensation/`：数据补偿管理、新增数据补偿 |
+| 告警管理 | `alarm-list/`：活跃/历史/确认告警、Support 告警，使用 `clusterIpResolver` |
 
-#### 模块4：FMS主控管理模块（fms-manage）
-
-| 功能 | 说明 |
-|------|------|
-| **拓扑视图** | FMS拓扑可视化 |
-| **告警管理** | 活跃告警、历史告警、SNMP配置（FMS/SCM） |
-| **系统配置** | 系统设置、日志级别、容量限制、北向接口、LDAP集成 |
-| **日志管理** | 事件日志、安全日志 |
-| **用户管理** | 用户账号管理、权限组管理 |
-| **Pulsar监控** | Pulsar消息队列状态检测 |
-
-#### 模块5：GW网关管理模块（gw-manage）
+#### 模块 4：FMS 主控管理（fms-manage，`routes/fms-manage/`）
 
 | 功能 | 说明 |
 |------|------|
-| **网关列表** | 网关设备列表，支持参数配置 |
-| **拓扑视图** | 网关拓扑可视化 |
-| **日志级别** | 网关日志级别动态配置 |
-| **主备切换** | 网关主备切换操作 |
-| **DSCP配置** | 全局DSCP策略，HENB/MME IP选择 |
-| **事件日志** | 网关事件日志查询 |
-| **参数配置** | MME池、TAI列表、备份、MME配置、HENB配置、SCTP、CLI |
+| 拓扑与告警 | `fms-topology/`、`alarm/`：活跃/历史告警、SNMP 配置（FMS/SCM） |
+| 系统配置 | `fms-config/`：系统设置、日志级别、容量限制、北向接口、LDAP 集成 |
+| 日志与用户 | `fms-log/` 事件/安全日志、`users/` 用户账号与权限组管理 |
+| Pulsar 监控 | `fms-pulsar/` 消息队列状态检测（3 秒轮询） |
 
-#### 模块6-8：FIS代理 / FISP代理 / FFS文件管理模块
+#### 模块 5：GW 网关管理（gw-manage，`routes/gw-manage/`）
 
-| 模块 | 功能 |
+| 功能 | 说明 |
 |------|------|
-| **FIS管理** | FIS列表、FIS详情（配置/基站视图） |
-| **FISP管理** | FIS Proxy列表、ConfigMap管理（概览/拓扑） |
-| **FFS管理** | FFS列表、文件同步结果查询 |
+| 网关列表与参数 | `gw-list/`：MME 池、TAI、备份、MME、HENB、SCTP、CLI 参数配置 |
+| 拓扑视图 | `topology/`：基于 `@antv/g6` v4 的网关拓扑图（含 Tooltip、拖拽） |
+| 日志级别 / 主备切换 | `gw-config/`：动态日志级别、主备切换 |
+| DSCP / 事件日志 | `gw-dscp/` 全局 DSCP 策略、`gw-log/` 网关事件日志 |
 
-### 四、技术架构
+#### 模块 6：HgNB GW 管理（hgnbgw，`routes/hgnbgw/`）
 
-#### 4.1 技术栈全景
+| 功能 | 说明 |
+|------|------|
+| 网关列表与配置 | `list/`：列表、日志、配置（AMF/Logical/SCTP/TAI Dynamic/TNLA），含 Monaco YAML 差异编辑、动态字段表单 |
+| 事件日志 | `log/`：HgNB GW 事件日志查询 |
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                             技术栈全景                                        │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                      表现层 (UI Layer)                               │   │
-│  │  Angular 22.0 + TypeScript 6.0 + Ng-Zorro 22.0 + @axyom-ui          │   │
-│  │  ECharts 6.x + OpenLayers 10.x + AntV G6 5.x                         │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                              │                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                      框架层 (Framework)                               │   │
-│  │  Angular 22.0 (Standalone默认 + Signals + 声明式控制流)               │   │
-│  │  @axyom-ui: decorator-driven API、ACL、Form、Table                    │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                              │                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                      状态管理层 (State)                               │   │
-│  │  Angular Signals (signal/computed)                                   │   │
-│  │  RxJS (BehaviorSubject/Observable/Subject)                           │   │
-│  │  @axyom-ui/acl 权限控制                                               │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                              │                                              │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                      工具层 (Utilities)                               │   │
-│  │  Pagination<T> 泛型基类 + LoadingService + MenuService               │   │
-│  │  date-fns + lodash-es + downloadFile                                 │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+#### 模块 7-9：FIS 代理 / FISP 代理 / FFS 文件管理
 
-#### 4.2 分层架构设计
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        表现层 (Page Layer)                                    │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │Dashboard │ │  SCM     │ │  AeMS   │ │   FMS    │ │   GW     │           │
-│  └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘           │
-├───────┼────────────┼────────────┼────────────┼────────────┼─────────────────┤
-│       └────────────┼────────────┼────────────┼────────────┘                  │
-│                    ▼                                                          │
-│  ┌──────────────────────────────────────────────────────────────────────┐   │
-│  │              业务路由层 (Routes Layer)                                 │   │
-│  │  8 大功能模块，60+ 路由路径，Standalone 懒加载                            │   │
-│  │  RedirectGuard ACL 路由守卫                                            │   │
-│  └────────────────────────┬─────────────────────────────────────────────┘   │
-├───────────────────────────┼─────────────────────────────────────────────────┤
-│                           ▼                                                  │
-│  ┌──────────────────────────────────────────────────────────────────────┐   │
-│  │              共享组件层 (Share Layer)                                  │   │
-│  │  CardComponent │ ButtonGroupComponent │ PageTitleComponent            │   │
-│  │  DateRangeComponent │ TabCardComponent │ ExpandSearchComponent        │   │
-│  │  SimplePaginationComponent │ UploadComponent │ PerceivedSeverity       │   │
-│  │  FormGroupComponent │ IframeWindowComponent │ TaskFilterComponent     │   │
-│  │  SupportAlarmComponent │ BandSelectionComponent                       │   │
-│  └────────────────────────┬─────────────────────────────────────────────┘   │
-├───────────────────────────┼─────────────────────────────────────────────────┤
-│                           ▼                                                  │
-│  ┌──────────────────────────────────────────────────────────────────────┐   │
-│  │              核心基础设施层 (Core Layer)                                │   │
-│  │  AuthService │ MenuService │ LoadingService │ ThemeService             │   │
-│  │  StorageService │ AppInitializerProvider                               │   │
-│  │  authInterceptor │ loadingInterceptor                                  │   │
-│  │  SlaveGuard │ RedirectGuard                                           │   │
-│  │  Sidebar │ PATH │ utils                                               │   │
-│  └────────────────────────┬─────────────────────────────────────────────┘   │
-├───────────────────────────┼─────────────────────────────────────────────────┤
-│                           ▼                                                  │
-│  ┌──────────────────────────────────────────────────────────────────────┐   │
-│  │              API服务层 (API Layer)                                     │   │
-│  │  40+ 个 API 服务，装饰器驱动声明式 HTTP                                 │   │
-│  │  继承 BaseApi (@axyom-ui/theme)，使用装饰器定义 HTTP 方法和参数绑定       │   │
-│  │  按业务域分: fms/ (32个) + alarm/ (2个) + log/ (1个) + gw/ (4个)       │   │
-│  └──────────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
-
-### 五、项目规模
-
-| 维度 | 数量 | 说明 |
-|------|------|------|
-| **功能模块** | 8个 | Dashboard / SCM / AeMS / FMS / GW / FIS / FISP / FFS |
-| **页面组件** | ~173 | 覆盖所有功能模块路由（完全Standalone） |
-| **共享组件** | 11个 | CardComponent、ButtonGroupComponent等 |
-| **API服务** | 58个 | 装饰器驱动的声明式HTTP服务 |
-| **DTO模型** | 55个 | 各业务域数据类型定义 |
-| **工具函数** | 8+ | 去重、日期格式化、排序、表单重置等 |
-| **路由路径** | 60+ | Hash路由，Standalone懒加载 |
-| **第三方依赖** | 20+ | Angular生态核心库 |
-| **权限体系** | 三级 | ACL菜单过滤 + 路由守卫 + 模板指令 |
-
-### 六、核心数据结构
-
-#### 网元（NE）结构
-
-```typescript
-interface NeTree {
-  id: number;                    // 网元ID
-  identity: string;              // 网元标识
-  neName: string;                // 网元名称
-  neModel: string;               // 网元型号
-  status: number;                // 状态 (0:离线, 1:在线)
-  marketName: string;            // 市场名称
-  oui: string;                   // OUI厂商代码
-  macId: string;                 // MAC地址
-  neGroupId: number;             // 网元分组ID
-  children?: NeTree[];           // 子节点（树形结构）
-}
-```
-
-#### 权限控制结构
-
-```typescript
-// @axyom-ui/acl 权限控制
-// 登录时从角色加载权限列表
-this.acl.set(res.role.permissions.map((x) => x.name.toLowerCase()));
-
-// 侧边栏菜单 ACL 过滤
-handleAcl(menus: Menu[]): Menu[] {
-  return menus.filter(x => {
-    if (x.children?.length) {
-      x.children = this.handleAcl(x.children);
-      return x.children.length > 0;
-    }
-    return this.acl.can(x.acl ?? '');
-  });
-}
-
-// 路由守卫 ACL 拦截
-export const RedirectGuard: CanActivateChildFn = (route, state) => {
-  return menuService.canActivate(state.url);
-};
-```
-
-### 七、技术亮点速览
-
-| 亮点 | 技术价值 | 难度 |
+| 模块 | 路由前缀 | 功能 |
 |------|----------|------|
-| **声明式API服务** | @axyom-ui装饰器驱动，消除300+个样板代码 | ⭐⭐⭐ |
-| **ACL三级权限体系** | 菜单过滤+路由守卫+模板指令三层控制 | ⭐⭐⭐ |
-| **Pagination\<T\>泛型基类** | 10+列表统一分页/搜索/过滤逻辑 | ⭐⭐ |
-| **精确Loading管理** | 请求级粒度追踪，消除全局闪烁 | ⭐⭐ |
-| **Signal响应式状态** | 全组件Signal驱动，60+ signal声明 | ⭐⭐ |
-| **Signal-based输入输出** | input()/output()信号化组件API，28处使用 | ⭐⭐ |
-| **OSM地图BBOX裁剪** | 视口裁剪+聚合，十万设备→百级点位 | ⭐⭐⭐ |
-| **Standalone默认化** | Angular 22零NgModule，完全独立组件 | ⭐ |
-| **函数式拦截器/守卫** | HttpInterceptorFn + CanActivateFn 简洁语法 | ⭐ |
-| **linkedSignal派生状态** | 可写派生信号，响应源信号变化自动重置 | ⭐⭐ |
-| **全局主题切换** | 6种主题色动态切换，NG-ZORRO品牌色 | ⭐⭐ |
-| **异步导出轮询** | RxJS expand/takeWhile 流式轮询+浏览器下载 | ⭐⭐ |
-| **跨标签页认证同步** | BroadcastChannel API实现多标签页状态一致 | ⭐⭐ |
-| **批量任务管理** | 动态条件渲染、多策略执行结果查看 | ⭐⭐⭐ |
-| **AntV G6拓扑视图** | 集群拓扑可视化，力导向图布局 | ⭐⭐ |
-
-### 八、部署架构
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           部署架构                                            │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                             │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐                  │
-│  │   浏览器    │ ───► │  Nginx/Ingress│ ───► │  前端容器   │                  │
-│  │  (Hash路由) │      │  (路由转发)  │      │  (静态资源) │                  │
-│  └─────────────┘      └─────────────┘      └─────────────┘                  │
-│                                               │                              │
-│                                               ▼                              │
-│                                        ┌─────────────┐                      │
-│                                        │   后端API   │                      │
-│                                        │  (RESTful)  │                      │
-│                                        └─────────────┘                      │
-│                                               │                              │
-│                                               ▼                              │
-│  ┌──────────────────────────────────────────────────────────────────────┐  │
-│  │                    K8s/OpenShift 集群                                │  │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │  │
-│  │  │ FMS主    │  │ FMS备    │  │ GeoServer│  │ Database │            │  │
-│  │  │  服务器  │  │  服务器  │  │  (地图)  │  │  (存储)  │            │  │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘            │  │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐                          │  │
-│  │  │  AeMS   │  │  AeMS备  │  │  GW网关  │                          │  │
-│  │  │  服务器  │  │  服务器  │  │  服务器  │                          │  │
-│  │  └──────────┘  └──────────┘  └──────────┘                          │  │
-│  └──────────────────────────────────────────────────────────────────────┘  │
-│                                                                             │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+| FIS 管理 | `/fism` | `fis-manage/`：FIS 列表、详情（配置/基站视图） |
+| FIS Proxy 管理 | `/fisp` | `fis-proxy/`：FIS Proxy 列表、ConfigMap 概览/拓扑（ECharts `TreeChart`） |
+| FFS 文件管理 | `/ffs` | `ffs-manage/`：FFS 列表、文件同步结果查询 |
 
 ---
 
@@ -312,67 +126,108 @@ export const RedirectGuard: CanActivateChildFn = (route, state) => {
 
 ### 1.1 四层分层架构
 
-| 层级 | 技术选型 | 关键版本 |
-|------|----------|----------|
-| 框架 | Angular (Standalone默认 + Signals + 声明式控制流) | 22.0 |
-| UI | Ng-Zorro + @axyom-ui 自研组件库 (theme/acl/form/table) | 22.0 |
-| 图表 | ECharts (按需引入 Bar/Pie/Line/Tree) + AntV G6 | 6.x / 5.x |
-| 地图 | OpenLayers + GeoServer WMS | 10.x |
-| 状态管理 | Angular Signals (signal/computed/linkedSignal) + @axyom-ui/acl | — |
-| 路由 | Hash 策略 + Standalone 懒加载 | — |
-| 样式 | Less + BEM 命名规范 | — |
-| 构建 | Angular CLI + bun | 22.x |
-| 工程化 | ESLint + Prettier + Husky + lint-staged | — |
+| 层级 | 技术选型 | 关键版本（`package.json`） |
+|------|----------|----------------------------|
+| 框架 | Angular（Standalone 默认 + Signals + Zoneless `polyfills: []` + 声明式控制流） | `^22.3.4`（22.3.4），CLI/Build `^22.3.2` |
+| 语言 | TypeScript，`target: ES2022`，`strict` + `strictTemplates` | `~6.0.3` |
+| UI | Ng-Zorro + `@axyom-ui`（acl / form / table / theme） | `ng-zorro-antd ^22.2.1`、`@axyom-ui/form ^22.0.1`、`table 21.1.3`、`acl/theme 21.0.0` |
+| 图表 | ECharts（按需 `echarts.use`）+ `@antv/g6` | `echarts ^6.1.0`、`ngx-echarts ^22.0.0`、`@antv/g6 ^4.8.25` |
+| 地图 | OpenLayers + Mapbox Style | `ol ^10.11.0`、`ol-mapbox-style ^13.11.0` |
+| 编辑器 | Monaco Editor（Worker 独立打包） | `monaco-editor ^0.56.0` |
+| 状态管理 | Angular Signals + RxJS + `@axyom-ui/acl` | RxJS `~7.8.2` |
+| 路由 | Hash 策略 + `loadComponent` / `loadChildren` 懒加载 | `@angular/router ^22.3.4` |
+| 样式 | Less + CSS 变量（全局 `src/styles.less`，无 BEM 强制约束） | 41 个 `.less` 文件 |
+| 构建/测试 | `@angular/build:application`、`@angular/build:unit-test`（Vitest + jsdom）、ESLint、Prettier、Husky | Vitest `^4.1.12`、jsdom `^28.1.0`、ESLint `^9.39.5`、Prettier `^3.10.3` |
 
-### 1.2 模块规模统计
+### 1.2 分层架构设计
 
-| 模块 | 页面数 | 子路由模块 | API 服务数 |
-|------|--------|-----------|------------|
-| dashboard (仪表盘) | 1 | 5+ 子组件 | 2 (DashboardService, MapService) |
-| cell-manage (SCM基站) | 12 | 12个懒加载子模块 | 25+ (scm/ 目录下全部) |
-| aems-manage (AeMS集群) | 4 | 4个懒加载子模块 | 3 (Cluster, Config, Data) |
-| fms-manage (FMS主控) | 8 | 6个懒加载子模块 | 10+ (fms/ 目录下全部) |
-| gw-manage (GW网关) | 5 | 3个懒加载子模块 | 5 (GwService, Config, Dscp, Topology, Vnf) |
-| fis-manage (FIS代理) | 2 | — | 2 (FisService, FisForwardService) |
-| fis-proxy (FISP代理) | 2 | — | 2 (FisProxyService, FispService) |
-| ffs-manage (FFS文件) | 1 | — | 1 (FfsService) |
-| **合计** | **~173组件** | **30+ 路由文件** | **58** |
-
-### 1.3 数据流全链路
-
+```mermaid
+flowchart TB
+    subgraph PageLayer["表现层 (Page Layer)"]
+        P1["Dashboard │ SCM │ AeMS │ FMS │ GW │ HgNB GW │ FIS │ FISP │ FFS"]
+        P2["173 个路由组件，全部 Standalone，通过 loadComponent / loadChildren 懒加载"]
+    end
+    subgraph ShareLayer["共享组件层 (Share Layer)"]
+        S1["CardComponent │ ButtonGroupComponent │ SearchCardComponent │ FormGroupComponent"]
+        S2["SimplePaginationComponent │ TabCardComponent │ TaskFilterComponent │ ... 共 12 个"]
+        S3["share/common/page.ts: Pagination&lt;T&gt;；share/form/mac-unit: MacUnitComponent"]
+    end
+    subgraph CoreLayer["布局与核心基础设施层 (Layout / Core Layer)"]
+        C1["LayoutComponent │ SidebarComponent │ HeaderComponent"]
+        C2["AuthService │ MenuService │ LoadingService │ ThemeService │ StorageService"]
+        C3["SlaveGuard │ UserGuard │ RedirectGuard │ clusterIpResolver │ gwConfigResolver"]
+        C4["authInterceptor │ loadingInterceptor │ AppInitializerProvider"]
+    end
+    subgraph ApiLayer["API 服务层 (API Layer)"]
+        A1["src/app/api/: 58 个 BaseApi 服务 + 55 个 DTO（另有 2 个路由内 BaseApi 服务）"]
+        A2["@BaseUrl / @GET / @POST / @PUT / @DELETE / @PATCH / @PATH / @QUERY / @BODY"]
+        A3["@PAYLOAD / @PAGE，共 303 处 HTTP 方法装饰器"]
+    end
+    PageLayer --> ShareLayer --> CoreLayer --> ApiLayer
 ```
-用户操作
-  │
-  ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│  Component (Signal 驱动)                                                  │
-│  signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板               │
-│  CardAction.fun() 触发业务逻辑                                           │
-└──────────────┬───────────────────────────────────────────────────────────┘
-               │ inject(Service)
-               ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│  Service (业务逻辑)                                                       │
-│  RxJS pipe: switchMap / tap / finalize / catchError                      │
-│  Pagination<T>.refresh() → API 调用 → origin.set()                       │
-│  MenuService.canActivate() 权限校验                                       │
-└──────────────┬───────────────────────────────────────────────────────────┘
-               │ 调用 API 方法
-               ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│  API Service (装饰器代理)                                                 │
-│  @POST('/:type/search') → 运行时解析装饰器元数据                           │
-│  拼接 URL / 序列化 Body / 绑定 Path & Query                               │
-│  返回 Observable<T>                                                      │
-└──────────────┬───────────────────────────────────────────────────────────┘
-               │ HttpClient
-               ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│  HTTP 拦截器链                                                            │
-│  loadingInterceptor: 标记请求开始/结束 → LoadingService                   │
-│  authInterceptor: 401→跳转登录 / 500→通知 / Blob错误→解析                  │
-└──────────────────────────────────────────────────────────────────────────┘
+
+`src/app/app.config.ts` 提供全局依赖：`AppInitializerProvider`、`provideHttpClient(withInterceptors([authInterceptor, loadingInterceptor]))`、`NZ_I18N = en_US`、`NZ_CONFIG`（`message.nzTop: 100`、`theme.primaryColor: '#1890ff'`）、`provideNzDateFnsAdapter()`、`provideEchartsCore({ echarts })`、`provideAxyomTableConfig(...)`、`provideAxyomFormConfig(...)`、`provideRouter(routes, withHashLocation())`。
+
+### 1.3 项目规模统计
+
+| 维度 | 数量 | 说明 |
+|------|------|------|
+| 功能模块 | 9 个 | dashboard / scm / aems / fms / gw / hgnbgw / fism / fisp / ffs |
+| 组件总数 | **195** 个 `*.component.ts` | `routes/` 下 173、`share/component/` 12、`share/form/mac-unit/` 1、`layout/` 6、`pages/` 2、`app.component.ts` 1 |
+| 路由文件 | **34** 个 `routes.ts`、**144** 条 `path:` | 9 个顶级分组、48 处 `data.menu: true` 菜单节点 |
+| 共享组件 | **12** 个（`share/component/index.ts` 导出） | + 1 个自定义表单单元 `MacUnitComponent` |
+| API 服务 | **58** 个 `src/app/api/**/*.service.ts` | 另 1 个 `fms/hgnbgw-cluster.api.ts`、2 个 `routes/hgnbgw/` 内 `BaseApi`，共 60 个 `extends BaseApi` 类 |
+| HTTP 方法装饰器 | **303** 处 | `src/app/api/` 289 处 + 路由内服务 14 处 |
+| DTO 模型 | **55** 个 `*.dto.ts` | 另有 `hgnbgw/models/*.model.ts` 5 个及 schema 文件 |
+| 单元测试 | **23** 个 `*.spec.ts` / **235** 个用例 | Vitest + `@angular/build:unit-test`，主要覆盖 `hgnbgw` 配置与 `share/utils` |
+
+API 服务按后端权限模块划分（`src/app/api/readme.md`）：`scm 29`、`fms 10`、`gw 5`、`aems 3`、`common 3`、`dashboard 2`、`fis 2`、`fis-proxy 2`、`ffs 1`、`log 1`，另 `fms/hgnbgw-cluster.api.ts` 1 个。
+
+### 1.4 核心数据结构
+
+网元列表 DTO（`src/app/api/scm/list/ne-operation.dto.ts`）：
+
+```typescript
+export interface NeList {
+  id: string;
+  identity: string;
+  mac: string;
+  modelName: string;
+  clusterName: string;
+  aeMSIp: string;
+  ip: string;
+  location: string;
+  onlineStartTime: Date;
+  onlineStatus: string;
+  type: string;
+}
 ```
+
+主/从实例信息（`src/app/api/common/common.dto.ts`）：
+
+```typescript
+export interface FmsGeo {
+  role: string;
+  fmsMasterIp: string;
+}
+```
+
+菜单与权限（`src/app/core/service/menu.service.ts`）：`Menu` 由路由 `data` 生成，`getAclRole()` 将页面权限（如 `fms topology`）展开为后端角色权限 `['fms topology ro', 'fms topology rw']`；`ACLService` 保存登录时返回的 `permissions` 小写名称。
+
+分页状态（`src/app/share/common/page.ts`）：`AxyomPage`（`@axyom-ui/table`）管理 `pageIndex` / `pageSize` / `total`，配合 `signal<T[]>` 的 `rows` 与 `selected`。
+
+### 1.5 数据流全链路
+
+```mermaid
+flowchart TD
+    U["用户操作"] --> C["Component（Signals / CardAction.fun）<br/>signal() 存状态 → computed() 派生视图 → @if/@for 渲染"]
+    C -->|"inject(Service)"| S["Service（Pagination&lt;T&gt; 子类 / 业务服务）<br/>RxJS pipe: switchMap / mergeMap / tap / finalize / catchError<br/>rows.set() + setTotal() + updateSelected()"]
+    S -->|"调用 API 方法"| A["API Service（@axyom-ui/theme BaseApi 代理）<br/>@POST('/search') → 运行时解析装饰器元数据，拼 URL / 绑定参数"]
+    A -->|"HttpClient"| I["HTTP 拦截器链：loadingInterceptor（请求级 key）→ authInterceptor（401 / Blob 错误）"]
+    I --> B["后端 RESTful API"]
+```
+
+首屏数据加载由 `Pagination<T>` 构造函数中的 `afterNextRender()` 驱动，而非 `ngOnInit`；`autoRefresh = false` 的子类自行控制加载时机，避免重复请求。
 
 ---
 
@@ -380,519 +235,238 @@ export const RedirectGuard: CanActivateChildFn = (route, state) => {
 
 ### 2.1 声明式 API 服务层 — 装饰器驱动的 HTTP 抽象
 
-**解决的问题：** 40+ 个 API 服务、300+ 个接口方法，如果每个都手动调用 HttpClient，会产生大量重复样板代码。
+**解决的问题：** 58 个 API 服务、303 个接口方法如果逐个手写 `HttpClient`，会产生大量重复代码；同时 `src/app/api/readme.md` 要求 API 目录与后端权限模块一一对应。
 
 ```typescript
-// ═══════════════════════════════════════════════════════
-// 传统方式 — 每个接口都需要手动拼装 HttpClient 请求
-// ═══════════════════════════════════════════════════════
-searchAlarm(type, query, data): Observable<Page<AlarmResult>> {
-  return this.http.post<Page<AlarmResult>>(
-    `/hems-web-ui/alarm/${type}/search`, data, { params: { ...query } }
-  );
-}
+// src/app/api/dashboard/map.service.ts
+@Injectable({ providedIn: 'root' })
+  @BaseUrl('/fms/topo')
+  export class MapService extends BaseApi {
+    @POST('/getMarketNameAndInitPoint')
+    getMarkets(): Observable<Market[]> { return null as any; }
 
-// ═══════════════════════════════════════════════════════
-// 本项目方式 — @axyom-ui/theme 装饰器声明式定义
-// ═══════════════════════════════════════════════════════
-@POST('/:type/search')
-searchAlarm(
-  @PATH('type') type: AlarmType,
-  @PAYLOAD query: AlarmQueryDto,
-  @BODY data: Filter,
-): Observable<Page<AlarmResult>> {
-  return null as any;  // 运行时由 BaseApi 装饰器代理
-}
+    @POST('/physical/femto')
+    getNeMap(@BODY data: Bound): Observable<NeMapDto[]> { return null as any; }
+  }
 ```
 
-**装饰器体系（@axyom-ui/theme）：**
+装饰器体系（`@axyom-ui/theme`）：`@BaseUrl` 57 处、`@GET` 139、`@POST` 75、`@PUT` 40、`@DELETE` 30、`@PATCH` 19（HTTP 方法合计 303）、`@QUERY` 118、`@BODY` 117、`@PAGE` 35、`@PATH` 35、`@PAYLOAD` 14。所有端点方法体为 `return null as any;`，运行时由 `BaseApi` 代理解析元数据。个别服务（如 `common/alarm-param.service.ts`）在方法装饰器内内联 `const base_url` 前缀而不使用 `@BaseUrl`。
 
-| 装饰器 | 作用 | 示例 |
-|--------|------|------|
-| `@BaseUrl` | 设置服务基础路径 | `@BaseUrl('/fms/common')` |
-| `@GET/@POST/@PUT/@DELETE/@PATCH` | 定义 HTTP 方法和 URL 模板 | `@POST('/:type/search')` |
-| `@PATH` | URL 路径参数绑定 | `@PATH('type') type: string` |
-| `@QUERY` | Query String 参数绑定 | `@QUERY('id') id: number` |
-| `@BODY` | Request Body 绑定 | `@BODY data: Filter` |
-| `@PAYLOAD` | 序列化为 Query String | `@PAYLOAD query: AlarmQueryDto` |
-| `@PAGE` | 分页参数绑定 | `@PAGE page: string` |
+### 2.2 `Pagination<T>` 分页基类 — 信号驱动的列表抽象
 
-**服务层规模：**
-
-| API 目录 | 服务数 | 典型服务 |
-|----------|--------|----------|
-| `api/fms/` | 32个 | ClusterService, CommonService, DashboardService, ProvisionService, BulkTaskService, UserService 等 |
-| `api/alarm/` | 2个 | AlarmService, SnmpService |
-| `api/log/` | 1个 | LogService |
-| `api/gw/` | 4个 | GwService, GwSwitchoverService |
-| 特性内部 | 5+个 | FisService, FisProxyService, ServingService 等 |
-
----
-
-### 2.2 Pagination\<T\> 分页基类泛型
-
-**解决的问题：** 10+ 个列表页面都有分页、过滤、搜索、刷新逻辑，需要统一抽象。
+**解决的问题：** 数十个列表页统一分页、选中维护与首屏刷新逻辑。`src/app/share/common/page.ts` 用 `@Directive()` 抽象类实现：
 
 ```typescript
-export abstract class Pagination<T = unknown> {
-  readonly page = signal<AxyomPage>(new AxyomPage({ pageSize: 50 }));
-  readonly cols = signal<AxyomColumns<T>>([]);
-  readonly rows = signal<T[]>([]);
-  readonly selected = signal<T[]>([]);
+@Directive()
+  export abstract class Pagination<T = any> {
+    protected readonly destroyRef = inject(DestroyRef);
+    protected autoRefresh = true;
+    readonly page = signal(new AxyomPage({ pageSize: 50 }));
+    readonly rows = signal<T[]>([]);
+    readonly selected = signal<T[]>([]);
+    readonly getId = (row: any) => row.id;
 
-  abstract refresh(): void;
+    constructor() {
+      afterNextRender(() => { if (this.autoRefresh) this.refresh(); });
+    }
+    abstract refresh(): void;
 
-  setData(result: T[], total: number) {
-    this.rows.set(result);
-    this.page.update(p => new AxyomPage({ ...p, total }));
+    getFirst() { this.page.update((x) => new AxyomPage({ ...x, pageIndex: 0 })); this.refresh(); }
+    setTotal(total: number) { this.page.update((x) => new AxyomPage({ ...x, total })); }
+    setEmpty() { this.rows.set([]); this.page.update((x) => new AxyomPage({ ...x, pageIndex: 0, total: 0 })); this.selected.set([]); }
+    setPage(page: AxyomPage) { this.page.set(page); this.refresh(); }
+    updateSelected() { /* 保留仍存在的选中行，无选中时默认选首行 */ }
   }
-
-  setPage(pageIndex: number) {
-    this.page.update(p => new AxyomPage({ ...p, pageIndex }));
-    this.refresh();
-  }
-
-  refreshWithFirstPage() {
-    this.page.update(p => new AxyomPage({ ...p, pageIndex: 0 }));
-    this.refresh();
-  }
-
-  selectedChange(selected: T[]) {
-    this.selected.set(selected);
-  }
-}
 ```
 
-**使用该基类的组件：**
-
-| 组件 | 数据类型 | 模块 |
-|------|----------|------|
-| `ActiveListComponent` | `NeTree` | SCM - 网元列表 |
-| `ClusterListComponent` | `Cluster` | AeMS - 集群列表 |
-| `AlarmActiveComponent` | `Alarm` | 告警模块 |
-| `AlarmHistoryComponent` | `Alarm` | 告警模块 |
-| `CellGroupComponent` | `CellGroup` | SCM - 网元分组 |
-| `ProvisionListComponent` | `Provision` | SCM - 预配置列表 |
-| ... 10+ 个列表组件 | 各类业务类型 | 统一分页体验 |
-
----
+共 58 个文件 `extends Pagination`（含中间抽象基类），其中 23 个子类声明 `protected override autoRefresh = false` 以避免与自身 `ngOnInit` / `effect` 重复请求。`genId()` 工具为缺少 `id` 的小数据量列表生成稳定 `track` 键。
 
 ### 2.3 ACL 三级权限体系
 
-**解决的问题：** 系统需要同时控制菜单可见性、路由访问、按钮/元素使能状态。
+**解决的问题：** 同时控制菜单可见性、路由访问、按钮/元素使能状态。
 
 ```typescript
-// ═══════════════════════════════════════════════════════
-// 第一层：侧边栏菜单 ACL 过滤
-// ═══════════════════════════════════════════════════════
-// MenuService.handleAcl() 递归过滤菜单树
-handleAcl(menus: Menu[]): Menu[] {
-  return menus.filter(x => {
-    if (x.children?.length) {
+// src/app/core/service/menu.service.ts
+getAclRole(): string[] {
+  return this.acl.map((a) => [`${a} ro`, `${a} rw`]).reduce((a, b) => a.concat(...b), []);
+}
+
+private handleAcl(menus: Menu[]) {
+  return menus.filter((x) => {
+    if (x.children.length > 0) {
       x.children = this.handleAcl(x.children);
-      return x.children.length > 0;  // 子节点全部无权限 → 父节点也隐藏
+      return x.children.length > 0;   // 子节点全部无权限 → 父节点也隐藏
     }
-    return this.acl.can(this.getAclRole(x));
+    return x.acl.length > 0 && this.acl.can(x.getAclRole());
   });
 }
-
-// ═══════════════════════════════════════════════════════
-// 第二层：路由守卫 ACL 拦截
-// ═══════════════════════════════════════════════════════
-export const RedirectGuard: CanActivateChildFn = (route, state) => {
-  const menuService = inject(MenuService);
-  return menuService.canActivate(state.url) || inject(Router).createUrlTree(['/dashboard']);
-};
-
-// ═══════════════════════════════════════════════════════
-// 第三层：模板指令级 ACL
-// ═══════════════════════════════════════════════════════
-// @axyom-ui/acl 的 ACLIfDirective
-@if (acl.can('fms alarm')) {
-  <button nz-button>告警管理</button>
-}
 ```
-
-**三层权限控制机制：**
 
 | 层级 | 实现 | 控制粒度 |
 |------|------|----------|
-| **菜单层** | `MenuService.handleAcl()` 递归过滤 | 整个菜单项隐藏/显示 |
-| **路由层** | `RedirectGuard.canActivateChild()` | URL 级访问拦截 |
-| **模板层** | `ACLIfDirective` 指令 | 单个按钮/元素显示隐藏 |
+| **菜单层** | `MenuService.handleAcl()` 递归过滤 `toMenus(routes)` 结果 | 整个菜单项隐藏/显示 |
+| **路由层** | `RedirectGuard`（`canActivateChild`）+ `MenuService.canActivate(url)` | URL 级访问拦截，未授权回 `/dashboard` |
+| **模板层** | `@axyom-ui/acl` 的 `*aclIf` 指令、`ButtonGroupComponent` 的 `acl` 字段 | 单个按钮/菜单项显示或禁用 |
 
----
+实际模板写法（src/app/routes/dashboard/osm-map/operation/operation.component.html:2）：
+
+```html
+<ng-container *aclIf="['scm list ro', 'scm list rw']">
+  <li nz-menu-item (click)="goto()">Active List</li>
+</ng-container>
+```
+
+`AuthService.getCurrentUser()` 在每次进入 layout（`UserGuard`）时请求 `GET /fms/user/currentUser` 并执行 `acl.set(res.role.permissions.map(x => x.name.toLowerCase()))` 与 `menuService.updateMenus()`；不做跨调用缓存，避免旧会话权限串用。
 
 ### 2.4 精确 Loading 管理 — 请求级粒度追踪
 
-**解决的问题：** 全局 Loading 条无法区分多个并发请求，用户看到 Loading 闪烁。
+```typescript
+// src/app/core/service/loading.service.ts
+readonly loadingKeys = signal<ReadonlySet<string>>(new Set());
+start(key: string) { /* 不可变更新：new Set(keys).add(key) */ }
+stop(key: string)  { /* 不可变更新：复制后 delete */ }
+isLoading(key?: string): boolean { return key ? this.loadingKeys().has(key) : false; }
+
+// src/app/core/interceptor/loading.interceptor.ts
+const key = `${req.method} ${req.url.split('?')[0]}`;
+if (['/auth/v1/login', 'assets'].some((x) => req.url.startsWith(x))) return next(req);
+service.start(key);
+return next(req).pipe(finalize(() => service.stop(key)));
+```
+
+`ButtonGroupComponent.loadingOf(action)` 优先取 `CardAction.loading`（调用方 signal），否则按 `CardAction.key`（通常为 `'GET /fms/...'`）从 `LoadingService` 取状态，实现按钮级精确 Loading。业务侧也可用自定义 key 标记非 HTTP 异步操作。
+
+### 2.5 `MenuService` + 路由驱动的侧边栏
+
+**解决的问题：** 9 个模块、48 个菜单节点需按权限动态渲染，且避免菜单定义与路由漂移。项目**没有静态 `sidebar.ts`**，`toMenus()` 从 `src/app/routes/routes.ts` 递归读取 `data.menu === true` 的节点：
+
+```text
+data: { title: 'FMS Management', icon: 'ant-design', menu: true, acl: ['fms'] }
+```
+
+- `data.title` 为菜单名（也支持函数以路由参数生成标题）、`data.icon` 为图标、`data.acl` 为页面权限数组；开发模式下 `acl` 为空会打印错误。
+- `MenuService.getMenus()` 返回权限过滤后的缓存菜单，`getAllMenus()` 返回深拷贝全量菜单用于权限组配置，`updateMenus()` 在 ACL 变更时重建。
+- `SidebarComponent`（`layout/sidebar/`）消费 `MenuService`，并在 `NavigationEnd` 时设置各级菜单的 `opened` 状态（模板支持 3 级）。
+
+### 2.6 函数式拦截器与守卫
 
 ```typescript
-@Injectable({ providedIn: 'root' })
-export class LoadingService {
-  private readonly loadingSet = signal(new Set<string>());
+// src/app/routes.ts
+canActivate: [SlaveGuard, UserGuard],
+  canActivateChild: [RedirectGuard],
+```
 
-  start(key: string) {
-    this.loadingSet.update(set => { set.add(key); return new Set(set); });
-  }
+- **`SlaveGuard`**（`core/guard/slave.guard.ts`）：请求 `GET /fms/common/getFmsGeoInfo`，仅当 `data.role === 'master'` 放行，否则返回 `UrlTree('/pages/slave')`；首屏失败（`router.navigated === false`）兜底登录页避免白屏。
+- **`UserGuard`**（`core/guard/user.guard.ts`）：调用 `AuthService.getCurrentUser()` 写入 ACL / `user` / 菜单，保证 `RedirectGuard` 执行时数据就绪。与 `SlaveGuard` 同属 `canActivate` 数组，Angular 并行执行两者，不依赖数组顺序。
+- **`RedirectGuard`**（`core/guard/redirect.guard.ts`）：`state.url == '/dashboard' || menu.canActivate(state.url)`，否则 `/dashboard`。
+- **`clusterIpResolver`**（`core/guard/cluster-resolver.ts`）：从 `DashboardService.getClusterToPo()` 过滤 `serviceStatus.includes('online')` 的集群 IP，供 AeMS/SCM 告警页使用。
 
-  stop(key: string) {
-    this.loadingSet.update(set => { set.delete(key); return new Set(set); });
-  }
+`authInterceptor`（`core/interceptor/auth.interceptor.ts`）：`401` 时调用 `authService.clearSession()`，并用 `redirectingToLogin` 标志保证并发 401 只跳转一次；`400`/`500` 时若响应为 `Blob` 则用 `FileReader` 解析 JSON 并通过 `DynamicModalService.error` 展示；`unWishCaughtErrList` 中的 URL 直接上抛，`noNeedHandleList` 中的 URL 跳过处理；`status === 0 && ProgressEvent`（SSL 过期等）触发 `window.location.reload()`。详细登录与守卫时序见 `docs/login-flow.md`。
 
-  isLoading(key: string): boolean {
-    return this.loadingSet().has(key);
-  }
-}
+### 2.7 OpenLayers 地图 — 服务端 BBOX 裁剪 + 前端聚合
 
-// loadingInterceptor — 自动追踪每个 HTTP 请求
-export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
-  if (req.url.startsWith('assets')) return next(req);  // 跳过静态资源
-  const service = inject(LoadingService);
-  const key = `${req.method} ${req.url.split('?')[0]}`;
-  service.start(key);
-  return next(req).pipe(finalize(() => service.stop(key)));
+```typescript
+// src/app/routes/dashboard/osm-map/osm-map.component.ts
+const extentMap = this.map.getView().calculateExtent(this.map.getSize()),
+  bl_coordinate = getBottomLeft(extentMap),
+  p1 = toLonLat(bl_coordinate, 'EPSG:900913');
+// ... 经纬度边界钳制到 [-180,180] / [-90,90]
+this.bound = {
+  lefdown: { lefdown_lng: p1[0], lefdown_lat: p1[1] },
+  rigup: { rigup_lng: p2[0], rigup_lat: p2[1] }
 };
+this.updateView();  // → MapService.getNeMap(this.bound) / getMacroMap(this.bound)
 ```
 
-**核心设计：**
-- **请求级粒度**：每个 HTTP 请求独立追踪，精确到 `METHOD /path`
-- **Signal 响应式**：`loadingSet` 是 signal，状态变化自动触发 OnPush 更新
-- **Set 去重**：使用 `Set<string>` 避免重复计数
-- **跳过静态资源**：`assets` 开头的请求不追踪
+关键事实：
 
----
+- **BBOX 裁剪在服务端完成**：`POST /fms/topo/physical/femto` 与 `/fms/topo/physical/macro` 接收 `Bound` 返回视口内点位，前端不缓存全量设备；`moveend` 事件经 `eventSubject` 500ms 防抖后触发 `move()`。
+- **聚合**：`getLayerVector()` 在 `zoom < 18` 时使用 `new Cluster({ distance: 50, source: new Vector({ features }) })`；同时服务端字段 `neNumOfSameMarketAndOnlineStatus` / `macroNumOfSameMarket` 用于聚合样式数量展示。
+- **交互**：点击点位弹出 `operation/`、`basic-info/`、`neighbors/` 子组件，`operation.component.html` 用 `*aclIf` 区分只读与可写操作。
 
-### 2.5 十万级设备地图 — OpenLayers + BBOX 裁剪 + 聚合
+### 2.8 浏览器直传下载与局部轮询
 
-**解决的问题：** Dashboard 地图需要展示数十万台设备的实时状态，直接渲染会导致浏览器崩溃。
+**文件导出**直接通过浏览器下载（无需后端异步导出轮询）；实现见 `src/app/share/common/download-file.ts`：
 
 ```typescript
-// ═══════════════════════════════════════════════════════
-// 性能核心：视口裁剪 — 只渲染当前可见区域的设备点
-// ═══════════════════════════════════════════════════════
-private filterBBOXData(data: HeNB[]): HeNB[] {
-  const extent = view.calculateExtent(map.getSize());
-  const bl = toLonLat(getBottomLeft(extent), PROJ_CODE);
-  const tr = toLonLat(getTopRight(extent), PROJ_CODE);
-  return data.filter(item => {
-    const lng = Number(item.longtitude) / COORD_SCALE;
-    const lat = Number(item.latitude) / COORD_SCALE;
-    return lng >= bl[0] && lng <= tr[0] && lat >= bl[1] && lat <= tr[1];
-  });
-}
-
-// ═══════════════════════════════════════════════════════
-// 聚合显示：同区域多设备合并为一个点，显示数量
-// ═══════════════════════════════════════════════════════
-const count = data?.neNumOfSameMarketAndOnlineStatus || 0;
-const isCluster = count > 0;
-const radius = isCluster ? 12 : 6;
-if (isCluster) {
-  style.setText(new Text({ text: count.toString(), fill: '#fff' }));
+export function downloadFile(url: string, method = 'GET', data: any = null, filename = '') {
+  // GET: 创建隐藏 <a> 并 click()
+  // POST: 创建隐藏 <form method="POST"> 附加 hidden input 后 submit()
 }
 ```
 
-**性能优化策略：**
+被导出接口及下载请求的 Blob 错误由 `authInterceptor` 统一解析。
 
-| 策略 | 实现 | 效果 |
-|------|------|------|
-| **BBOX 视口裁剪** | 只渲染当前视口内 Feature | 10 万设备 → 仅渲染百级点位 |
-| **聚合显示** | 同 Market 同状态设备合并为一个点 | 视口内点位数进一步降低 |
-| **数据缓存** | 全量缓存 | 缩放平移不重新请求后端 |
-| **moveend 懒刷新** | 仅在移动结束时触发刷新 | 避免拖拽过程中的频繁重绘 |
+**定时轮询**仅用于特定实时场景，无全局 60 秒倒计时刷新：
 
----
+| 场景 | 实现 | 代码位置 |
+|------|------|----------|
+| RSSI 短周期上传状态 | `interval(1000)` + `mergeMap` + `takeWhile(res === 'uploading', true)` | `routes/cell-manage/active-list/rssi/rssi.component.ts:140` |
+| Pulsar 监控 | `merge(of(0), interval(3000))` 立即加载并周期刷新 | `routes/fms-manage/fms-pulsar/fms-pulsar.component.ts` |
+| Slave 跳主 | `<nz-countdown>` + `fmsSlaveCountdown.set(Date.now() + 6000)` | `pages/slave/slave.component.ts:24` |
 
-### 2.6 MenuService + 侧边栏动态构建
+### 2.9 多主题动态切换 — `ThemeService`
 
-**解决的问题：** 8 个功能模块、数十个子菜单项需要根据用户权限动态渲染。
+6 种主题色，持久化在 `StorageService.theme`（localStorage 前缀 `768ceb83d`），通过 `NzConfigService.set('theme', { primaryColor })` 生效：
 
 ```typescript
-export class MenuService {
-  private readonly menus = signal<Menu[]>([]);
-
-  // 获取经过 ACL 过滤的菜单
-  getMenus(): Signal<Menu[]> {
-    return computed(() => this.handleAcl(this.menus()));
-  }
-
-  // 递归 ACL 过滤
-  handleAcl(menus: Menu[]): Menu[] {
-    return menus.filter(x => {
-      if (x.children?.length) {
-        x.children = this.handleAcl(x.children);
-        return x.children.length > 0;
-      }
-      return this.acl.can(this.getAclRole(x));
-    });
-  }
-
-  // 路由权限验证
-  canActivate(url: string): boolean {
-    const flatMenus = this.flattenMenus(this.menus());
-    const matchedMenu = flatMenus.find(m => url.includes(m.link));
-    return matchedMenu ? this.acl.can(this.getAclRole(matchedMenu)) : false;
-  }
-}
-```
-
-**菜单数据结构（Sidebar）：**
-```typescript
-// Sidebar — 静态菜单树定义
-export const sidebar: Menu[] = [
-  {
-    level: 1,
-    name: 'Dashboard',
-    icon: 'dashboard',
-    link: RoutePath.Dashboard,
-    acl: ['fms dashboard'],
-  },
-  {
-    level: 1,
-    name: 'Small Cell Management',
-    icon: 'build',
-    children: [
-      { level: 2, name: 'Small Cell List', link: RoutePath.SCM_List, acl: ['scm list'] },
-      { level: 2, name: 'Small Cell Group', link: RoutePath.SCM_Group, acl: ['scm group'] },
-      // ...
-    ],
-  },
+// src/app/core/service/theme.service.ts
+themes: ThemeType[] = [
+  { name: 'default', color: '#1890ff' }, { name: 'cyan', color: '#00bcd4' },
+  { name: 'teal', color: '#009688' },   { name: 'green', color: '#4caf50' },
+  { name: 'gray', color: '#607d8b' },   { name: 'orange', color: '#ff9800' }
 ];
-```
-
----
-
-### 2.7 函数式拦截器与守卫
-
-**Angular 20+ 函数式模式应用（Angular 22 中延续）：**
-
-```typescript
-// ═══════════════════════════════════════════════════════
-// 函数式 HTTP 拦截器
-// ═══════════════════════════════════════════════════════
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const router = inject(Router);
-  const modalService = inject(NzModalService);
-
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      switch (error.status) {
-        case 401:
-          router.navigate(['/login']);
-          break;
-        case 400:
-        case 500:
-          if (error.error instanceof Blob) {
-            const reader = new FileReader();
-            reader.readAsText(error.error, 'utf-8');
-            reader.onload = () => {
-              const t = JSON.parse(reader.result as string);
-              modalService.error({ nzTitle: t.error, nzContent: t.message });
-            };
-          }
-          break;
-        default:
-          console.error(`请求错误 ${error.status}`);
-      }
-      return throwError(() => error);
-    })
-  );
-};
-
-// ═══════════════════════════════════════════════════════
-// 函数式路由守卫
-// ═══════════════════════════════════════════════════════
-export const SlaveGuard: CanActivateFn = (route, state) => {
-  const common = inject(CommonService);
-  const router = inject(Router);
-  // 检查是否为 slave 实例
-  return common.getFmsGeoInfo().pipe(
-    map(info => info.fmsGeoType === 'SLAVE'
-      ? router.createUrlTree(['/pages/slave'])
-      : true)
-  );
-};
-```
-
-**优势：**
-- 比类式守卫/拦截器更简洁
-- 使用 `inject()` 函数式依赖注入
-- 更好的 Tree-shaking 支持
-
----
-
-### 2.8 异步导出 — RxJS 流式轮询 + 流式下载
-
-**解决的问题：** 导出大量告警/日志数据时，后端异步生成文件，前端需要轮询状态并下载。
-
-```typescript
-export function downloadFile(url: string, filename = '') {
-  const a = document.createElement('a');
-  a.href = url;
-  if (filename) a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+toggleTheme(theme: string) { /* storage.theme = theme; this.loadTheme(); */ }
+loadTheme() {
+  const color = this.themes.find((x) => x.name === this.storage.theme);
+  this.nzConfigService.set('theme', { primaryColor: color ? color.color : '1890ff' });
 }
+```
 
-// 使用 expand + timer 实现轮询
-this.service.exportData(params).pipe(
-  mergeMap(res =>
-    this.service.checkExportStatus(res.requestId).pipe(
-      expand(res => {
-        if (res.status === 'executing') {
-          return timer(2000).pipe(
-            mergeMap(() => this.service.checkExportStatus(res.requestId))
-          );
-        }
-        return EMPTY;
-      }),
-      takeWhile(res => res.status === 'executing', true),
-    )
-  ),
-).subscribe(res => {
-  if (res.status === 'success') {
-    downloadFile(`/export/download/${res.requestId}`);
+### 2.10 自定义表单单元 `MacUnitComponent`
+
+**解决的问题：** 网元分组需要以列表形式编辑、校验并导入 MAC 地址，标准文本控件无法承载。
+
+```typescript
+// src/app/share/form/mac-unit/mac-unit.component.ts
+export class MacUnitComponent extends FormBaseUnit<MacUnit, string[]> implements OnInit {
+  ngOnInit(): void {
+    effect(() => { this.toMacList(this.field()?.().value()); }, { injector: this.injector });
   }
+  updateValue() {
+    const data = this.macList().filter((x) => x.value != '').map((x) => x.value);
+    this.setValue(data);
+    this.field()?.().markAsDirty();   // 非文本输入无法用 [formField] 绑定，dirty 需自行同步
+  }
+}
+export class MacUnit extends FormBase<string[]> {
+  readonly controlType = 'mac';
+  constructor(op: BaseInf<MacUnit>) { super(op); if (this.valid == null) this.valid = macListValid; }
+}
+```
+
+注册发生在根组件（`src/app/app.component.ts:13-14`）：`formUnitRegistryService.register('mac', MacUnitComponent)`。`macListValid` 校验 MAC 格式与重复项，`beforeUpload`/`uploadMacFile` 支持文件导入去重。账号设置弹窗同样使用 `@axyom-ui/form` 的 `FormModal`（`core/service/user.form.ts`，含 `equalTo`、`notEqualTo`、`patternValidator`）。
+
+### 2.11 全局初始化、懒加载与 SSL 兜底
+
+`AppInitializerProvider`（`core/service/app-initializer.service.ts`）使用 `provideAppInitializer`：
+
+```typescript
+export const AppInitializerProvider = provideAppInitializer(() => {
+  const initializerFn = ((themeService: ThemeService) => () => themeService.initApp())(inject(ThemeService));
+  return initializerFn();
 });
 ```
 
-**RxJS 操作符链分析：**
-- `expand`：递归展开，每次返回新的轮询 Observable
-- `timer(2000)`：2 秒间隔，避免过于频繁的请求
-- `takeWhile(..., true)`：`executing` 继续，否则停止
-- `downloadFile`：零内存占用的浏览器原生下载
+`ThemeService.initApp()` 仅调用 `loadTheme()`，**不预请求 `currentUser`**：登录页预请求必然 401，slave 节点还会被踢回登录页，因此用户信息延迟到 `UserGuard` 或 `LoginComponent.ngOnInit()` 按需加载。`AppComponent` 注册 `window.addEventListener('error', ...)` 捕获 HTTPS 下 chunk 加载失败（SSL 证书过期）并 `window.location.reload()`。
 
----
+路由级懒加载：`src/app/routes.ts` 仅 19 行，通过 `loadChildren` 分离 `pages`、layout 与业务路由；业务路由共 104 处 `loadComponent`、23 处 `loadChildren`，全部 Standalone 组件。
 
-### 2.9 多主题动态切换 — ThemeService
+### 2.12 图表、拓扑与差异编辑
 
-**解决的问题：** 不同运维场景下需要不同的 UI 主题配色。
-
-```typescript
-@Injectable({ providedIn: 'root' })
-export class ThemeService {
-  private readonly themes = [
-    { key: 'default', name: 'Default Blue', color: '#1890ff' },
-    { key: 'cyan',    name: 'Cyan',        color: '#13c2c2' },
-    { key: 'teal',    name: 'Teal',        color: '#08979c' },
-    { key: 'green',   name: 'Green',       color: '#52c41a' },
-    { key: 'gray',    name: 'Gray',        color: '#8c8c8c' },
-    { key: 'orange',  name: 'Orange',      color: '#fa8c16' },
-  ];
-
-  readonly currentTheme = signal<Theme>(this.themes[0]);
-
-  switchTheme(theme: Theme) {
-    this.currentTheme.set(theme);
-    this.storage.set('theme', theme.key);
-    // 动态切换 NG-ZORRO CSS 变量
-    this.nzConfigService.set('theme', { primaryColor: theme.color });
-  }
-}
-```
-
----
-
-### 2.10 自定义表单单元组件
-
-**解决的问题：** 标准表单控件无法满足 MAC 地址输入、带"Never"选项的日期选择等业务场景。
-
-```typescript
-// MAC 地址输入组件 — 自动格式化
-@Component({
-  selector: 'app-mac-unit',
-  standalone: true,
-  template: `
-    <input nz-input [formControl]="control"
-           (input)="formatMacAddress($event)"
-           placeholder="XX:XX:XX:XX:XX:XX" />
-  `,
-})
-export class MacUnitComponent {
-  control = new FormControl('');
-
-  formatMacAddress(event: Event) {
-    const input = (event.target as HTMLInputElement);
-    let value = input.value.replace(/[^0-9a-fA-F]/g, '');
-    value = value.replace(/(.{2})/g, '$1:').slice(0, 17);
-    this.control.setValue(value);
-  }
-}
-
-// 注册到 FormUnitRegistryService
-constructor(formUnitRegistry: FormUnitRegistryService) {
-  formUnitRegistry.register('mac', MacUnitComponent);
-}
-```
-
----
-
-### 2.11 全局初始化与懒加载架构
-
-**解决的问题：** 应用启动时需要加载主题配置和当前用户信息，然后动态渲染菜单。
-
-```typescript
-// AppInitializerProvider — 应用启动预加载
-export const AppInitializerProvider: Provider = {
-  provide: APP_INITIALIZER,
-  useFactory: (themeService: ThemeService, authService: AuthService) => {
-    return () => {
-      themeService.initTheme();           // 从 storage 读取主题
-      return authService.getCurrentUser(); // 加载当前用户和权限
-    };
-  },
-  deps: [ThemeService, AuthService],
-  multi: true,
-};
-
-// Standalone 懒加载 — 每个模块独立路由文件
-export const routes: Routes = [
-  {
-    path: 'scm',
-    loadChildren: () => import('./routes/cell-manage/routes'),
-    canActivate: [SlaveGuard],
-    canActivateChild: [RedirectGuard],
-  },
-  // ...
-];
-```
-
-**路由懒加载模块列表：**
-
-| 父路径 | 懒加载模块 | 子路由数 |
-|--------|-----------|----------|
-| `/scm` | cell-manage/routes | 12+ |
-| `/aems` | aems-manage/routes | 4+ |
-| `/fms` | fms-manage/routes | 6+ |
-| `/gw` | gw-manage/routes | 3+ |
-
----
-
-### 2.12 节点监控自动刷新
-
-**解决的问题：** 节点监控页面需要实时展示设备状态，且需要精确的倒计时显示。
-
-```typescript
-// 60 秒自动刷新 + 精确倒计时
-readonly countdown = signal(60);
-
-constructor() {
-  interval(1000).pipe(
-    takeUntilDestroyed(this.destroyRef),
-  ).subscribe(() => {
-    this.countdown.update(v => v > 0 ? v - 1 : 60);
-  });
-
-  interval(60000).pipe(
-    takeUntilDestroyed(this.destroyRef),
-    startWith(-1),
-  ).subscribe(() => {
-    this.refresh();
-  });
-}
-```
+- **ECharts**：`app.config.ts` 中 `echarts.use([BarChart, LineChart, PieChart, TreeChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent, LabelLayout, CanvasRenderer, DataZoomComponent, UniversalTransition])` 后 `provideEchartsCore({ echarts })`，用于 `alarm-pie`、`statistic`、`active-list/rssi`、`fis-proxy/fis-config-map/fis-topology`。
+- **AntV G6（v4）**：仅 `routes/gw-manage/topology/topology.component.ts` 使用 `new G6.Graph` + `new G6.Tooltip`，支持 `drag-canvas`、`drag-node` 与节点悬浮信息；`routes/dashboard/topology/` 使用 ng-zorro 列表/描述组件展示集群拓扑。
+- **Monaco 差异编辑**：`share/component/ks-diff-editor/` 与 `routes/hgnbgw/list/show-config/` 使用 `monaco-editor`（Worker 在 `src/main.ts` / `src/monaco.worker.ts` 配置），`ks-diff-editor` 提供 YAML 差异模型、`getLineChanges()` 与前后变更跳转。
 
 ---
 
@@ -902,95 +476,82 @@ constructor() {
 
 | 模式 | 应用场景 | 实现 |
 |------|----------|------|
-| **代理模式** | API服务层 | 装饰器驱动的HTTP抽象，运行时拦截HttpClient |
-| **模板方法模式** | 分页基类 | `Pagination<T>.refresh()` 由子类实现 |
-| **策略模式** | 菜单服务 | 每个模块的菜单独立定义，`MenuService`统一处理 |
-| **观察者模式** | 跨组件通信 | RxJS Subject 实现事件通信 |
-| **工厂模式** | 表单单元注册 | `FormUnitRegistryService` 注册/获取自定义组件 |
-| **单例模式** | 全局服务 | AuthService、MenuService、ThemeService 等 |
+| **代理模式** | API 服务层 | `@axyom-ui/theme` 的 `BaseApi` 在运行时解析装饰器元数据 |
+| **模板方法模式** | 分页基类 | `Pagination<T>.refresh()` 由子类实现，`afterNextRender` 统一调度 |
+| **策略模式** | 菜单与权限 | 每个路由节点自带 `data.acl`，`MenuService` 统一生成/过滤菜单 |
+| **观察者模式** | 跨组件通信 | RxJS `Subject` / Signals |
+| **工厂模式** | 表单单元注册 | `FormUnitRegistryService.register('mac', MacUnitComponent)` |
+| **单例模式** | 全局服务 | `AuthService`、`MenuService`、`LoadingService`、`ThemeService`（`providedIn: 'root'`） |
 
 ### 3.2 状态管理策略
 
+```mermaid
+flowchart TB
+  Root["状态管理策略"]
+  subgraph S1["1. Angular Signals（组件级 - 主要方式）"]
+    S1A["signal() / computed() / linkedSignal() / model()<br/>UI 状态、表格数据、分页、派生视图"]
+    S1B["实测：193 处 signal(、48 处 effect(、28 处 untracked(<br/>4 处 model(、1 处 linkedSignal("]
+  end
+  subgraph S2["2. RxJS（异步流）"]
+    S2A["Observable / Subject<br/>HTTP 请求、局部轮询、事件流"]
+    S2B["实测：54 处 takeUntilDestroyed( 自动取消订阅"]
+  end
+  subgraph S3["3. @axyom-ui/acl（权限状态）"]
+    S3A["ACLService.set() / can()<br/>由 AuthService.getCurrentUser() 更新"]
+  end
+  subgraph S4["4. 表单状态"]
+    S4A["@axyom-ui/form（Signal Forms 风格）<br/>SearchCard、FormModal、自定义 MacUnit"]
+    S4B["Reactive Forms：登录页及部分业务弹窗仍有 9 个文件导入 ReactiveFormsModule<br/>两者并存；代码库未使用 @angular/forms/signals"]
+  end
+  Root --> S1
+  Root --> S2
+  Root --> S3
+  Root --> S4
+  S1 --> S1A
+  S1 --> S1B
+  S2 --> S2A
+  S2 --> S2B
+  S3 --> S3A
+  S4 --> S4A
+  S4 --> S4B
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    状态管理策略                                │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  1. Angular Signals (组件级 - 主要方式)                       │
-│     ├─→ signal(): UI状态、表格数据、分页信息                   │
-│     ├─→ computed(): 派生视图、过滤结果                         │
-│                                                             │
-│  2. RxJS (异步流)                                            │
-│     ├─→ Observable: HTTP请求、定时轮询                         │
-│     ├─→ Subject: 事件通信                                     │
-│                                                             │
-│  3. @axyom-ui/acl (权限状态)                                  │
-│     └─→ ACLService.set() 设置权限列表                         │
-│                                                             │
-│  ❌ 不使用NgRx/NGXS/MobX                                    │
-│     原因: 项目复杂度适中，Signals + RxJS 足够                  │
-└─────────────────────────────────────────────────────────────┘
-```
+
+项目未引入 NgRx / NGXS / MobX。
 
 ### 3.3 错误处理体系
 
-**统一的 HTTP 错误处理（authInterceptor）：**
-
-```typescript
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      switch (error.status) {
-        case 401:
-          // 未授权: 跳转登录页
-          inject(Router).navigate(['/login']);
-          break;
-        case 400:
-        case 500:
-          // Blob错误处理: 文件下载时的JSON错误
-          if (error.error instanceof Blob) {
-            const reader = new FileReader();
-            reader.readAsText(error.error, 'utf-8');
-            reader.onload = () => {
-              const t = JSON.parse(reader.result as string);
-              inject(NzModalService).error({ nzTitle: t.error, nzContent: t.message });
-            };
-          } else {
-            console.error(`请求错误: ${error.message}`);
-          }
-          break;
-        default:
-          console.error(`请求错误 ${error.status}`);
-      }
-      return throwError(() => error);
-    })
-  );
-};
-```
+`authInterceptor` 统一处理 HTTP 错误：401 清理会话并单次跳转登录页；400/500 解析 Blob 错误或后端 `message` 通知，按 `unWishCaughtErrList` / `noNeedHandleList` 区分是否继续上抛；`handleStatus` 可将特定错误响应转换为 `HttpResponse`；`status === 0 && ProgressEvent` 触发刷新。`SlaveGuard` / `UserGuard` 的首屏错误按 `Router.navigated` 兜底登录页。
 
 ### 3.4 数据流设计
 
 **网元操作数据流：**
 
+```mermaid
+flowchart TD
+    subgraph Init["1. 初始化"]
+        I1["lazy-load 路由"] --> I2["Pagination.afterNextRender"] --> I3["refresh()"] --> I4["API"] --> I5["rows.set()/setTotal()/updateSelected()"]
+    end
+    subgraph Operate["2. 操作"]
+        O1["用户点击"] --> O2["CardAction.fun()"] --> O3["loadingInterceptor 以 key 标记 Loading"] --> O4["API"]
+    end
+    subgraph Feedback["3. 反馈"]
+        F1["成功提示 / 失败由 authInterceptor 通知"] --> F2["手动调用 refresh() 更新列表"]
+    end
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                      网元操作数据流                                │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  1. 初始化阶段                                                   │
-│     route → lazy-load module → Component.ngOnInit()             │
-│            → Pagination.refresh() → API调用 → rows.set()        │
-│                                                                 │
-│  2. 操作阶段                                                     │
-│     用户点击 → ButtonGroupComponent.fun()                       │
-│            → Service.operate() → API调用                         │
-│            → message.success / error                            │
-│                                                                 │
-│  3. 刷新阶段                                                     │
-│     操作成功 → refresh() 手动调用                                │
-│            → Pagination.refresh() → 重新请求数据                  │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+
+**登录与权限初始化：**
+
+```mermaid
+flowchart TD
+    A["AppInitializerProvider"] --> B["ThemeService.initApp()（仅主题）"]
+    B --> C["登录 POST /fms/login"]
+    C --> D["AuthService.login()"] --> E["clearSession() + getCurrentUser()"]
+    E --> F["ACLService.set() + MenuService.updateMenus() + BroadcastChannel 广播 FMS_LOG_IN"]
+    F --> G["进入 layout"]
+    G --> H["SlaveGuard（判主/从）"]
+    G --> I["UserGuard（getCurrentUser）"]
+    H --> J["RedirectGuard（ACL）"]
+    I --> J
 ```
 
 ---
@@ -999,196 +560,57 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
 ### 4.1 Signals 状态管理
 
-**应用场景**: 全组件的状态管理（60+ signal声明）
+`signal()` / `computed()` / `effect()` 是全组件主流状态方案（实测 193 处 `signal(`、48 处 `effect(`、28 处 `untracked(`）。ESLint 配置了 `prefer-signals`、`no-uncalled-signals`、`prefer-signal-model`、`computed-must-return` 及禁止在 `effect()` 中写信号的自定义规则，`effect()` 需显式传入 `injector` 时会触发 `no-restricted-syntax` 并需就地注释说明（如 `MacUnitComponent.ngOnInit`）。
+
+### 4.2 Signal-based 输入输出与 `model()`
+
+实测：`input()` 16 处、`output()` 2 处（`iframe-window.component.ts`、`mme-config.component.ts`）、`model()` 4 处（如 `dashboard/topology/topology.component.ts:34` 的 `readonly cluster = model<string>('all')`）。`SearchCardComponent` 使用 `input.required<FormBase[]>()`、`input.required<AxyomFieldTree>()`、`output<void>()`。
+
+### 4.3 `linkedSignal` 派生状态
+
+`src/app/share/component/search-card/search-card.component.ts:78`：
 
 ```typescript
-// 1. signal() — 响应式状态
-readonly rows = signal<NeTree[]>([]);
-readonly page = signal<AxyomPage>(new AxyomPage({ pageSize: 50 }));
-readonly selected = signal<NeTree[]>([]);
-
-// 2. computed() — 派生状态
-readonly filteredRows = computed(() => {
-  const keyword = this.searchKeyword();
-  if (!keyword) return this.rows();
-  return tableFilter(keyword, this.rows(), this.cols());
-});
-
-// 3. effect() — 响应式副作用（10+处使用）
-effect(() => {
-  console.log('Rows changed:', this.rows().length);
-});
-
-// 4. untracked() — 防止信号依赖追踪（29处使用）
-effect(() => {
-  const current = this.selected();
-  untracked(() => {
-    this.otherSignal.set(current.length);
-  });
-});
+/** 是否展开：点击 unfold/fold 时写入，initCollapse 变化时重置 */
+readonly expandForm = linkedSignal(() => this.initCollapse());
 ```
 
-### 4.2 Signal-based 输入输出（Angular 19+/22）
+`initCollapse` 变化时展开状态自动重置；组件通过 `effect` 把展开状态同步到全局折叠字段的 `display` signal，驱动 schema 的 `hidden()` 规则。
 
-**应用场景**: 组件API信号化（28处 input()，2处 output()）
+### 4.4 声明式控制流与 ACL 指令
 
-```typescript
-// Signal-based inputs — 响应式属性输入
-@Component({...})
-export class SidebarComponent {
-  isCollapsed = input(false);                    // 可选输入
-  title = input.required<string>();              // 必填输入
-}
+实测 216 处 `@if` / `@for` / `@switch`，**0 处 `*ngIf` / `*ngFor` / `*ngSwitch`**；另有 3 处 `*aclIf`（`layout/header/header.component.html`、`routes/dashboard/osm-map/operation/operation.component.html`）。ESLint 开启 `prefer-control-flow` 与 `attributes-order`。
 
-// Signal-based outputs — 事件输出
-@Component({...})
-export class IframeWindowComponent {
-  closeWindow = output<void>();                  // 关闭事件
-}
+### 4.5 Standalone 默认化
 
-// 使用方：信号自动追踪
-@if (!sidebar.isCollapsed()) {
-  <div class="sidebar-content">...</div>
-}
-```
+195 个 `@Component`、0 个 `NgModule`；Angular 22 默认 Standalone，仅 `share/component/ks-diff-editor/ks-diff-editor.component.ts:22` 显式写了 `standalone: true`。
 
-### 4.3 linkedSignal 派生状态（Angular 22 实验性）
+### 4.6 `afterNextRender`
 
-**应用场景**: 可写派生信号，源信号变化时自动重置
-
-```typescript
-// SearchCardComponent — 展开状态随初始值变化自动重置
-expandForm = linkedSignal(() => this.initCollapse());
-
-// 特点：
-// 1. 读取时返回源信号的值
-// 2. 写入时可以覆盖值
-// 3. 源信号变化时自动重置为源值
-```
-
-### 4.4 声明式控制流（完全迁移）
-
-**应用场景**: 模板中的条件渲染和列表渲染（零遗留 *ngIf/*ngFor）
-
-```html
-@if (isLoading()) {
-  <nz-spin nzSimple />
-} @else {
-  <nz-table [nzData]="rows()" nzShowPagination ...>
-    <thead>...</thead>
-    <tbody>
-      @for (item of rows(); track item.id) {
-        <tr>
-          <td>{{ item.neName }}</td>
-          <td>{{ item.status === 1 ? 'Online' : 'Offline' }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="99">No data</td></tr>
-      }
-    </tbody>
-  </nz-table>
-}
-
-@switch (status()) {
-  @case ('online') { <span class="status-online">Online</span> }
-  @case ('offline') { <span class="status-offline">Offline</span> }
-  @default { <span class="status-unknown">Unknown</span> }
-}
-```
-
-### 4.5 Standalone 默认化（Angular 22）
-
-**关键变化**: Angular 22 中 Standalone 是默认行为，无需显式声明
-
-```typescript
-// Angular 22 — 无需 standalone: true（已是默认值）
-@Component({
-  selector: 'app-active-list',
-  // standalone: true,  // ← 不再需要！
-  imports: [NzTableModule, NzButtonModule, ...],
-  templateUrl: './active-list.component.html',
-})
-export class ActiveListComponent extends Pagination<NeTree> {
-  // ...
-}
-
-// 整个项目零 NgModule，完全独立组件
-```
-
-### 4.6 afterNextRender 生命周期（Angular 19+）
-
-**应用场景**: 首次渲染后执行DOM操作，解耦ngOnInit
-
-```typescript
-// Pagination<T> 基类 — 首次渲染后自动刷新
-export abstract class Pagination<T = unknown> {
-  constructor() {
-    afterNextRender(() => {
-      this.refresh();  // 仅在首次渲染后触发，避免SSR问题
-    });
-  }
-}
-```
+`Pagination<T>` 构造函数中通过 `afterNextRender()` 触发首屏 `refresh()`（受 `autoRefresh` 控制），与 `ngOnInit` 解耦；另用于 `ks-diff-editor.component.ts:146` 与 `routes/hgnbgw/list/show-config/show-config.component.ts:50` 的编辑器初始化。
 
 ### 4.7 函数式守卫和拦截器
 
-```typescript
-// 函数式路由守卫
-export const SlaveGuard: CanActivateFn = (route, state) => {
-  const common = inject(CommonService);
-  const router = inject(Router);
-  return common.getFmsGeoInfo().pipe(
-    map(info => info.fmsGeoType === 'SLAVE'
-      ? router.createUrlTree(['/pages/slave'])
-      : true)
-  );
-};
+`SlaveGuard` / `UserGuard`（`CanActivateFn`）、`RedirectGuard`（`CanActivateChildFn`）、`clusterIpResolver`（`ResolveFn`）、`authInterceptor` / `loadingInterceptor`（`HttpInterceptorFn`），均使用 `inject()` 函数式注入。
 
-// 函数式HTTP拦截器
-export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
-  const service = inject(LoadingService);
-  const key = `${req.method} ${req.url.split('?')[0]}`;
-  service.start(key);
-  return next(req).pipe(finalize(() => service.stop(key)));
-};
-```
+### 4.8 `takeUntilDestroyed` + `DestroyRef`
 
-### 4.8 takeUntilDestroyed + DestroyRef
+实测 54 处 `takeUntilDestroyed(`，配合 `DestroyRef` 在组件销毁时自动取消 `interval` / HTTP 订阅。
+
+### 4.9 `BroadcastChannel` 跨标签页同步
+
+`src/app/core/service/auth.service.ts:28`：
 
 ```typescript
-// 组件销毁时自动取消订阅（41处使用）
-readonly #destroyRef = inject(DestroyRef);
-
-constructor() {
-  interval(60000).pipe(
-    takeUntilDestroyed(this.#destroyRef),
-  ).subscribe(() => this.refresh());
-}
-
-// 或简写形式（无需显式传参）
-interval(60000).pipe(
-  takeUntilDestroyed(),
-).subscribe(() => this.refresh());
+channel = new BroadcastChannel('fms-channel');
+// onmessage 处理 FMS_LOG_OUT → handleLogout()，FMS_LOG_IN → isLogin/user + 导航 /dashboard
+login() { /* ... */ this.channel.postMessage({ type: 'FMS_LOG_IN', user: currentUser }); }
+logout() { this.channel.postMessage({ type: 'FMS_LOG_OUT' }); this.handleLogout(); }
 ```
 
-### 4.9 BroadcastChannel 跨标签页同步
+### 4.10 `provideAppInitializer` 与 Zoneless
 
-**应用场景**: 多标签页登录状态一致
-
-```typescript
-// AuthService — 跨标签页认证同步
-private authChannel = new BroadcastChannel('auth-sync');
-
-login(credentials) {
-  // 登录成功后通知其他标签页
-  this.authChannel.postMessage({ type: 'LOGIN', user });
-}
-
-logout() {
-  // 登出时同步其他标签页
-  this.authChannel.postMessage({ type: 'LOGOUT' });
-}
-```
+`angular.json` 中 `polyfills: []` 启用 zoneless 变更检测（Signal 驱动 OnPush）；应用启动使用 `provideAppInitializer()` 替代旧式初始化器。
 
 ---
 
@@ -1196,78 +618,38 @@ logout() {
 
 ### 5.1 构建级优化
 
-```json
-// angular.json
-{
-  "optimization": {
-    "scripts": true,
-    "styles": true,
-    "fonts": true
-  },
-  "outputHashing": "all",
-  "budgets": [
-    { "type": "initial", "maximumWarning": "2mb", "maximumError": "10mb" }
-  ]
-}
-```
+`angular.json` 生产配置：`optimization` 开启（scripts/styles/fonts）、`outputHashing: "all"`、初始包预算 warn `2mb` / error `10mb`、单组件样式 warn `20kb` / error `1mb`。`docs/hgnb-gw-angular22-migration.md` 记录构建产物约 `Initial total 2.87 MB / 590.24 kB gzip`。
 
 ### 5.2 组件级优化
 
-#### Signal + OnPush
-
-```typescript
-@Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  // ...
-})
-export class ActiveListComponent {
-  readonly rows = signal<NeTree[]>([]);
-  // Signal变化自动触发OnPush变更检测
-}
-```
-
-#### computed 缓存计算
-
-```typescript
-readonly filteredRows = computed(() => {
-  const keyword = this.searchKeyword();
-  if (!keyword) return this.rows();
-  return tableFilter(keyword, this.rows(), this.cols());
-});
-```
+- Signal 变化自动触发 OnPush 视图更新；`computed()` 缓存派生状态（如 `ButtonGroupComponent.buttons`、`SearchCardComponent.hasInput`/`invalid`）。
+- `CardAction` 与 `uploadHandlers = new WeakMap<CardAction, UploadBeforeHandler>()` 保持回调引用稳定，避免 `[nzBeforeUpload]` 每轮变更检测被误判为输入变更。
+- 34 个 `routes.ts` 中 104 处 `loadComponent`、23 处 `loadChildren`，按路由懒加载。
 
 ### 5.3 数据级优化
 
 | 优化项 | 策略 | 效果 |
 |--------|------|------|
-| BBOX 视口裁剪 | `filterBBOXData()` 只渲染视口内 Feature | 10万设备→百级点位 |
-| 聚合显示 | 同Market同状态设备合并 | 点位数降低80%+ |
-| 数据缓存 | 全量数据缓存 | 缩放平移不重新请求 |
-| moveend 懒刷新 | 仅在移动结束时触发 | 避免拖拽重绘 |
+| 服务端 BBOX 裁剪 | `move()` 将视口 `Bound` 提交 `POST /fms/topo/physical/*`，仅返回可见点位 | 无需前端缓存/过滤全量设备 |
+| 前端聚合 | `zoom < 18` 使用 OpenLayers `Cluster({ distance: 50 })` + 服务端聚合计数 | 降低视口图元数量 |
+| `moveend` 防抖 | 地图移动结束 500ms 后才请求 | 避免拖拽期间频繁请求与重绘 |
+| 分页缓存 | `provideAxyomTableConfig({ cachePrefix: '768ceb83d.', pageSize: 50, pageSizeOptions: [10,50,100,500,1000], withoutBom: true })` | 统一分页与表格缓存 |
 
 ### 5.4 网络级优化
 
-```typescript
-// 节点监控: 60秒定时刷新
-interval(60000)
-  .pipe(takeUntilDestroyed(this.destroyRef), startWith(-1))
-  .subscribe(() => this.refresh());
-```
+`loadingInterceptor` 跳过 `/auth/v1/login` 与 `assets`，避免无意义状态更新；局部轮询（RSSI 1s、Pulsar 3s）配合 `takeUntilDestroyed` 控制生命周期；`downloadFile` 走浏览器原生下载，不经前端内存缓冲。
 
-### 5.5 Standalone Tree-shaking
+### 5.5 按需 ECharts 注册
+
+仅注册使用到的图表与组件（`src/app/app.config.ts:28-41`）：
 
 ```typescript
-// 只引入使用的 ECharts 组件
-import { BarChart, LineChart, PieChart, TreeChart } from 'echarts/charts';
-import { TitleComponent, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent } from 'echarts/components';
-
-provideEchartsCore({
-  echarts: init([
-    BarChart, LineChart, PieChart, TreeChart,
-    TitleComponent, TooltipComponent, GridComponent,
-    LegendComponent, DataZoomComponent,
-  ]),
-})
+echarts.use([
+  TitleComponent, TooltipComponent, GridComponent, LegendComponent,
+  BarChart, TreeChart, PieChart, LabelLayout, CanvasRenderer,
+  DataZoomComponent, LineChart, UniversalTransition
+]);
+provideEchartsCore({ echarts });
 ```
 
 ---
@@ -1276,105 +658,88 @@ provideEchartsCore({
 
 ### 6.1 代码质量保障
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    代码质量体系                                │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐          │
-│  │   ESLint    │  │   Prettier  │  │  TypeScript │          │
-│  │  代码规范   │  │  代码格式   │  │  类型检查   │          │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘          │
-│         │                │                │                  │
-│         └────────────────┼────────────────┘                  │
-│                          ▼                                   │
-│              ┌─────────────────────┐                         │
-│              │   Husky + lint-staged│                         │
-│              │   Git Hooks预提交    │                         │
-│              └─────────────────────┘                         │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+- **ESLint**（`eslint.config.js`）：flat config + `projectService: true`；Signal 规则 `prefer-signals`、`no-uncalled-signals`、`prefer-signal-model`、`computed-must-return` 为 error；`complexity: 20`、`max-lines: 400`、`max-len` 120/160、`sort-imports`；模板 `prefer-control-flow`、`attributes-order`、`cyclomatic-complexity: 10`。
+- **Prettier**（`.prettierrc.js`）：`singleQuote: true`、`printWidth: 120`、`trailingComma: 'none'`、`bracketSameLine: true`、`htmlWhitespaceSensitivity: 'strict'`。
+- **Husky + lint-staged**：提交前对 `src/**/*.{html,ts}` 运行 `eslint --fix` + `prettier --write`，对样式/JSON 运行 `prettier --write`。
+- **类型检查与测试**：`bun run typecheck` 执行 `tsc -p tsconfig.app.json --noEmit`；`bun run test` 走 `@angular/build:unit-test`（Vitest + jsdom），当前 23 个 spec / 235 个用例。
 
 ### 6.2 环境配置
 
+`src/proxy.js`（开发服务器 `bun run start`，端口 4202 + SSL）：
+
 ```javascript
-// src/proxy.js — 开发环境代理
-const PROXY_CONFIG = {
-  '/fms': {
-    target: 'https://192.168.0.122:443',
-    secure: false,
-    changeOrigin: true,
-  },
-};
+const backend = 'https://[172:29:12::2310]';
+// /fms/gw-ems → http://localhost:8081（changeOrigin, secure: false）
+// /fms, /alarm, /logs, /gw, /openmaptiles → backend（secure: false）
 ```
 
 ### 6.3 多环境构建
 
 | 环境 | 配置文件 | baseHref | 优化 |
 |------|----------|----------|------|
-| 开发 | `configuration: development` | `/dev/fms-ui/` | sourceMap, namedChunks |
-| 生产 | `default: production` | `/fms/fms-ui/` | 优化, outputHashing |
+| 开发 | `configuration: development` | `/dev/fms-ui/` | `optimization: false`、`sourceMap: true`、`namedChunks: true` |
+| 生产 | 默认 `production` | `/fms/fms-ui/` | `optimization`、`outputHashing: "all"` |
 
-### 6.4 Docker 部署
+`assets` 包含 `@ant-design/icons-angular/src/inline-svg/`、`monaco-editor/min/vs → /assets/monaco/vs`、`src/assets`（`data/osm.json`、`data/version.json`、`font/`、`i18n/`、`img/`）。运行时 i18n 为 `NZ_I18N = en_US`，`src/assets/i18n/{cn,en}.json` 未被代码引用。
+
+### 6.4 Docker 与 CI/CD
+
+`Dockerfile` 为两阶段 bun 镜像（仓库中无 `nginx.conf`）：
 
 ```dockerfile
-# 多阶段构建
-FROM nginx:alpine
-COPY dist/fms-ui /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/nginx.conf
-EXPOSE 80
+FROM oven/bun:1.5.0 AS build
+COPY . /app
+WORKDIR /app
+RUN bun install && bun run build
+FROM oven/bun:1.5.0
+COPY --from=build /app/node_modules/ /node_modules/
 ```
+
+`.gitlab-ci.yml` 使用 `oven/bun:1.5.0`，`before_script` 为 `bun install --frozen-lockfile`，包含 `lint`（`bun run lint:check`）、`build`（`bun run build` + `bun artifacts.js`）、`audit`、`release`（写入 `src/assets/data/version.json`）阶段。
 
 ### 6.5 API 开发规范
 
-根据 `api/readme.md`:
-
-1. API 服务应与后端 Swagger Controller 层对齐，方法名尽可能保持一致
-2. 方法名不同时添加注释标注后端方法名
-3. 显式定义所有响应类型
-4. 需要数据预处理的 API，将源方法标记为 `private`
+依据 `src/app/api/readme.md`：目录结构对齐后端权限模块；接口尽量与后端方法同名；不同名时在注释标注后端名称；显式定义返回类型；需数据预处理的源接口方法标记 `private`。已弃用权限：`FISP Alarm RO`。
 
 ---
 
 ## 七、组件设计亮点
 
-### 7.1 多编辑器支持
+### 7.1 共享组件池（12 个）
 
-| 编辑器 | 用途 | 特性 |
-|--------|------|------|
-| Ace Editor | 日志/脚本查看 | 轻量、只读、语法高亮 |
-| Monaco Editor | YAML配置编辑 | K8s Schema提示、智能感知 |
-| vanilla-jsoneditor | JSON编辑 | 树形+代码双模式 |
+`src/app/share/component/index.ts` 导出：
 
-### 7.2 批量任务管理
+| 组件 | 用途 |
+|------|------|
+| `CardComponent` | 页面卡片容器，接收 `title` / `action: CardAction[]` 并内含 `ButtonGroupComponent` |
+| `ButtonGroupComponent` | 工具栏按钮组，按 `CardAction.key` 关联 Loading、按 `acl` 禁用、拦截 `nzBeforeUpload` |
+| `SearchCardComponent` | 可展开搜索卡片，含 `linkedSignal` 展开态、折叠字段 `display` 联动、重置默认值 |
+| `FormGroupComponent` | 表单分组容器 |
+| `SimplePaginationComponent` | 与 `Pagination<T>` 配合的分页控件 |
+| `TabCardComponent` | Tab 卡片布局 |
+| `BandSelectionComponent` | 频段选择 |
+| `PerceivedSeverityComponent` | 告警严重级别标签 |
+| `SupportAlarmComponent` | Support 告警过滤 |
+| `TaskFilterComponent` | 任务过滤 |
+| `IframeWindowComponent` | 内嵌窗口（`closeWindow = output<void>()`） |
+| `KsDiffEditorComponent` | Monaco YAML 差异编辑器（变更计数与跳转） |
 
-**支持的任务类型：** 升级、重启、恢复出厂、带选择、CSON重置
+### 7.2 编辑器
 
-```typescript
-// 批量任务 — 动态条件渲染
-// 不同任务类型渲染不同的配置表单
-@switch (taskType()) {
-  @case ('upgrade') { <app-upgrade-form /> }
-  @case ('reboot') { <app-reboot-form /> }
-  @case ('reset') { <app-factory-reset-form /> }
-}
-```
+仅 Monaco 一种：`ks-diff-editor` 服务于 `hgnbgw/list/config/tai-dynamic`、`hgnbgw/list/restore`、`hgnbgw/list/sync`；`hgnbgw/list/show-config` 使用 `monaco.editor.create` 展示配置；Worker 在 `src/main.ts` / `src/monaco.worker.ts` 配置。
 
-### 7.3 14 个共享组件池
+### 7.3 批量任务管理
 
-| 组件 | 用途 | 特性 |
-|------|------|------|
-| `CardComponent` | 页面卡片容器 | 支持 actions 插槽 |
-| `ButtonGroupComponent` | 按钮组工具栏 | 支持 key 关联 Loading |
-| `PageTitleComponent` | 页面标题面包屑 | 支持 pills 导航 |
-| `DateRangeComponent` | 日期范围选择 | 预设快捷选项 |
-| `TabCardComponent` | Tab 卡片布局 | 结合 Card 的 Tab 容器 |
-| `ExpandSearchComponent` | 可展开搜索 | 支持折叠/展开 |
-| `SimplePaginationComponent` | 简易分页 | 与 Pagination 基类配合 |
-| `UploadComponent` | 文件上传 | 支持拖拽和选择 |
-| `PerceivedSeverityComponent` | 告警严重级别 | 颜色标签显示 |
-| `SupportAlarmComponent` | Support 告警 | 告警类型过滤 |
+`routes/cell-manage/bulk-operate/` 含 11 个组件：`task-manage/`、`task-manage/execution-result/`、`task-manage/aems-execution-result/`、`task-manage/modal/`（band-selection、factory-reset、reboot、reset-cson、upgrade、upgrade-model-list）、`template-manage/`、`template-manage/bulk-template/`；对应 `api/scm/bulk/{bulk-task,bulk-task-result,bulk-task-template}.*`。
+
+### 7.4 Profile / ODF 文件管理
+
+- Profile：`routes/cell-manage/cell-profile/{profile-list,profile-manage}` 与 `api/scm/profile/{profile-file,profile-param,profile-task}.service.ts`。
+- ODF：`routes/cell-manage/file-manage/` 下 `odf-view/`、`pre/`（CSON/GW/5G 预检）、`post/`（实施结果），对应 `api/scm/odf/{v-file,dry-run-record,odf-upload-record}.service.ts`。
+
+### 7.5 账号设置表单
+
+`src/app/core/service/user.form.ts` 的 `getAccountSettingForm(data: User, password: boolean): FormBase<any>[]` 使用 `StringUnit`、`DateExtraUnit`、`SwitchUnit`、`PasswordUnit` 与 `equalTo` / `notEqualTo` / `patternValidator`，由 `DynamicModalService.openModal(new FormModal({...}))` 承载。
 
 ---
 
@@ -1382,41 +747,45 @@ EXPOSE 80
 
 ### 8.1 架构设计类
 
-#### Q1: 请介绍项目的整体架构设计
+#### Q1：请介绍项目的整体架构设计
 
-**答：** 四层架构 — API 层 (58 个装饰器声明式 HTTP 服务) → Core 层 (Auth/Menu/Loading/Theme 全局服务 + 拦截器/守卫) → Routes 层 (8 大功能模块，Standalone 懒加载) → Share 层 (11 个可复用组件)。关键决策：Angular 22 Signals + OnPush 全组件响应式、@axyom-ui 装饰器驱动的 API 抽象、ACL 三级权限体系。
+**答：** 四层架构——API 层（58 个 `@axyom-ui/theme` 装饰器驱动的 `BaseApi` 服务，303 处 HTTP 方法装饰器）→ Core/Layout 层（Auth/Menu/Loading/Theme 服务、三守卫、双拦截器）→ Share 层（12 个共享组件 + `Pagination<T>` + `MacUnitComponent`）→ Routes 层（9 大功能分组、173 个路由组件、34 个 `routes.ts`）。关键点：Angular 22 Standalone + Signals + Zoneless、Hash 路由、ACL 三级权限体系。
 
-#### Q2: ACL 三级权限体系如何实现？
+#### Q2：ACL 三级权限体系如何实现？
 
-**答：** ① 菜单层：`MenuService.handleAcl()` 递归过滤侧边栏菜单，子节点全部无权限时父节点也隐藏；② 路由层：`RedirectGuard` 拦截 URL 访问，`MenuService.canActivate()` 判断权限；③ 模板层：`@axyom-ui/acl` 的 `ACLIfDirective` 指令控制按钮级显隐。登录时从角色加载权限列表存入 ACLService。
+**答：** ① 菜单层：`MenuService.handleAcl()` 递归过滤由路由 `data.menu: true` 生成的菜单树，子节点全无权限时父节点隐藏；② 路由层：`RedirectGuard` 在 `canActivateChild` 中调用 `MenuService.canActivate(url)`，按 `Menu.getAclRole()` 展开的 `ro`/`rw` 权限判定；③ 模板层：`*aclIf="['scm list ro', 'scm list rw']"` 指令及 `ButtonGroupComponent` 的 `acl` 字段。登录时 `AuthService.getCurrentUser()` 将角色权限小写写入 `ACLService` 并刷新菜单。
 
-#### Q3: Pagination\<T\> 分页基类的设计思路？
+#### Q3：`Pagination<T>` 分页基类的设计思路？
 
-**答：** 泛型抽象类，通过 `signal<AxyomPage>` 管理分页状态，`signal<T[]>` 管理数据。子类只需实现 `refresh()` 方法调用 API 并 `setData()`。提供 `setPage()` / `refreshWithFirstPage()` / `selectedChange()` 等通用方法，减少约 60% 的列表页面重复代码。
+**答：** `src/app/share/common/page.ts` 用 `@Directive()` 抽象类管理 `AxyomPage` 信号、`rows`、`selected` 与 `getId`，子类只实现 `refresh()` 并调用 `setTotal()` / `updateSelected()`。基类提供 `getFirst()`、`setPage(AxyomPage)`、`setEmpty()`；首次加载由 `afterNextRender()` 驱动（`autoRefresh` 可关闭以防重复请求）。
 
 ### 8.2 技术深度类
 
-#### Q4: Loading 状态如何精确追踪？
+#### Q4：Loading 状态如何精确追踪？
 
-**答：** `LoadingService` 用 `signal<Set<string>>` 存储活跃请求 key。`loadingInterceptor` 在每个请求开始/结束时调用 `start()`/`stop()`。组件通过 `isLoading(key)` 方法判断指定请求是否活跃，`ButtonGroupComponent` 自动关联实现按钮 Loading 状态。
+**答：** `LoadingService.loadingKeys` 是 `signal<ReadonlySet<string>>`，每次 `start`/`stop` 不可变替换 Set。`loadingInterceptor` 以 `` `${method} ${url.split('?')[0]}` `` 为 key，跳过 `/auth/v1/login` 与 `assets`，`finalize` 中停止。`ButtonGroupComponent.loadingOf()` 优先取 `CardAction.loading`，否则按 `CardAction.key` 查询。
 
-#### Q5: 异步导出的 RxJS 操作符链？
+#### Q5：为什么 `AppInitializerProvider` 不预加载当前用户？
 
-**答：** 导出请求返回 requestId → `mergeMap` 展平为轮询流 → `expand` 递归展开 → `timer(2000)` 2 秒间隔 → `takeWhile` 控制终止。`downloadFile` 通过 `<a>` 标签触发浏览器下载，零内存占用。
+**答：** 它只用 `provideAppInitializer` 调 `ThemeService.initApp()` 加载主题。登录页预请求 `currentUser` 必然 401，slave 节点还会把页面踢回登录页；因此把 `getCurrentUser()` 放到 `UserGuard`（与 `SlaveGuard` 并行执行），保证进入 layout 及 `RedirectGuard` 前 ACL / 菜单已就绪。详见 `docs/login-flow.md`。
 
-#### Q6: Angular 22 新特性在项目中的应用？
+#### Q6：多标签页登录状态如何同步？
 
-**答：** ① `signal/computed/effect` Signal 状态管理（60+声明）；② `@if/@for/@switch` 声明式控制流（完全迁移，零遗留）；③ Standalone 默认化（零 NgModule）；④ `input()/output()` Signal-based 输入输出（28处）；⑤ `linkedSignal` 可写派生信号；⑥ `afterNextRender` 首次渲染后生命周期；⑦ `CanActivateFn` / `HttpInterceptorFn` 函数式守卫和拦截器；⑧ `takeUntilDestroyed()` 内置销毁管理（41处）；⑨ `BroadcastChannel` 跨标签页认证同步。
+**答：** `AuthService` 创建 `BroadcastChannel('fms-channel')`，登录成功广播 `FMS_LOG_IN`（携带 user），登出广播 `FMS_LOG_OUT`；其他标签页在 `onmessage` 中同步 `isLogin` / `user` 并导航到 `/dashboard` 或执行 `handleLogout()`。
+
+#### Q7：地图如何支撑大量网元点位？
+
+**答：** 服务端按视口 `Bound` 裁剪（`POST /fms/topo/physical/femto|macro`），前端不缓存全量设备；`moveend` 500ms 防抖后请求；`zoom < 18` 使用 OpenLayers `Cluster({ distance: 50 })` 聚合，并结合服务端 `neNumOfSameMarketAndOnlineStatus` 等计数渲染聚合样式。
 
 ### 8.3 性能优化类
 
-#### Q7: Dashboard 地图如何优化十万级设备渲染？
+#### Q8：如何保证 58 个 API 服务的一致性？
 
-**答：** 三级优化：① BBOX 视口裁剪只渲染可见区域设备；② 聚合点合并同 Market 同状态设备；③ `moveend` 懒刷新避免拖拽过程中频繁重绘。OpenLayers `calculateExtent()` + `toLonLat()` 实现坐标转换和裁剪。
+**答：** 统一继承 `@axyom-ui/theme` 的 `BaseApi`，用 `@BaseUrl` + `@GET/@POST/...` 声明端点、用 `@PATH/@QUERY/@BODY/@PAYLOAD/@PAGE` 绑定参数；`src/app/api/readme.md` 规定目录与后端权限模块对齐、方法命名与返回类型规范；55 个 `*.dto.ts` 提供显式响应类型。
 
-#### Q8: 如何保证 58 个 API 服务的一致性？
+#### Q9：Angular 22 新特性在项目中的应用？
 
-**答：** ① 统一继承 `@axyom-ui/theme` 的 `BaseApi`，使用相同装饰器体系；② 每个 API 模块有独立目录定义接口；③ `api/readme.md` 规范目录结构和命名；④ 装饰器 URL 模板 + 参数绑定保证类型安全。
+**答：** ① 193 处 `signal(`、48 处 `effect(`、28 处 `untracked(`；② 216 处 `@if/@for/@switch`、0 处 `*ngIf/*ngFor`；③ 195 个 Standalone 组件、0 个 NgModule；④ 16 处 `input(`、2 处 `output(`、4 处 `model(`；⑤ 1 处 `linkedSignal`（`SearchCardComponent`）；⑥ `afterNextRender` 驱动 `Pagination` 首屏加载；⑦ `CanActivateFn` / `HttpInterceptorFn` 函数式守卫与拦截器；⑧ 54 处 `takeUntilDestroyed(`；⑨ `provideAppInitializer` + Zoneless；⑩ `BroadcastChannel` 跨标签页同步。表单方面 `@axyom-ui/form` 与 Reactive Forms 并存（9 个文件仍导入 `ReactiveFormsModule`）。
 
 ---
 
@@ -1424,27 +793,29 @@ EXPOSE 80
 
 | # | 亮点 | 关键词 | 代码位置 |
 |---|------|--------|----------|
-| 1 | 声明式 API 服务 | 装饰器、BaseApi、类型安全 | `api/**/*.service.ts` |
-| 2 | ACL 三级权限 | RBAC、MenuService、RedirectGuard | `core/service/menu.service.ts` |
-| 3 | Pagination\<T\>泛型基类 | 信号驱动、统一分页 | `share/common/page.ts` |
-| 4 | 精确 Loading | HttpInterceptor、Signal | `core/service/loading.service.ts` |
-| 5 | 十万级设备地图 | BBOX 裁剪、聚合、WMS | `routes/dashboard/osm-map/` |
-| 6 | 函数式拦截器/守卫 | HttpInterceptorFn、CanActivateFn | `core/interceptor/`、`core/guard/` |
-| 7 | Signal-based 输入输出 | input()、output()、信号化API | 各组件 |
-| 8 | linkedSignal 派生状态 | 可写派生、源信号重置 | `share/component/search-card/` |
-| 9 | 多主题动态切换 | ThemeService、NG-ZORRO CSS变量 | `core/service/theme.service.ts` |
-| 10 | AntV G6 拓扑视图 | 力导向图、集群拓扑 | `routes/dashboard/topology/` |
-| 11 | 跨标签页认证同步 | BroadcastChannel、多标签页一致 | `core/service/auth.service.ts` |
-| 12 | 批量任务管理 | 动态表单、多任务类型 | `routes/cell-manage/bulk-operate/` |
-| 13 | afterNextRender | 首次渲染后、解耦ngOnInit | `share/common/page.ts` |
-| 14 | 三色编辑器体系 | Ace/Monaco/JSON Editor | 各配置模块 |
-| 15 | Blob 错误处理 | FileReader + Blob→JSON | `core/interceptor/auth.interceptor.ts` |
-| 16 | untracked 副作用 | 防止依赖追踪、effect优化 | 各组件（29处） |
-| 17 | Profile 参数管理 | 参数文件 + 任务下发 | `routes/cell-manage/cell-profile/` |
-| 18 | ODF 文件全生命周期 | 预检→实施→结果 | `routes/cell-manage/file-manage/` |
-| 19 | Slave 实例隔离 | SlaveGuard 检测 + 跳转 | `core/guard/slave.gurad.ts` |
-| 20 | 模块级懒加载 | loadChildren + Standalone | 各模块 `routes.ts` |
+| 1 | 声明式 API 服务 | `BaseApi`、装饰器、55 DTO | `src/app/api/**/*.service.ts`、`src/app/api/readme.md` |
+| 2 | ACL 三级权限 | `getAclRole` ro/rw、`*aclIf` | `src/app/core/service/menu.service.ts`、`src/app/core/guard/redirect.guard.ts` |
+| 3 | `Pagination<T>` 泛型基类 | 信号驱动、`afterNextRender` | `src/app/share/common/page.ts` |
+| 4 | 精确 Loading | `loadingKeys`、HttpInterceptor | `src/app/core/service/loading.service.ts`、`src/app/core/interceptor/loading.interceptor.ts` |
+| 5 | OpenLayers 地图 | 服务端 BBOX、`Cluster`、`moveend` 防抖 | `src/app/routes/dashboard/osm-map/osm-map.component.ts`、`src/app/api/dashboard/map.service.ts` |
+| 6 | 函数式守卫/拦截器 | `CanActivateFn`、`HttpInterceptorFn` | `src/app/core/guard/`、`src/app/core/interceptor/` |
+| 7 | 主/从实例隔离 | `SlaveGuard`、`data.role === 'master'` | `src/app/core/guard/slave.guard.ts`、`src/app/pages/slave/` |
+| 8 | 用户信息守卫 | `UserGuard`、`getCurrentUser` | `src/app/core/guard/user.guard.ts`、`src/app/core/service/auth.service.ts` |
+| 9 | 路由驱动菜单 | `data.menu / title / icon / acl` | `src/app/routes/routes.ts`、`src/app/core/service/menu.service.ts` |
+| 10 | Signal-based I/O | `input()`、`output()`、`model()` | `src/app/share/component/search-card/`、`src/app/routes/dashboard/topology/` |
+| 11 | `linkedSignal` 派生状态 | 可写派生、源变化重置 | `src/app/share/component/search-card/search-card.component.ts:78` |
+| 12 | 全局主题切换 | 6 主题、`NzConfigService` | `src/app/core/service/theme.service.ts` |
+| 13 | AntV G6 网关拓扑 | v4 `new G6.Graph`、Tooltip | `src/app/routes/gw-manage/topology/topology.component.ts` |
+| 14 | ECharts 按需注册 | `echarts.use` + `provideEchartsCore` | `src/app/app.config.ts:28-55` |
+| 15 | Monaco 差异编辑 | YAML diff、变更跳转 | `src/app/share/component/ks-diff-editor/` |
+| 16 | 自定义表单单元 | `FormBaseUnit`、`register('mac', ...)` | `src/app/share/form/mac-unit/`、`src/app/app.component.ts:13-14` |
+| 17 | Blob 错误处理 | `FileReader` + `DynamicModalService` | `src/app/core/interceptor/auth.interceptor.ts` |
+| 18 | 浏览器直传下载 | `<a>` / 隐藏 `<form>` | `src/app/share/common/download-file.ts` |
+| 19 | 批量任务管理 | 任务/模板/执行结果 | `src/app/routes/cell-manage/bulk-operate/` |
+| 20 | 跨标签页认证同步 | `BroadcastChannel('fms-channel')` | `src/app/core/service/auth.service.ts:28` |
+| 21 | `provideAppInitializer` | 仅初始化主题、Zoneless | `src/app/core/service/app-initializer.service.ts`、`angular.json` |
+| 22 | 模块级懒加载 | `loadComponent` / `loadChildren` | `src/app/routes.ts`、`src/app/routes/routes.ts` |
 
 ---
 
-*文档生成时间：2026-06-03 | 代码版本：v22.0.0 | 总行数：1600+*
+*文档更新日期：2026-12-29 | 代码版本：v22.0.0（Angular 22.3.4 / TypeScript 6.0.3 / Ng-Zorro 22.2.1 / bun 1.5.0）*

@@ -20,27 +20,28 @@
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    @axyom-ui/table 企业级表格组件库                   │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │   表格核心模块   │  │   交互功能模块   │  │   扩展功能模块   │     │
-│  │  分页/排序/选择  │  │  拖拽/右键菜单  │  │  CSV导出/缓存   │     │
-│  │  树形展示/虚拟滚动│ │  列显隐切换     │  │  TemplateRef插槽│     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                     核心基础设施                              │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │  Signal  │  │ RxJS行为 │  │  注册表   │  │ DI配置   │   │   │
-│  │  │ 响应式状态│  │ 事件流   │  │ TemplateRef│ │ provideTableConfig│  │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    root["@axyom-ui/table 企业级表格组件库"]
+    subgraph modules["功能模块"]
+        direction LR
+        core["表格核心模块<br/>分页/排序/选择<br/>树形展示/虚拟滚动"]
+        interact["交互功能模块<br/>拖拽/右键菜单<br/>列显隐切换"]
+        extend["扩展功能模块<br/>CSV导出/缓存<br/>TemplateRef插槽"]
+    end
+    subgraph infra["核心基础设施"]
+        direction LR
+        sig["Signal<br/>响应式状态"]
+        rx["RxJS行为<br/>事件流"]
+        reg["注册表<br/>TemplateRef"]
+        di["DI配置<br/>provideTableConfig"]
+    end
+    root --> core
+    root --> interact
+    root --> extend
+    core --> infra
+    interact --> infra
+    extend --> infra
 ```
 
 #### 模块1：表格核心模块
@@ -76,48 +77,87 @@
 
 #### 4.1 分层架构
 
-```
-┌─────────────────────────────────────────────────┐
-│              Application Layer (消费方)           │
-│    用户页面组件，使用 <axyom-table> 声明式配置      │
-├─────────────────────────────────────────────────┤
-│              Presentation Layer (组件层)          │
-│  TableComponent │ CellComponent │ ContentHeader  │
-│  ContentBody │ MenuItemComponent                 │
-├─────────────────────────────────────────────────┤
-│              Service Layer (服务层)               │
-│  DragColumnService │ AxyomRowSource              │
-│  FileSaveService │ DragColumnDirective           │
-├─────────────────────────────────────────────────┤
-│              Model Layer (模型层)                 │
-│  AxyomColumn │ AxyomPage │ AxyomMenu             │
-│  AxyomTableConfig                                │
-├─────────────────────────────────────────────────┤
-│              Foundation (基础设施)                 │
-│  Angular Signals │ RxJS │ ng-zorro-antd          │
-│  lodash-es │ date-fns │ TypeScript 6.0           │
-└─────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph app["Application Layer (消费方)"]
+        appdesc["用户页面组件，使用 <axyom-table> 声明式配置"]
+    end
+    subgraph presentation["Presentation Layer (组件层)"]
+        direction LR
+        p1["TableComponent"]
+        p2["CellComponent"]
+        p3["ContentHeader"]
+        p4["ContentBody"]
+        p5["MenuItemComponent"]
+    end
+    subgraph service["Service Layer (服务层)"]
+        direction LR
+        s1["DragColumnService"]
+        s2["AxyomRowSource"]
+        s3["FileSaveService"]
+        s4["DragColumnDirective"]
+    end
+    subgraph model["Model Layer (模型层)"]
+        direction LR
+        m1["AxyomColumn"]
+        m2["AxyomPage"]
+        m3["AxyomMenu"]
+        m4["AxyomTableConfig"]
+    end
+    subgraph foundation["Foundation (基础设施)"]
+        direction LR
+        f1["Angular Signals"]
+        f2["RxJS"]
+        f3["ng-zorro-antd"]
+        f4["lodash-es"]
+        f5["date-fns"]
+        f6["TypeScript 6.0"]
+    end
+    app --> presentation
+    presentation --> service
+    service --> model
+    model --> foundation
 ```
 
 #### 4.2 模块化设计
 
-```
-projects/table/
-├── ng-package.json          # Library 构建配置
-├── package.json             # Library 版本及依赖声明
-└── src/
-    ├── public-api.ts        # 公开 API 入口
-    └── lib/
-        ├── model/           # 数据模型层
-        ├── service/         # 服务层
-        ├── table/           # 组件层
-        │   ├── cell/
-        │   ├── content-header/
-        │   └── content-body/
-        │       └── menu-item/
-        ├── table-spec/      # 组件单元测试（11个文件）
-        ├── tool.spec.ts     # 工具函数测试
-        └── tool.ts          # 工具函数
+```mermaid
+flowchart TD
+    root["projects/table/"]
+    ngpkg["ng-package.json<br/># Library 构建配置"]
+    pkg["package.json<br/># Library 版本及依赖声明"]
+    subgraph src["src/"]
+        api["public-api.ts<br/># 公开 API 入口"]
+        subgraph lib["lib/"]
+            model["model/<br/># 数据模型层"]
+            service["service/<br/># 服务层"]
+            subgraph table["table/<br/># 组件层"]
+                cell["cell/"]
+                header["content-header/"]
+                subgraph body["content-body/"]
+                    menuitem["menu-item/"]
+                end
+            end
+            spec["table-spec/<br/># 组件单元测试（11个文件）"]
+            toolspec["tool.spec.ts<br/># 工具函数测试"]
+            tool["tool.ts<br/># 工具函数"]
+        end
+    end
+    root --> ngpkg
+    root --> pkg
+    root --> src
+    src --> api
+    src --> lib
+    lib --> model
+    lib --> service
+    lib --> table
+    lib --> spec
+    lib --> toolspec
+    lib --> tool
+    table --> cell
+    table --> header
+    table --> body
+    body --> menuitem
 ```
 
 ### 五、项目规模
@@ -198,33 +238,30 @@ export class AxyomPage {
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         发布架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │  源码开发   │ ───► │  构建打包   │ ───► │  npm发布    │         │
-│  │  (TypeScript)│      │ (ng-packagr)│      │ (@axyom-ui) │         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                                               │                     │
-│                                               ▼                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    使用方式                                  │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ npm install │ │ Standalone│ │  Tree    │ │  按需引入 │   │   │
-│  │  │ @axyom-ui/table│ │ Component│ │  Shaking │ │  组件    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph release["发布架构"]
+        dev["源码开发<br/>(TypeScript)"]
+        build["构建打包<br/>(ng-packagr)"]
+        npm["npm发布<br/>(@axyom-ui)"]
+        dev --> build
+        build --> npm
+        subgraph usage["使用方式"]
+            direction LR
+            u1["npm install<br/>@axyom-ui/table"]
+            u2["Standalone<br/>Component"]
+            u3["Tree<br/>Shaking"]
+            u4["按需引入<br/>组件"]
+        end
+        npm --> usage
+    end
 ```
 
 ### 九、CI/CD流程
 
-```
-代码提交 → Git Hooks触发(husky) → ESLint/Prettier →
-构建打包(ng build table) → 单元测试(ng test) → npm发布
+```mermaid
+flowchart TD
+    a["代码提交"] --> b["Git Hooks触发(husky)"] --> c["ESLint/Prettier"] --> d["构建打包(ng build table)"] --> e["单元测试(ng test)"] --> f["npm发布"]
 ```
 
 ### 十、面试价值总结
@@ -538,18 +575,13 @@ readonly _cols = computed(() =>
 
 #### 设计方案
 
-```
-┌─────────────────────────────────────────────────────────┐
-│  模式              │  条件                              │
-├─────────────────────────────────────────────────────────┤
-│  后端分页          │  frontPagination=false,             │
-│                    │  pageSize!=0                        │
-├─────────────────────────────────────────────────────────┤
-│  前端分页          │  frontPagination=true,              │
-│                    │  pageSize!=0                        │
-├─────────────────────────────────────────────────────────┤
-│  不分页            │  pageSize=0                         │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    start["分页模式判定"] --> cond{"pageSize = 0 ?"}
+    cond -- "是" --> none["不分页<br/>pageSize=0"]
+    cond -- "否 (pageSize != 0)" --> fp{"frontPagination ?"}
+    fp -- "false" --> backend["后端分页<br/>frontPagination=false, pageSize!=0"]
+    fp -- "true" --> frontend["前端分页<br/>frontPagination=true, pageSize!=0"]
 ```
 
 ```typescript
@@ -1678,57 +1710,33 @@ readonly trackByRow = (item: T): string | number => {
 
 ### 5.1 技术栈全景
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        技术体系全景                               │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  前沿技术应用                                               │  │
-│  │  Angular 22.x · Signals API · model()双向绑定              │  │
-│  │  TypeScript 6.0 · RxJS 7.8 · ng-zorro-antd 22.x          │  │
-│  │  lodash-es · date-fns · Vitest · Pointer Events            │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  架构设计能力                                               │  │
-│  │  分层架构 · 依赖注入 · 组件/服务分离                        │  │
-│  │  工厂模式(provideTableConfig) · 注册表(TemplateRef)         │  │
-│  │  信号驱动架构(列宽/显隐信号化管理)                           │  │
-│  │  Pointer Events拖拽 · model()双向绑定                      │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  复杂状态管理                                               │  │
-│  │  三态分页 · 前端/后端排序切换 · 选中行状态                   │  │
-│  │  computed依赖追踪 · model双向绑定 · Set信号管理             │  │
-│  │  声明式computed排序 · 信号化列宽/显隐管理                   │  │
-│  │  拖拽分割条动态高度调整                                     │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  性能优化                                                   │  │
-│  │  虚拟滚动 · Signal精准更新 · computed缓存                   │  │
-│  │  Set O(1)查重 · trackBy优化 · debounce防抖                  │  │
-│  │  不可变数据流 · 信号驱动列管理                              │  │
-│  │  Pointer Events拖拽 · model()双向绑定                      │  │
-│  │  Pointer Events拖拽 · model()双向绑定                      │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  API设计                                                   │  │
-│  │  渐进增强 · 约定优于配置 · 声明式API                        │  │
-│  │  泛型类型安全 · 默认值策略 · 扩展点设计                     │  │
-│  │  model()双向绑定 · Pointer Events拖拽                      │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  设计模式应用                                               │  │
-│  │  策略模式(分页排序) · 观察者模式(状态总线)                  │  │
-│  │  注册表模式(TemplateRef) · 工厂模式(配置创建)              │  │
-│  │  信号驱动架构(列宽/显隐) · Pointer Events拖拽              │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    root["技术体系全景"]
+    subgraph tech["前沿技术应用"]
+        t1["Angular 22.x · Signals API · model()双向绑定<br/>TypeScript 6.0 · RxJS 7.8 · ng-zorro-antd 22.x<br/>lodash-es · date-fns · Vitest · Pointer Events"]
+    end
+    subgraph arch["架构设计能力"]
+        a1["分层架构 · 依赖注入 · 组件/服务分离<br/>工厂模式(provideTableConfig) · 注册表(TemplateRef)<br/>信号驱动架构(列宽/显隐信号化管理)<br/>Pointer Events拖拽 · model()双向绑定"]
+    end
+    subgraph state["复杂状态管理"]
+        s1["三态分页 · 前端/后端排序切换 · 选中行状态<br/>computed依赖追踪 · model双向绑定 · Set信号管理<br/>声明式computed排序 · 信号化列宽/显隐管理<br/>拖拽分割条动态高度调整"]
+    end
+    subgraph perf["性能优化"]
+        p1["虚拟滚动 · Signal精准更新 · computed缓存<br/>Set O(1)查重 · trackBy优化 · debounce防抖<br/>不可变数据流 · 信号驱动列管理<br/>Pointer Events拖拽 · model()双向绑定<br/>Pointer Events拖拽 · model()双向绑定"]
+    end
+    subgraph api["API设计"]
+        api1["渐进增强 · 约定优于配置 · 声明式API<br/>泛型类型安全 · 默认值策略 · 扩展点设计<br/>model()双向绑定 · Pointer Events拖拽"]
+    end
+    subgraph pattern["设计模式应用"]
+        d1["策略模式(分页排序) · 观察者模式(状态总线)<br/>注册表模式(TemplateRef) · 工厂模式(配置创建)<br/>信号驱动架构(列宽/显隐) · Pointer Events拖拽"]
+    end
+    root --> tech
+    root --> arch
+    root --> state
+    root --> perf
+    root --> api
+    root --> pattern
 ```
 
 ### 5.2 Signals 相关设计模式汇总

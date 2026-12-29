@@ -20,34 +20,30 @@ LI-OAM（Lawful Intercept Operation, Administration & Maintenance）是一套面
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         LI-OAM 网元运维与数据管理系统                  │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │   网元管理模块   │  │  日志管理模块   │  │  审计日志模块   │     │
-│  │  NF注册/编辑    │  │  日志查看解密   │  │  40+事件类型    │     │
-│  │  NE状态监控     │  │  Web Worker解密 │  │  HKDF+AES加密   │     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │  ┌─────────────────┐  ┌─────────────────┐                   │   │
-│  │  │   NF集成模块    │  │   备份恢复模块   │                   │   │
-│  │  │ OAuth2 JWT      │  │ S3 ↔ PVC        │                   │   │
-│  │  │ LI接口/指标监控  │  │ 用户/审计/NF日志 │                   │   │
-│  │  └─────────────────┘  └─────────────────┘                   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                     5G核心网 (SMF/UPF)                       │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │   AMF    │  │   UDM    │  │   PCF    │  │   SMF    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph SYS["LI-OAM 网元运维与数据管理系统"]
+        subgraph L1["核心业务模块"]
+            M1["网元管理模块<br/>NF注册/编辑<br/>NE状态监控"]
+            M2["日志管理模块<br/>日志查看解密<br/>Web Worker解密"]
+            M3["审计日志模块<br/>40+事件类型<br/>HKDF+AES加密"]
+        end
+        subgraph L2["集成与存储模块"]
+            M4["NF集成模块<br/>OAuth2 JWT<br/>LI接口/指标监控"]
+            M5["备份恢复模块<br/>S3 ↔ PVC<br/>用户/审计/NF日志"]
+        end
+        M1 --> M4
+        M2 --> M4
+        M3 --> M5
+    end
+    subgraph CN["5G核心网 (SMF/UPF)"]
+        AMF["AMF"]
+        UDM["UDM"]
+        PCF["PCF"]
+        SMF["SMF"]
+    end
+    M4 --> CN
+    M5 --> CN
 ```
 
 #### 模块1：网元管理模块
@@ -107,67 +103,65 @@ LI-OAM（Lawful Intercept Operation, Administration & Maintenance）是一套面
 
 ### 四、技术架构
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        用户层                                    │
-│              Web浏览器 (Angular 22 SPA)                          │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │ HTTPS
-┌───────────────────────────┴─────────────────────────────────────┐
-│                      网关层 (Nginx/Ingress)                      │
-│              路由转发 · SSL终结 · 静态资源托管                    │
-└───────────────────────────┬─────────────────────────────────────┘
-                            │ /api/v1
-┌───────────────────────────┴─────────────────────────────────────┐
-│                      应用层 (Go + Gin)                           │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │ OAuth2   │ │ NF Mgmt  │ │ Audit    │ │ Backup   │           │
-│  │ AS(授权)  │ │ 网元管理  │ │ 审计日志  │ │ 备份恢复  │           │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
-│  │ User     │ │ Decrypt  │ │ Metrics  │ │ LocalHA  │           │
-│  │ 用户管理  │ │ 解密服务  │ │ 监控指标  │ │ 高可用   │           │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
-└────┬──────────────┬──────────────┬──────────────┬───────────────┘
-     │              │              │              │
-┌────┴────┐  ┌─────┴─────┐  ┌────┴────┐  ┌─────┴─────┐
-│ 5G NF   │  │ AWS S3    │  │Prometheus│  │ K8s      │
-│ SMF/UPF │  │ 外部存储   │  │ 监控采集  │  │ 集群管理  │
-└─────────┘  └───────────┘  └─────────┘  └───────────┘
+```mermaid
+flowchart TB
+    subgraph U["用户层"]
+        U1["Web浏览器 (Angular 22 SPA)"]
+    end
+    subgraph G["网关层 (Nginx/Ingress)"]
+        G1["路由转发 · SSL终结 · 静态资源托管"]
+    end
+    subgraph A["应用层 (Go + Gin)"]
+        A1["OAuth2 AS(授权)"]
+        A2["NF Mgmt 网元管理"]
+        A3["Audit 审计日志"]
+        A4["Backup 备份恢复"]
+        A5["User 用户管理"]
+        A6["Decrypt 解密服务"]
+        A7["Metrics 监控指标"]
+        A8["LocalHA 高可用"]
+    end
+    subgraph E1["5G NF"]
+        E1A["SMF/UPF"]
+    end
+    subgraph E2["AWS S3"]
+        E2A["外部存储"]
+    end
+    subgraph E3["Prometheus"]
+        E3A["监控采集"]
+    end
+    subgraph E4["K8s"]
+        E4A["集群管理"]
+    end
+    U -->|HTTPS| G
+    G -->|"/api/v1"| A
+    A --> E1
+    A --> E2
+    A --> E3
+    A --> E4
 ```
 
 #### 4.1 技术栈全景
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           技术栈全景                                 │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      前端技术栈                               │   │
-│  │  Angular 22.x + PrimeNG 22.x + Tailwind CSS 4.x          │   │
-│  │  RxJS 7.8.0 + Ace Editor 1.43.3                             │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      后端技术栈                               │   │
-│  │  Go 1.26.x + Gin框架 + OAuth2 Authorization Server         │   │
-│  │  文件存储(PVC) + S3外部存储 + bcrypt                        │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      安全与加密                               │   │
-│  │  node-forge 1.3.1 (RSA/AES) + fflate 0.8.2 (ZIP/TAR.GZ)   │   │
-│  │  HKDF密钥派生 + AES-256-GCM认证加密                          │   │
-│  │  OAuth2 (OAM↔NF) + JWT + Bearer Token (用户↔OAM)          │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      部署与运维                               │   │
-│  │  Docker + K8s/OpenShift + Helm Chart + GitLab CI + Prometheus│   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph ROOT["技术栈全景"]
+        subgraph FE["前端技术栈"]
+            FE1["Angular 22.x + PrimeNG 22.x + Tailwind CSS 4.x<br/>RxJS 7.8.0 + Ace Editor 1.43.3"]
+        end
+        subgraph BE["后端技术栈"]
+            BE1["Go 1.26.x + Gin框架 + OAuth2 Authorization Server<br/>文件存储(PVC) + S3外部存储 + bcrypt"]
+        end
+        subgraph SEC["安全与加密"]
+            SEC1["node-forge 1.3.1 (RSA/AES) + fflate 0.8.2 (ZIP/TAR.GZ)<br/>HKDF密钥派生 + AES-256-GCM认证加密<br/>OAuth2 (OAM↔NF) + JWT + Bearer Token (用户↔OAM)"]
+        end
+        subgraph OPS["部署与运维"]
+            OPS1["Docker + K8s/OpenShift + Helm Chart + GitLab CI + Prometheus"]
+        end
+        FE --> BE
+        BE --> SEC
+        SEC --> OPS
+    end
 ```
 
 ##### 4.1.1 双认证体系
@@ -181,33 +175,33 @@ LI-OAM（Lawful Intercept Operation, Administration & Maintenance）是一套面
 
 #### 4.2 分层架构设计
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        表现层 (Presentation)                         │
-│  Angular 22 Standalone + PrimeNG + Tailwind CSS                     │
-│  Zoneless + Signals + @if/@for 原生控制流                            │
-├─────────────────────────────────────────────────────────────────────┤
-│                        状态层 (State)                                 │
-│  signal() / computed() / effect()  ─── 组件级响应式                  │
-│  BehaviorSubject / Subject         ─── 跨组件数据流                  │
-│  @StorageDecorator() CACHE         ─── 持久化门面                    │
-├─────────────────────────────────────────────────────────────────────┤
-│                        服务层 (Service)                              │
-│  API Services (9个)    ─── 领域API封装                               │
-│  Core Services (7个)   ─── 认证/轮询/主题/加载/流式/面包屑            │
-│  Mock System           ─── 开发环境数据模拟                          │
-├─────────────────────────────────────────────────────────────────────┤
-│                        拦截层 (Interceptor Chain)                    │
-│  jwtInterceptor → authInterceptor → loadingInterceptor → mock       │
-│  Token注入         全局错误处理      Loading状态追踪    Mock数据       │
-│  ↑ jwtInterceptor must run first to inject token before authInterceptor handles 401 errors │
-├─────────────────────────────────────────────────────────────────────┤
-│                        路由层 (Router)                               │
-│  jwtGuard (认证) + adminGuard (权限) + 懒加载 + 错误降级              │
-├─────────────────────────────────────────────────────────────────────┤
-│                        构建层 (Build)                                │
-│  esbuild + TypeScript 6.0 strict + ESLint 500行限制 + Husky         │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph L1["表现层 (Presentation)"]
+        L1A["Angular 22 Standalone + PrimeNG + Tailwind CSS<br/>Zoneless + Signals + @if/@for 原生控制流"]
+    end
+    subgraph L2["状态层 (State)"]
+        L2A["signal() / computed() / effect()  ─── 组件级响应式"]
+        L2B["BehaviorSubject / Subject         ─── 跨组件数据流"]
+        L2C["@StorageDecorator() CACHE         ─── 持久化门面"]
+    end
+    subgraph L3["服务层 (Service)"]
+        L3A["API Services (9个)    ─── 领域API封装"]
+        L3B["Core Services (7个)   ─── 认证/轮询/主题/加载/流式/面包屑"]
+        L3C["Mock System           ─── 开发环境数据模拟"]
+    end
+    subgraph L4["拦截层 (Interceptor Chain)"]
+        L4A["jwtInterceptor → authInterceptor → loadingInterceptor → mock"]
+        L4B["Token注入         全局错误处理      Loading状态追踪    Mock数据"]
+        L4C["↑ jwtInterceptor must run first to inject token before authInterceptor handles 401 errors"]
+    end
+    subgraph L5["路由层 (Router)"]
+        L5A["jwtGuard (认证) + adminGuard (权限) + 懒加载 + 错误降级"]
+    end
+    subgraph L6["构建层 (Build)"]
+        L6A["esbuild + TypeScript 6.0 strict + ESLint 500行限制 + Husky"]
+    end
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6
 ```
 
 ### 五、项目规模
@@ -295,47 +289,40 @@ interface UserInfo {
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         部署架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │   浏览器    │ ───► │  Istio Ingress│ ───► │  前端容器   │         │
-│  │  (HTTPS)    │      │  (路由转发)  │      │  (静态资源) │         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                                               │                     │
-│                                               ▼                     │
-│                                        ┌─────────────┐              │
-│                                        │   后端API   │              │
-│                                        │  (Go+Gin)   │              │
-│                                        └─────────────┘              │
-│                                               │                     │
-│                                               ▼                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    K8s/OpenShift集群                         │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │   AMF    │  │   UDM    │  │   PCF    │  │   SMF    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    外部服务                                  │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ AWS S3   │  │Prometheus│  │  Istio   │  │  NF      │   │   │
-│  │  │ 备份存储  │  │ 监控采集  │  │ Service  │  │UPF/SMF  │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph DEP["部署架构"]
+        BROWSER["浏览器<br/>(HTTPS)"]
+        ING["Istio Ingress<br/>(路由转发)"]
+        FE["前端容器<br/>(静态资源)"]
+        BE["后端API<br/>(Go+Gin)"]
+        BROWSER --> ING --> FE --> BE
+        subgraph K8S["K8s/OpenShift集群"]
+            K1["AMF"]
+            K2["UDM"]
+            K3["PCF"]
+            K4["SMF"]
+        end
+        BE --> K8S
+        subgraph EXT["外部服务"]
+            E1["AWS S3<br/>备份存储"]
+            E2["Prometheus<br/>监控采集"]
+            E3["Istio<br/>Service"]
+            E4["NF<br/>UPF/SMF"]
+        end
+    end
 ```
 
 ### 九、CI/CD流程
 
-```
-代码提交 → GitLab CI触发 → 代码检查(ESLint/TypeScript) → 构建打包 → Docker镜像构建 → 推送镜像仓库 → 部署到K8s
-
-QA工作流: 设计评审 → 测试用例评审 → 端到端测试 → 性能测试 → 版本发布
+```mermaid
+flowchart TD
+    subgraph CI["CI/CD流程"]
+        C1["代码提交"] --> C2["GitLab CI触发"] --> C3["代码检查(ESLint/TypeScript)"] --> C4["构建打包"] --> C5["Docker镜像构建"] --> C6["推送镜像仓库"] --> C7["部署到K8s"]
+    end
+    subgraph QA["QA工作流"]
+        Q1["设计评审"] --> Q2["测试用例评审"] --> Q3["端到端测试"] --> Q4["性能测试"] --> Q5["版本发布"]
+    end
 ```
 
 ### 十、面试价值总结
@@ -355,58 +342,50 @@ QA工作流: 设计评审 → 测试用例评审 → 端到端测试 → 性能�
 
 ### 1.1 分层架构设计
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        展示层 (Presentation)                     │
-│  Angular 22 Standalone + PrimeNG + Tailwind CSS                 │
-│  Zoneless + Signals + @if/@for 原生控制流                        │
-├─────────────────────────────────────────────────────────────────┤
-│                        状态层 (State)                             │
-│  signal() / computed() / effect()  ─── 组件级响应式              │
-│  BehaviorSubject / Subject         ─── 跨组件数据流              │
-│  @StorageDecorator() CACHE         ─── 持久化门面                │
-├─────────────────────────────────────────────────────────────────┤
-│                        服务层 (Service)                          │
-│  API Services (9个)    ─── 领域API封装                           │
-│  Core Services (7个)   ─── 认证/轮询/主题/加载/流式/面包屑        │
-│  Mock System           ─── 开发环境数据模拟                      │
-├─────────────────────────────────────────────────────────────────┤
-│                        拦截层 (Interceptor Chain)                │
-│  jwtInterceptor → authInterceptor → loadingInterceptor → mock   │
-│  Token注入         全局错误处理      Loading状态追踪    Mock数据   │
-├─────────────────────────────────────────────────────────────────┤
-│                        路由层 (Router)                           │
-│  jwtGuard (认证) + adminGuard (权限) + 懒加载 + 错误降级          │
-├─────────────────────────────────────────────────────────────────┤
-│                        构建层 (Build)                            │
-│  esbuild + TypeScript 6.0 strict + ESLint 500行限制 + Husky     │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph L1["展示层 (Presentation)"]
+        L1A["Angular 22 Standalone + PrimeNG + Tailwind CSS<br/>Zoneless + Signals + @if/@for 原生控制流"]
+    end
+    subgraph L2["状态层 (State)"]
+        L2A["signal() / computed() / effect()  ─── 组件级响应式"]
+        L2B["BehaviorSubject / Subject         ─── 跨组件数据流"]
+        L2C["@StorageDecorator() CACHE         ─── 持久化门面"]
+    end
+    subgraph L3["服务层 (Service)"]
+        L3A["API Services (9个)    ─── 领域API封装"]
+        L3B["Core Services (7个)   ─── 认证/轮询/主题/加载/流式/面包屑"]
+        L3C["Mock System           ─── 开发环境数据模拟"]
+    end
+    subgraph L4["拦截层 (Interceptor Chain)"]
+        L4A["jwtInterceptor → authInterceptor → loadingInterceptor → mock"]
+        L4B["Token注入         全局错误处理      Loading状态追踪    Mock数据"]
+    end
+    subgraph L5["路由层 (Router)"]
+        L5A["jwtGuard (认证) + adminGuard (权限) + 懒加载 + 错误降级"]
+    end
+    subgraph L6["构建层 (Build)"]
+        L6A["esbuild + TypeScript 6.0 strict + ESLint 500行限制 + Husky"]
+    end
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6
 ```
 
 ### 1.2 数据流架构
 
-```
-用户操作
-  │
-  ▼
-Component (signal)
-  │
-  ├─→ API Service (HttpClient)
-  │     │
-  │     ├─→ jwtInterceptor: 注入 Bearer Token
-  │     ├─→ authInterceptor: 错误处理 + Toast
-  │     ├─→ loadingInterceptor: start()/stop() 追踪
-  │     │
-  │     └─→ 后端 /api/v1/*
-  │           │
-  │           ├─→ 用户认证: Bearer Token签发 (username/password)
-  │           ├─→ NF集成: OAuth2 JWT签名 (私钥 + claims)
-  │           ├─→ 审计日志: HKDF + AES-256-GCM加密存储
-  │           └─→ 备份恢复: S3 ↔ PVC 双向同步
-  │
-  ├─→ signal.set(data)  →  UI自动更新 (Zoneless)
-  │
-  └─→ effect() / computed()  →  派生状态更新
+```mermaid
+flowchart TD
+    U["用户操作"] --> C["Component (signal)"]
+    C --> API["API Service (HttpClient)"]
+    API --> I1["jwtInterceptor: 注入 Bearer Token"]
+    API --> I2["authInterceptor: 错误处理 + Toast"]
+    API --> I3["loadingInterceptor: start()/stop() 追踪"]
+    API --> BE["后端 /api/v1/*"]
+    BE --> B1["用户认证: Bearer Token签发 (username/password)"]
+    BE --> B2["NF集成: OAuth2 JWT签名 (私钥 + claims)"]
+    BE --> B3["审计日志: HKDF + AES-256-GCM加密存储"]
+    BE --> B4["备份恢复: S3 ↔ PVC 双向同步"]
+    C --> S["signal.set(data) → UI自动更新 (Zoneless)"]
+    C --> E["effect() / computed() → 派生状态更新"]
 ```
 
 ---
@@ -598,31 +577,30 @@ function looksValid(text: string): boolean {
 
 **架构四层**：
 
-```
-FormBase<T> (抽象基类)
-  │  定义: key, label, controlType, validators, span
-  │  方法: toFormControl() → FormControl
-  │
-  ├── InputTextUnit, PasswordUnit, SelectUnit, ...
-  │   每个子类设置 controlType 字符串
-  │
-  ▼
-FormUnitRegistry (注册表)
-  │  'input-text' → InputTextComponent
-  │  'password'   → PasswordComponent
-  │  'select'     → SelectComponent
-  │  ... (9种控件)
-  │
-  ▼
-FormUnit (动态渲染组件)
-  │  component = registry.getFormUnit(fb.controlType)
-  │  模板: <ng-container *ngComponentOutlet="component; inputs: formInput()"/>
-  │
-  ▼
-AxyomForm (表单容器)
-  │  接收 FormBase[] + FormGroup
-  │  响应式布局 (span控制列宽)
-  │  <app-form [fbs]="fbs" [form]="form" [span]="12"/>
+```mermaid
+flowchart TB
+    subgraph BASE["FormBase&lt;T&gt; (抽象基类)"]
+        B1["定义: key, label, controlType, validators, span"]
+        B2["方法: toFormControl() → FormControl"]
+        B3["InputTextUnit, PasswordUnit, SelectUnit, ..."]
+        B4["每个子类设置 controlType 字符串"]
+    end
+    subgraph REG["FormUnitRegistry (注册表)"]
+        R1["'input-text' → InputTextComponent"]
+        R2["'password'   → PasswordComponent"]
+        R3["'select'     → SelectComponent"]
+        R4["... (9种控件)"]
+    end
+    subgraph UNIT["FormUnit (动态渲染组件)"]
+        U1["component = registry.getFormUnit(fb.controlType)"]
+        U2["模板: &lt;ng-container *ngComponentOutlet=&quot;component; inputs: formInput()&quot;/&gt;"]
+    end
+    subgraph WRAP["AxyomForm (表单容器)"]
+        W1["接收 FormBase[] + FormGroup"]
+        W2["响应式布局 (span控制列宽)"]
+        W3["&lt;app-form [fbs]=&quot;fbs&quot; [form]=&quot;form&quot; [span]=&quot;12&quot;/&gt;"]
+    end
+    BASE --> REG --> UNIT --> WRAP
 ```
 
 **使用示例 — 声明式定义**：
@@ -752,101 +730,73 @@ fetchStream(url: string, method: 'GET' | 'POST', body?: object): Observable<stri
 
 ### 3.0.1 NF Provisioning — OAuth2 JWT集成流程
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                  NF Provisioning OAuth2流程                    │
-│                                                             │
-│  前端 → 提交NF注册信息（端点URI、私钥、RBAC权限）              │
-│    │                                                        │
-│    ▼                                                        │
-│  后端 → 根据端点URI + claims生成JWT                          │
-│    │    → 用前端提供的私钥对JWT签名                           │
-│    │    → 向NF端点发送连接请求                                │
-│    │                                                        │
-│    ▼                                                        │
-│  NF → 用本地公钥验证JWT签名                                  │
-│    │ → 验证通过 → 存储JWT至NF Provisioning数据的token字段     │
-│    │ → 后续调用复用该JWT                                     │
-│    │ → JWT过期/被拒 → 通知前端重新输入私钥                    │
-│    │                                                        │
-│  OAuth2端点:                                                │
-│    ├─ authorization endpoint — 用户认证与consent             │
-│    ├─ token endpoint — token交换与生成（JWT格式）             │
-│    ├─ introspection endpoint — token有效性验证               │
-│    └─ revocation endpoint — token失效撤销                    │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph FLOW["NF Provisioning OAuth2流程"]
+        FE["前端 → 提交NF注册信息（端点URI、私钥、RBAC权限）"]
+        BE["后端 → 根据端点URI + claims生成JWT<br/>→ 用前端提供的私钥对JWT签名<br/>→ 向NF端点发送连接请求"]
+        NF["NF → 用本地公钥验证JWT签名<br/>→ 验证通过 → 存储JWT至NF Provisioning数据的token字段<br/>→ 后续调用复用该JWT<br/>→ JWT过期/被拒 → 通知前端重新输入私钥"]
+        FE --> BE --> NF
+    end
+    subgraph EP["OAuth2端点"]
+        EP1["authorization endpoint — 用户认证与consent"]
+        EP2["token endpoint — token交换与生成（JWT格式）"]
+        EP3["introspection endpoint — token有效性验证"]
+        EP4["revocation endpoint — token失效撤销"]
+    end
 ```
 
 ### 3.1 认证体系 — JWT + JTI单点登录
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    认证流程                                   │
-│                                                             │
-│  1. 登录                                                     │
-│     用户名/密码 → 后端验证 → 生成JWT(含JTI) → 返回Token       │
-│                                │                             │
-│                                ▼                             │
-│                        JTI存入白名单(每个用户仅一个)           │
-│                        旧JTI对应的WebSocket会话断开           │
-│                                                             │
-│  2. 请求拦截                                                 │
-│     jwtInterceptor: 注入 Bearer Token                        │
-│     authInterceptor: 401 → 清除Token → 跳转登录              │
-│                                                             │
-│  3. Token自动刷新                                            │
-│     Auth.createTimer():                                      │
-│       过期时间 - 当前时间 - 3分钟 = 首次刷新延迟               │
-│       timer(delay).subscribe(() => refreshToken())           │
-│       刷新后重新创建timer（循环）                              │
-│                                                             │
-│  4. 单点登录保障                                             │
-│     新登录 → 后端替换JTI → 旧会话的JTI失效                    │
-│     旧会话下次请求 → auth中间件 → JTI不在白名单 → 401          │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph S1["1. 登录"]
+        A1["用户名/密码 → 后端验证 → 生成JWT(含JTI) → 返回Token"]
+        A2["JTI存入白名单(每个用户仅一个)<br/>旧JTI对应的WebSocket会话断开"]
+        A1 --> A2
+    end
+    subgraph S2["2. 请求拦截"]
+        B1["jwtInterceptor: 注入 Bearer Token"]
+        B2["authInterceptor: 401 → 清除Token → 跳转登录"]
+    end
+    subgraph S3["3. Token自动刷新"]
+        C1["Auth.createTimer():"]
+        C2["过期时间 - 当前时间 - 3分钟 = 首次刷新延迟"]
+        C3["timer(delay).subscribe(() =&gt; refreshToken())"]
+        C4["刷新后重新创建timer（循环）"]
+        C1 --> C2 --> C3 --> C4
+    end
+    subgraph S4["4. 单点登录保障"]
+        D1["新登录 → 后端替换JTI → 旧会话的JTI失效"]
+        D2["旧会话下次请求 → auth中间件 → JTI不在白名单 → 401"]
+        D1 --> D2
+    end
+    S1 --> S2 --> S3 --> S4
 ```
 
 ### 3.2 审计日志加密 — HKDF + AES-256-GCM
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    加密写入流程                               │
-│                                                             │
-│  HTTP请求 → AuditMiddleware                                 │
-│              │                                               │
-│              ▼                                               │
-│         ResponseCapture (捕获响应)                            │
-│              │                                               │
-│              ▼                                               │
-│         logChan (buffer=1000) ← 异步channel                  │
-│              │                                               │
-│              ▼                                               │
-│         goroutine消费                                        │
-│              │                                               │
-│              ├─→ HKDF密钥派生                                │
-│              │   hkdf.New(sha256.New, ikm, salt, nil)        │
-│              │   → 32字节AES-256密钥                         │
-│              │                                               │
-│              ├─→ AES-256-GCM加密                             │
-│              │   每行独立加密 + Base64编码                     │
-│              │                                               │
-│              ├─→ 文件轮转检查                                │
-│              │   大小(maxFileSizeMB) || 时长(maxFileDuration) │
-│              │                                               │
-│              └─→ tar.gz压缩 + 保留期清理                      │
-└─────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────┐
-│                    读取解密流程                               │
-│                                                             │
-│  读取请求 → AuditHandler                                     │
-│              │                                               │
-│              ├─→ 读取tar.gz文件                              │
-│              ├─→ gunzip解压                                  │
-│              ├─→ HKDF派生相同密钥                            │
-│              ├─→ 逐行Base64解码 → AES-GCM解密               │
-│              └─→ 返回明文审计日志                            │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph WRITE["加密写入流程"]
+        W1["HTTP请求 → AuditMiddleware"]
+        W2["ResponseCapture (捕获响应)"]
+        W3["logChan (buffer=1000) ← 异步channel"]
+        W4["goroutine消费"]
+        W1 --> W2 --> W3 --> W4
+        W4 --> W5["HKDF密钥派生<br/>hkdf.New(sha256.New, ikm, salt, nil)<br/>→ 32字节AES-256密钥"]
+        W4 --> W6["AES-256-GCM加密<br/>每行独立加密 + Base64编码"]
+        W4 --> W7["文件轮转检查<br/>大小(maxFileSizeMB) || 时长(maxFileDuration)"]
+        W4 --> W8["tar.gz压缩 + 保留期清理"]
+    end
+    subgraph READ["读取解密流程"]
+        R1["读取请求 → AuditHandler"]
+        R1 --> R2["读取tar.gz文件"]
+        R1 --> R3["gunzip解压"]
+        R1 --> R4["HKDF派生相同密钥"]
+        R1 --> R5["逐行Base64解码 → AES-GCM解密"]
+        R1 --> R6["返回明文审计日志"]
+    end
 ```
 
 **为什么选择HKDF而不是直接使用密码**：
@@ -874,24 +824,24 @@ fetchStream(url: string, method: 'GET' | 'POST', body?: object): Observable<stri
 
 ### 3.3 防暴力破解 — 三层防护
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  第1层: 前端验证                                             │
-│  ├── 用户名/密码最大64字符                                   │
-│  ├── 必填校验                                               │
-│  └── 提交按钮loading状态防止重复点击                         │
-│                                                             │
-│  第2层: 后端防护                                             │
-│  ├── 连续3次失败 → 自动锁定30分钟                           │
-│  ├── 时序攻击防护: 不存在的用户名使用dummyPasswordHash        │
-│  │   (相同计算时间，避免用户名枚举)                           │
-│  └── 密码bcrypt哈希存储（可配置cost factor）                  │
-│                                                             │
-│  第3层: 传输安全                                             │
-│  ├── HTTPS/TLS加密传输                                      │
-│  ├── Bearer Token有过期时间                                 │
-│  └── 速率限制保护（rate limiting）                           │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph L1["第1层: 前端验证"]
+        L1A["用户名/密码最大64字符"]
+        L1B["必填校验"]
+        L1C["提交按钮loading状态防止重复点击"]
+    end
+    subgraph L2["第2层: 后端防护"]
+        L2A["连续3次失败 → 自动锁定30分钟"]
+        L2B["时序攻击防护: 不存在的用户名使用dummyPasswordHash<br/>(相同计算时间，避免用户名枚举)"]
+        L2C["密码bcrypt哈希存储（可配置cost factor）"]
+    end
+    subgraph L3["第3层: 传输安全"]
+        L3A["HTTPS/TLS加密传输"]
+        L3B["Bearer Token有过期时间"]
+        L3C["速率限制保护（rate limiting）"]
+    end
+    L1 --> L2 --> L3
 ```
 
 ---
@@ -955,19 +905,22 @@ complexity: ["error", 20],                             // 圈复杂度<=20
 
 ### 5.1 代码组织原则
 
-```
-frontend/src/app/
-├── core/          # 全局单例，不依赖任何页面
-│   ├── api/       # 每个领域一个Service
-│   ├── form/      # 自研表单系统
-│   ├── guard/     # 路由守卫
-│   ├── interceptor/ # HTTP拦截器
-│   ├── service/   # 核心服务
-│   └── utils/     # 工具函数
-├── layout/        # 布局组件（独立于页面）
-├── pages/         # 功能页面（全部懒加载）
-├── share/         # 共享组件（被多个页面使用）
-└── mock/          # Mock系统（仅开发环境）
+```mermaid
+flowchart TD
+    subgraph ROOT["frontend/src/app/"]
+        subgraph CORE["core/  # 全局单例，不依赖任何页面"]
+            C1["api/  # 每个领域一个Service"]
+            C2["form/  # 自研表单系统"]
+            C3["guard/  # 路由守卫"]
+            C4["interceptor/  # HTTP拦截器"]
+            C5["service/  # 核心服务"]
+            C6["utils/  # 工具函数"]
+        end
+        LAY["layout/  # 布局组件（独立于页面）"]
+        PAGES["pages/  # 功能页面（全部懒加载）"]
+        SHARE["share/  # 共享组件（被多个页面使用）"]
+        MOCK["mock/  # Mock系统（仅开发环境）"]
+    end
 ```
 
 **设计原则**：

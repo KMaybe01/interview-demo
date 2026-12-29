@@ -20,26 +20,23 @@
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                      AeMS企业级综合网络管理系统                        │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │  设备管理模块   │  │  告警管理模块   │  │  日志管理模块   │     │
-│  │  manage         │  │  alarm          │  │  log            │     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    K8s/OpenShift集群                         │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ Dashboard │  │ Setting  │  │ Monitor  │  │  Report  │   │   │
-│  │  │ 仪表盘   │  │ 系统设置 │  │ 节点监控 │  │  报表    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph aems["AeMS企业级综合网络管理系统"]
+    manage["设备管理模块<br/>manage"]
+    alarm["告警管理模块<br/>alarm"]
+    log["日志管理模块<br/>log"]
+    subgraph cluster["K8s/OpenShift集群"]
+      direction LR
+      dashboard["Dashboard<br/>仪表盘"]
+      setting["Setting<br/>系统设置"]
+      monitor["Monitor<br/>节点监控"]
+      report["Report<br/>报表"]
+    end
+    manage --> cluster
+    alarm --> cluster
+    log --> cluster
+  end
 ```
 
 #### 模块1：设备管理模块（manage）
@@ -85,77 +82,57 @@
 
 #### 4.1 技术栈全景
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           技术栈全景                                 │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      表现层 (UI Layer)                       │   │
-│  │  Angular 22.0 + TypeScript + Ng-Zorro + @axyom-ui          │   │
-│  │  ECharts 6.x + OpenLayers 10.x                              │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      框架层 (Framework)                       │   │
-│  │  Angular 22.0 (Standalone + Signals + 声明式控制流)          │   │
-│  │  内置: 装饰器驱动API、LRU路由缓存、位编码权限                 │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      状态管理层 (State)                       │   │
-│  │  Angular Signals (signal/computed/effect)                    │   │
-│  │  RxJS (BehaviorSubject/Observable)                           │   │
-│  │  SessionStorage装饰器 (零侵入持久化)                         │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                              │                                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                      工具层 (Utilities)                       │   │
-│  │  STOMP WebSocket + RxJS操作符 + 基类抽象 Pagination<T>       │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph tech["技术栈全景"]
+    subgraph ui["表现层 (UI Layer)"]
+      ui1["Angular 22.0 + TypeScript + Ng-Zorro + @axyom-ui<br/>ECharts 6.x + OpenLayers 10.x"]
+    end
+    subgraph fw["框架层 (Framework)"]
+      fw1["Angular 22.0 (Standalone + Signals + 声明式控制流)<br/>内置: 装饰器驱动API、LRU路由缓存、位编码权限"]
+    end
+    subgraph state["状态管理层 (State)"]
+      state1["Angular Signals (signal/computed/effect)<br/>RxJS (BehaviorSubject/Observable)<br/>SessionStorage装饰器 (零侵入持久化)"]
+    end
+    subgraph util["工具层 (Utilities)"]
+      util1["STOMP WebSocket + RxJS操作符 + 基类抽象 Pagination&lt;T&gt;"]
+    end
+    ui1 --> fw1
+    fw1 --> state1
+    state1 --> util1
+  end
 ```
 
 #### 4.2 分层架构设计
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        表现层 (Page Layer)                           │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐               │
-│  │Dashboard │ │ Manage   │ │  Alarm   │ │   Log    │               │
-│  └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘               │
-├───────┼────────────┼────────────┼────────────┼─────────────────────┤
-│       └────────────┼────────────┼────────────┘                     │
-│                    ▼                                               │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │              业务路由层 (Routes Layer)                        │  │
-│  │  12 个功能模块，支持 LRU 路由缓存                             │  │
-│  └────────────────────────┬────────────────────────────────────┘  │
-├───────────────────────────┼────────────────────────────────────────┤
-│                           ▼                                        │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │              共享组件层 (Share Layer)                         │  │
-│  │  CardComponent │ ButtonGroupComponent │ CardFilterComponent  │  │
-│  │  PageTitleComponent │ TabCardComponent │ TimeRangeComponent  │  │
-│  └────────────────────────┬────────────────────────────────────┘  │
-├───────────────────────────┼────────────────────────────────────────┤
-│                           ▼                                        │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │              核心基础设施层 (Core Layer)                       │  │
-│  │  AuthService │ MenuService │ LoadingService │ StatusService  │  │
-│  │  StompService │ authInterceptor │ loadingInterceptor         │  │
-│  │  userGuard │ RedirectGuard │ CustomReuseStrategy             │  │
-│  │  Pagination<T> │ ROLE │ STORAGE │ utils                     │  │
-│  └────────────────────────┬────────────────────────────────────┘  │
-├───────────────────────────┼────────────────────────────────────────┤
-│                           ▼                                        │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │              API服务层 (API Layer)                            │  │
-│  │  30+ 个 API 服务，装饰器驱动声明式 HTTP                       │  │
-│  │  继承 BaseApi, 使用 @GET/@POST/@PATH/@BODY/@QUERY 装饰器     │  │
-│  └─────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph page["表现层 (Page Layer)"]
+    direction LR
+    dashboard["Dashboard"]
+    manage["Manage"]
+    alarm["Alarm"]
+    log["Log"]
+  end
+  subgraph routes["业务路由层 (Routes Layer)"]
+    routes1["12 个功能模块，支持 LRU 路由缓存"]
+  end
+  subgraph share["共享组件层 (Share Layer)"]
+    share1["CardComponent │ ButtonGroupComponent │ CardFilterComponent<br/>PageTitleComponent │ TabCardComponent │ TimeRangeComponent"]
+  end
+  subgraph core["核心基础设施层 (Core Layer)"]
+    core1["AuthService │ MenuService │ LoadingService │ StatusService<br/>StompService │ authInterceptor │ loadingInterceptor<br/>userGuard │ RedirectGuard │ CustomReuseStrategy<br/>Pagination&lt;T&gt; │ ROLE │ STORAGE │ utils"]
+  end
+  subgraph api["API服务层 (API Layer)"]
+    api1["30+ 个 API 服务，装饰器驱动声明式 HTTP<br/>继承 BaseApi, 使用 @GET/@POST/@PATH/@BODY/@QUERY 装饰器"]
+  end
+  dashboard --> routes1
+  manage --> routes1
+  alarm --> routes1
+  log --> routes1
+  routes1 --> share1
+  share1 --> core1
+  core1 --> api1
 ```
 
 ### 五、项目规模
@@ -225,32 +202,20 @@ interface RoleConfig {
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         部署架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │   浏览器    │ ───► │  Nginx/Ingress│ ───► │  前端容器   │         │
-│  │  (Hash路由) │      │  (路由转发)  │      │  (静态资源) │         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                                               │                     │
-│                                               ▼                     │
-│                                        ┌─────────────┐              │
-│                                        │   后端API   │              │
-│                                        │  (适配层)   │              │
-│                                        └─────────────┘              │
-│                                               │                     │
-│                                               ▼                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    K8s/OpenShift集群                         │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ AeMS主   │  │ AeMS备   │  │ GeoServer│  │ Database │   │   │
-│  │  │  服务器  │  │  服务器  │  │  (地图)  │  │  (存储)  │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph deploy["部署架构"]
+    browser["浏览器<br/>(Hash路由)"] --> nginx["Nginx/Ingress<br/>(路由转发)"] --> fe["前端容器<br/>(静态资源)"]
+    fe --> backend["后端API<br/>(适配层)"]
+    subgraph cluster["K8s/OpenShift集群"]
+      direction LR
+      main["AeMS主<br/>服务器"]
+      backup["AeMS备<br/>服务器"]
+      geo["GeoServer<br/>(地图)"]
+      db["Database<br/>(存储)"]
+    end
+    backend --> cluster
+  end
 ```
 
 ### 九、面试价值总结
@@ -288,32 +253,30 @@ interface RoleConfig {
 
 ### 2.1 四层分层架构
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Page Layer (页面壳)                                         │
-│  LayoutComponent ← HeaderComponent + SidebarComponent       │
-│  LoginComponent                                              │
-├─────────────────────────────────────────────────────────────┤
-│  Routes Layer (业务路由) — 12 个功能模块                       │
-│  dashboard │ manage │ alarm │ log │ setting │ report │      │
-│  monitor │ event │ firmware │ cell │ ...                     │
-├─────────────────────────────────────────────────────────────┤
-│  Share Layer (共享组件) — 14 个可复用业务组件                   │
-│  CardComponent │ ButtonGroupComponent │ CardFilterComponent  │
-│  PageTitleComponent │ TabCardComponent │ TimeRangeComponent  │
-│  SelectNeModelComponent │ InputPopComponent │ ...            │
-├─────────────────────────────────────────────────────────────┤
-│  Core Layer (核心基础设施)                                    │
-│  AuthService │ MenuService │ LoadingService │ StatusService  │
-│  StompService │ authInterceptor │ loadingInterceptor         │
-│  userGuard │ RedirectGuard │ CustomReuseStrategy             │
-│  Pagination<T> │ ROLE │ STORAGE │ utils                     │
-├─────────────────────────────────────────────────────────────┤
-│  API Layer (声明式 HTTP 服务) — 装饰器驱动                     │
-│  AlarmService │ NeService │ CommonService │ MonitorService   │
-│  DeviceLogService │ ParameterService │ ConfigService │ ...   │
-│  继承 BaseApi, 使用 @GET/@POST/@PATH/@BODY/@QUERY 装饰器     │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph page["Page Layer (页面壳)"]
+    header["HeaderComponent"] --> layout["LayoutComponent"]
+    sidebar["SidebarComponent"] --> layout
+    login["LoginComponent"]
+  end
+  subgraph routes["Routes Layer (业务路由) — 12 个功能模块"]
+    routes1["dashboard │ manage │ alarm │ log │ setting │ report │<br/>monitor │ event │ firmware │ cell │ ..."]
+  end
+  subgraph share["Share Layer (共享组件) — 14 个可复用业务组件"]
+    share1["CardComponent │ ButtonGroupComponent │ CardFilterComponent<br/>PageTitleComponent │ TabCardComponent │ TimeRangeComponent<br/>SelectNeModelComponent │ InputPopComponent │ ..."]
+  end
+  subgraph core["Core Layer (核心基础设施)"]
+    core1["AuthService │ MenuService │ LoadingService │ StatusService<br/>StompService │ authInterceptor │ loadingInterceptor<br/>userGuard │ RedirectGuard │ CustomReuseStrategy<br/>Pagination&lt;T&gt; │ ROLE │ STORAGE │ utils"]
+  end
+  subgraph api["API Layer (声明式 HTTP 服务) — 装饰器驱动"]
+    api1["AlarmService │ NeService │ CommonService │ MonitorService<br/>DeviceLogService │ ParameterService │ ConfigService │ ...<br/>继承 BaseApi, 使用 @GET/@POST/@PATH/@BODY/@QUERY 装饰器"]
+  end
+  layout --> routes1
+  login --> routes1
+  routes1 --> share1
+  share1 --> core1
+  core1 --> api1
 ```
 
 ### 2.2 模块规模统计
@@ -333,38 +296,12 @@ interface RoleConfig {
 
 ### 2.3 数据流全链路
 
-```
-用户操作
-  │
-  ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Component (Signal 驱动)                                         │
-│  signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板       │
-│  CardAction.fun() 触发业务逻辑                                   │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ inject(Service)
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Service (业务逻辑)                                               │
-│  RxJS pipe: switchMap / tap / finalize / catchError              │
-│  DynamicModalService 弹窗交互                                     │
-│  ACLService 权限校验                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ 调用 API 方法
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  API Service (装饰器代理)                                         │
-│  @POST('/:type/search') → 运行时解析装饰器元数据                   │
-│  拼接 URL / 序列化 Body / 绑定 Path & Query                       │
-│  返回 Observable<T>                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ HttpClient
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  HTTP 拦截器链                                                    │
-│  loadingInterceptor: 标记请求开始/结束 → LoadingService.signal     │
-│  authInterceptor: 401→跳转登录 / 500→通知 / Blob错误→解析          │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  user["用户操作"] --> comp["Component (Signal 驱动)<br/>signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板<br/>CardAction.fun() 触发业务逻辑"]
+  comp -->|"inject(Service)"| svc["Service (业务逻辑)<br/>RxJS pipe: switchMap / tap / finalize / catchError<br/>DynamicModalService 弹窗交互<br/>ACLService 权限校验"]
+  svc -->|"调用 API 方法"| api["API Service (装饰器代理)<br/>@POST('/:type/search') → 运行时解析装饰器元数据<br/>拼接 URL / 序列化 Body / 绑定 Path &amp; Query<br/>返回 Observable&lt;T&gt;"]
+  api -->|"HttpClient"| interceptor["HTTP 拦截器链<br/>loadingInterceptor: 标记请求开始/结束 → LoadingService.signal<br/>authInterceptor: 401→跳转登录 / 500→通知 / Blob错误→解析"]
 ```
 
 ---
@@ -1060,29 +997,30 @@ export class SearchComponent implements OnInit {
 
 **轻量级、本地优先**的架构设计：
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    状态管理策略                           │
-├─────────────────────────────────────────────────────────┤
-│  1. Angular Signals (组件级 - 主要方式)                   │
-│     ├─→ signal(): UI状态、表单数据                       │
-│     ├─→ computed(): 派生视图、过滤结果                   │
-│     └─→ effect(): 副作用、日志记录                       │
-│                                                         │
-│  2. RxJS (异步流)                                       │
-│     ├─→ BehaviorSubject: 全局状态                       │
-│     ├─→ Subject: 事件通信 (refresh$)                    │
-│     └─→ Observable: HTTP请求、WebSocket                  │
-│                                                         │
-│  3. SessionStorage (持久化)                              │
-│     └─→ @SessionStorage() 装饰器，零侵入持久化          │
-│                                                         │
-│  4. 路由缓存 (页面级)                                    │
-│     └─→ CustomReuseStrategy LRU策略，最多缓存6个页面     │
-│                                                         │
-│  ❌ 不使用NgRx/NGXS/MobX                                │
-│     原因: 项目复杂度适中，Signals + RxJS足够             │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  strategy["状态管理策略"]
+  subgraph s1["1. Angular Signals (组件级 - 主要方式)"]
+    sig["signal(): UI状态、表单数据"]
+    computed["computed(): 派生视图、过滤结果"]
+    effect["effect(): 副作用、日志记录"]
+  end
+  subgraph s2["2. RxJS (异步流)"]
+    behavior["BehaviorSubject: 全局状态"]
+    subject["Subject: 事件通信 (refresh$)"]
+    observable["Observable: HTTP请求、WebSocket"]
+  end
+  subgraph s3["3. SessionStorage (持久化)"]
+    session["@SessionStorage() 装饰器，零侵入持久化"]
+  end
+  subgraph s4["4. 路由缓存 (页面级)"]
+    cache["CustomReuseStrategy LRU策略，最多缓存6个页面"]
+  end
+  strategy --> s1
+  strategy --> s2
+  strategy --> s3
+  strategy --> s4
+  note["❌ 不使用NgRx/NGXS/MobX<br/>原因: 项目复杂度适中，Signals + RxJS足够"]
 ```
 
 ### 3.3 错误处理体系
@@ -1125,24 +1063,22 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
 **网元操作的数据流**:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      网元操作数据流                                │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  1. 初始化阶段                                                   │
-│     route.paramMap → neId → getNeInfoByNeId() → neData          │
-│                                                                 │
-│  2. 操作阶段                                                     │
-│     用户右键 → ActiveListMenu.getMenus()                        │
-│            → MenuService.gotoByGeo() (GeoHA检查)                │
-│            → NeOperationService.reboot/lock/upgrade()           │
-│                                                                 │
-│  3. 刷新阶段                                                     │
-│     操作成功 → refresh$.next({event, action: true})             │
-│            → ActiveListComponent.refresh() → 重新请求数据        │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  subgraph init["1. 初始化阶段"]
+    direction LR
+    i1["route.paramMap"] --> i2["neId"] --> i3["getNeInfoByNeId()"] --> i4["neData"]
+  end
+  subgraph op["2. 操作阶段"]
+    direction LR
+    o1["用户右键"] --> o2["ActiveListMenu.getMenus()"] --> o3["MenuService.gotoByGeo() (GeoHA检查)"] --> o4["NeOperationService.reboot/lock/upgrade()"]
+  end
+  subgraph refresh["3. 刷新阶段"]
+    direction LR
+    r1["操作成功"] --> r2["refresh$.next({event, action: true})"] --> r3["ActiveListComponent.refresh()"] --> r4["重新请求数据"]
+  end
+  init --> op
+  op --> refresh
 ```
 
 ---
@@ -1395,24 +1331,17 @@ interval(60000)
 
 ### 6.1 代码质量保障
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    代码质量体系                           │
-├─────────────────────────────────────────────────────────┤
-│                                                         │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
-│  │   ESLint    │  │   Prettier  │  │  TypeScript │    │
-│  │  代码规范   │  │  代码格式   │  │  类型检查   │    │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘    │
-│         │                │                │            │
-│         └────────────────┼────────────────┘            │
-│                          ▼                             │
-│              ┌─────────────────────┐                   │
-│              │   Husky + lint-staged│                   │
-│              │   Git Hooks预提交    │                   │
-│              └─────────────────────┘                   │
-│                                                         │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph quality["代码质量体系"]
+    eslint["ESLint<br/>代码规范"]
+    prettier["Prettier<br/>代码格式"]
+    ts["TypeScript<br/>类型检查"]
+    husky["Husky + lint-staged<br/>Git Hooks预提交"]
+    eslint --> husky
+    prettier --> husky
+    ts --> husky
+  end
 ```
 
 ### 6.2 多环境配置

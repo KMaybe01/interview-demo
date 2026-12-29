@@ -20,27 +20,27 @@
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    5G核心网监控平台                                  │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │  仪表盘设计模块  │  │  告警体系模块   │  │  自动化工具模块  │     │
-│  │  Grafana JSON   │  │  50+告警规则    │  │  Go代码生成器   │     │
-│  │  Hub-Spoke架构  │  │  4级严重度      │  │  Git-diff驱动   │     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                     核心基础设施                              │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │Prometheus│  │ Grafana  │  │ K8s      │  │ GitLab   │   │   │
-│  │  │ 指标采集  │  │ 可视化   │  │ ConfigMap│  │ CI/CD    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph platform["5G核心网监控平台"]
+        direction TB
+        subgraph modules["核心功能模块"]
+            direction LR
+            m1["仪表盘设计模块<br/>Grafana JSON<br/>Hub-Spoke架构"]
+            m2["告警体系模块<br/>50+告警规则<br/>4级严重度"]
+            m3["自动化工具模块<br/>Go代码生成器<br/>Git-diff驱动"]
+        end
+        subgraph infra["核心基础设施"]
+            direction LR
+            i1["Prometheus<br/>指标采集"]
+            i2["Grafana<br/>可视化"]
+            i3["K8s<br/>ConfigMap"]
+            i4["GitLab<br/>CI/CD"]
+        end
+        m1 --> infra
+        m2 --> infra
+        m3 --> infra
+    end
 ```
 
 #### 模块1：仪表盘设计模块
@@ -74,27 +74,17 @@
 
 #### 4.1 整体架构：三层分离 + 单一数据源
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    开发者 (Dashboard Engineer)             │
-│                        编辑 JSON                        │
-└─────────────────────┬───────────────────────────────────┘
-                      │ git push
-                      ▼
-┌─────────────────────────────────────────────────────────┐
-│              gen-files (Go 代码生成器)                    │
-│   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│   │ JSON → 版本  │  │ JSON → 校验  │  │ JSON → 输出  │  │
-│   │  自动递增    │  │  UID 稳定性  │  │  双格式生成  │  │
-│   └──────────────┘  └──────────────┘  └──────────────┘  │
-└─────────────────────┬───────────────────────────────────┘
-                      │ 生成
-          ┌───────────┴───────────┐
-          ▼                       ▼
-   ┌─────────────┐        ┌─────────────┐
-   │  ConfigMap   │        │ GrafanaDash  │
-   │  (K8s 原生)  │        │  board CR    │
-   └─────────────┘        └─────────────┘
+```mermaid
+flowchart TB
+    dev["开发者 (Dashboard Engineer)<br/>编辑 JSON"] -->|"git push"| genfiles
+    subgraph genfiles["gen-files (Go 代码生成器)"]
+        direction LR
+        g1["JSON → 版本<br/>自动递增"]
+        g2["JSON → 校验<br/>UID 稳定性"]
+        g3["JSON → 输出<br/>双格式生成"]
+    end
+    genfiles -->|"生成"| cm["ConfigMap<br/>(K8s 原生)"]
+    genfiles -->|"生成"| cr["GrafanaDashboard CR"]
 ```
 
 **核心理念：单一数据源 (Single Source of Truth)**
@@ -167,29 +157,21 @@ spec:
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         部署架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │  开发者     │ ───► │  GitLab CI  │ ───► │  K8s集群    │         │
-│  │  编辑JSON   │      │  代码生成   │      │  ConfigMap  │         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                              │                    │                  │
-│                              ▼                    ▼                  │
-│                       ┌─────────────┐      ┌─────────────┐         │
-│                       │  Prometheus │      │  Grafana    │         │
-│                       │  指标采集   │      │  可视化     │         │
-│                       └─────────────┘      └─────────────┘         │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph deploy["部署架构"]
+        direction TB
+        dev["开发者<br/>编辑JSON"] --> ci["GitLab CI<br/>代码生成"] --> k8s["K8s集群<br/>ConfigMap"]
+        ci --> prom["Prometheus<br/>指标采集"]
+        k8s --> graf["Grafana<br/>可视化"]
+    end
 ```
 
 ### 九、CI/CD流程
 
-```
-代码提交 → GitLab CI触发 → catalog冲突检测 → verify-resources一致性校验 → JSON/YAML语法校验 → 二进制检测 → 打包发布
+```mermaid
+flowchart TD
+    a1["代码提交"] --> a2["GitLab CI触发"] --> a3["catalog冲突检测"] --> a4["verify-resources一致性校验"] --> a5["JSON/YAML语法校验"] --> a6["二进制检测"] --> a7["打包发布"]
 ```
 
 ### 十、面试价值总结
@@ -449,19 +431,29 @@ func (s *stripeSeries) getByHash(hash uint64, lset labels.Labels) *memSeries {
 
 #### 磁盘数据结构
 
-```
-data/
-├── 01GJ2H3K4L5M6N7O8P9Q0R/   # Block 目录
-│   ├── index                  # 倒排索引（label → series）
-│   ├── chunks/                # 压缩后的 sample 数据（最大 512MB 每段）
-│   │   ├── 000001
-│   │   └── 000002
-│   ├── tombstones             # 删除标记（延迟清理）
-│   └── meta.json              # block 元信息
-├── wal/
-│   ├── checkpoint.000001/
-│   └── 000002
-└── queries.active            # 当前活跃查询记录
+```mermaid
+flowchart TD
+    data["data/"]
+    subgraph block["01GJ2H3K4L5M6N7O8P9Q0R/ — Block 目录"]
+        direction TD
+        index["index — 倒排索引（label → series）"]
+        chunks["chunks/ — 压缩后的 sample 数据（最大 512MB 每段）"]
+        c1["000001"]
+        c2["000002"]
+        tomb["tombstones — 删除标记（延迟清理）"]
+        meta["meta.json — block 元信息"]
+        chunks --> c1
+        chunks --> c2
+    end
+    subgraph wal["wal/"]
+        direction TD
+        cp["checkpoint.000001/"]
+        w2["000002"]
+    end
+    q["queries.active — 当前活跃查询记录"]
+    data --> block
+    data --> wal
+    data --> q
 ```
 
 **关键参数：**
@@ -571,11 +563,17 @@ EvalTotalTime = QueryPreparationTime + InnerEvalTime + ResultSortTime
 
 **查询过程源码路径（`web/api/v1/api.go`）：**
 
-```
-queryRange → NewRangeQuery(解析promql) → exec(设置超时+进入队列)
-  → execEvalStmt → Querier(获取查询器) → populateSeries(Select)
-    → blockQuerier.Select → PostingsForMatchers(倒排索引匹配)
-    → newBlockSeriesSet(加载chunk) → evaluator.Eval(执行聚合)
+```mermaid
+flowchart TD
+    q1["queryRange"] --> q2["NewRangeQuery(解析promql)"]
+    q2 --> q3["exec(设置超时+进入队列)"]
+    q3 --> q4["execEvalStmt"]
+    q4 --> q5["Querier(获取查询器)"]
+    q5 --> q6["populateSeries(Select)"]
+    q6 --> q7["blockQuerier.Select"]
+    q7 --> q8["PostingsForMatchers(倒排索引匹配)"]
+    q8 --> q9["newBlockSeriesSet(加载chunk)"]
+    q9 --> q10["evaluator.Eval(执行聚合)"]
 ```
 
 #### Heavy Query 原因

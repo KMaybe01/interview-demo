@@ -21,26 +21,28 @@
 
 ### 三、核心功能模块
 
-```
-┌───────────────────────────────────────────────────────────────────────────────────┐
-│                      GNB-UI 企业级5G网元管理系统                                   │
-├───────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                   │
-│  ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐           │
-│  │  网元管理模块      │  │  告警管理模块      │  │  日志管理模块      │           │
-│  │  small-cell        │  │  alarm             │  │  log               │           │
-│  └────────┬───────────┘  └────────┬───────────┘  └────────┬───────────┘           │
-│           │                       │                       │                       │
-│           ▼                       ▼                       ▼                       │
-│  ┌───────────────────────────────────────────────────────────────────────────┐   │
-│  │                         K8s集群                                          │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌─────────────┐  ┌──────────┐  ┌─────────┐ │   │
-│  │  │ Dashboard│  │ Setting  │  │   Monitor   │  │  Users   │  │ Passport│ │   │
-│  │  │ 仪表盘   │  │ 系统设置 │  │  节点监控   │  │ 用户管理 │  │ 登录认证│ │   │
-│  │  └──────────┘  └──────────┘  └─────────────┘  └──────────┘  └─────────┘ │   │
-│  └───────────────────────────────────────────────────────────────────────────┘   │
-│                                                                                   │
-└───────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph gnbui["GNB-UI 企业级5G网元管理系统"]
+    direction TB
+    subgraph modules["核心功能模块"]
+      direction LR
+      sc["网元管理模块<br/>small-cell"]
+      alarm["告警管理模块<br/>alarm"]
+      log["日志管理模块<br/>log"]
+    end
+    subgraph k8s["K8s集群"]
+      direction LR
+      dashboard["Dashboard<br/>仪表盘"]
+      setting["Setting<br/>系统设置"]
+      monitor["Monitor<br/>节点监控"]
+      users["Users<br/>用户管理"]
+      passport["Passport<br/>登录认证"]
+    end
+    sc --> k8s
+    alarm --> k8s
+    log --> k8s
+  end
 ```
 
 #### 模块1：网元管理模块（small-cell）— 26个组件
@@ -119,36 +121,73 @@
 
 #### 4.2 四层分层架构
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│  Page Layer (页面壳)                                         │
-│  DefaultLayoutComponent ← HeaderComponent + SidebarComponent │
-│  HeaderComponent ← LogoComponent + SearchComponent + UserComponent │
-│  LoginComponent                                              │
-├──────────────────────────────────────────────────────────────┤
-│  Routes Layer (业务路由) — 8 个功能模块                        │
-│  passport │ home │ ne-config │ alarm-config │ log │ users    │
-│  settings │ monitor                                            │
-├──────────────────────────────────────────────────────────────┤
-│  Share Layer (共享组件) — 15 个可复用业务组件                  │
-│  CardComponent │ CardActionComponent │ BaseChartComponent     │
-│  AlarmActiveComponent │ AlarmHistoryComponent                 │
-│  PageHeaderComponent │ ShellComponent │ DateRangePicker       │
-│  NeGroupComponent │ NeListComponent │ VerticalMenuComponent   │
-│  DynamicFormComponent │ BorderComponent │ EventLogComponent   │
-│  AlarmListPaginationComponent                                 │
-├──────────────────────────────────────────────────────────────┤
-│  Core Layer (核心基础设施)                                     │
-│  AuthService │ MenuService │ LoadingService │ ThemeService    │
-│  WebsocketService │ AlarmNotificationService │ StorageService │
-│  JwtGuard │ jwtInterceptor │ authInterceptor │ neIpInterceptor│
-│  loadingInterceptor │ toastInterceptor │ Pagination<T>       │
-├──────────────────────────────────────────────────────────────┤
-│  API Layer (声明式 HTTP 服务) — 装饰器驱动, 10个域             │
-│  alarm/ │ gnb/ │ identity/ │ performance/ │ resource/        │
-│  event/ │ nbi/ │ system/ │ file/ │ trace/                    │
-│  继承 BaseApi, @GET/@POST/@PUT/@DELETE/@PATCH + 参数装饰器    │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph page["Page Layer (页面壳)"]
+    direction TB
+    logo["LogoComponent"] --> header["HeaderComponent"]
+    search["SearchComponent"] --> header
+    user["UserComponent"] --> header
+    header --> layout["DefaultLayoutComponent"]
+    sidebar["SidebarComponent"] --> layout
+    login["LoginComponent"]
+  end
+  subgraph routes["Routes Layer (业务路由) — 8 个功能模块"]
+    direction LR
+    r_passport["passport"]
+    r_home["home"]
+    r_neconfig["ne-config"]
+    r_alarmconfig["alarm-config"]
+    r_log["log"]
+    r_users["users"]
+    r_settings["settings"]
+    r_monitor["monitor"]
+  end
+  subgraph share["Share Layer (共享组件) — 15 个可复用业务组件"]
+    direction LR
+    s1["CardComponent"]
+    s2["CardActionComponent"]
+    s3["BaseChartComponent"]
+    s4["AlarmActiveComponent"]
+    s5["AlarmHistoryComponent"]
+    s6["PageHeaderComponent"]
+    s7["ShellComponent"]
+    s8["DateRangePicker"]
+    s9["NeGroupComponent"]
+    s10["NeListComponent"]
+    s11["VerticalMenuComponent"]
+    s12["DynamicFormComponent"]
+    s13["BorderComponent"]
+    s14["EventLogComponent"]
+    s15["AlarmListPaginationComponent"]
+  end
+  subgraph core["Core Layer (核心基础设施)"]
+    direction LR
+    c1["AuthService"]
+    c2["MenuService"]
+    c3["LoadingService"]
+    c4["ThemeService"]
+    c5["WebsocketService"]
+    c6["AlarmNotificationService"]
+    c7["StorageService"]
+    c8["JwtGuard"]
+    c9["jwtInterceptor"]
+    c10["authInterceptor"]
+    c11["neIpInterceptor"]
+    c12["loadingInterceptor"]
+    c13["toastInterceptor"]
+    c14["Pagination&lt;T&gt;"]
+  end
+  subgraph api["API Layer (声明式 HTTP 服务) — 装饰器驱动, 10个域"]
+    direction TB
+    domains["alarm/ │ gnb/ │ identity/ │ performance/ │ resource/<br/>event/ │ nbi/ │ system/ │ file/ │ trace/"]
+    baseapi["继承 BaseApi, @GET/@POST/@PUT/@DELETE/@PATCH + 参数装饰器"]
+    domains --> baseapi
+  end
+  page --> routes
+  routes --> share
+  share --> core
+  core --> api
 ```
 
 #### 4.3 模块规模统计
@@ -169,85 +208,133 @@
 
 #### 4.4 路由体系
 
-```
-/ → redirectTo: /home
+```mermaid
+flowchart TD
+  root["/ → redirectTo: /home"]
+  passport["/passport → LoginComponent (无JWT保护)"]
+  guard["/ (JwtGuard + DefaultLayoutComponent)"]
+  wildcard["** → redirectTo: /home/dashboard"]
 
-/passport → LoginComponent (无JWT保护)
+  guard --> home
+  guard --> ne_config
+  guard --> alarm_config
+  guard --> log_mod
+  guard --> users_mod
+  guard --> settings_mod
+  guard --> monitor_mod
 
-/ (JwtGuard + DefaultLayoutComponent)
-├── /home → HomeModule (Dashboard)
-│   ├── /all → AllComponent (全局视图)
-│   │   ├── /dashboard, /groups, /alarms, /nes, /logs
-│   └── /:neId → SingleComponent (单NE详情)
-│       ├── /dashboard, /alarms, /logs, /performance
-│       ├── /parameter → /edit, /view
-│       ├── /cwmp
-│       └── /node → NeNodeComponent → 7种网元节点类型
-│           ├── /cu        (cell-info, amf, f1ap, menb, neighbor, log, upgrade, log-capture, trace)
-│           ├── /cucp      (cell-info, amf, f1ap, menb, neighbor, e1ap, log, upgrade, log-capture, trace)
-│           ├── /cuup      (e1ap-info, plmn-id, log, upgrade, log-capture, trace)
-│           ├── /du        (cell-info, ru, f1ap, plmn, log, upgrade, log-capture, trace)
-│           ├── /femto-gnb (cell-info, amf, enb-neighbor, gnb-neighbor, lte-neighbor, nr-neighbor, plmn-id, log, upgrade, log-capture, trace)
-│           ├── /femto-enb (mme, lte-neighbor, enb-neighbor, plmn-id, cell-info, log, upgrade, log-capture, trace)
-│           └── /combo     (enb-neighbor, nr-plmn-id, nr-cell-neighbor, lte-plmn, lte-cell-neighbor, lte-mme, lte-cell-info, log, log-capture, upgrade, trace)
-├── /ne-config → SmallCellModule (ACLGuard: 6 roles)
-│   ├── /list, /ne-groups, /profile
-│   ├── /provision → /profiles, /default-parameter, /unique, /instance-parameters, /common-parameters, /provision-parameters
-│   ├── /model → /version, /alarm-parameters, /counter-metric, /kpi-metric
-│   └── /bulk-operation → /task-management, /filter-template
-├── /alarm-config → AlarmModule (ACLGuard: 5 roles)
-│   ├── /alarm-list → /active, /history
-│   ├── /alarm-rules → /suppression, /ack, /clear, /forwarding
-│   ├── /alarm-settings, /alarm-snmp, /alarm-threshold
-├── /log → LogModule (/event-log, /operation-log, /security-log)
-├── /users → UsersModule (ACLGuard: 2 roles)
-│   └── /user-groups, /user-management
-├── /settings → SettingsModule (ACLGuard: 3 roles)
-│   ├── /system → /identity, /alarm, /cwmp-log, /email, /performance, /ldap, /file-server, /imcm
-│   ├── /sftp, /north → report-transfer
-├── /monitor → MonitorModule
-│   └── /version-history, /systems-status
-** → redirectTo: /home/dashboard
+  subgraph home["/home → HomeModule (Dashboard)"]
+    direction TD
+    all["/all → AllComponent (全局视图)"]
+    all_children["/dashboard, /groups, /alarms, /nes, /logs"]
+    all --> all_children
+    single["/:neId → SingleComponent (单NE详情)"]
+    single_children["/dashboard, /alarms, /logs, /performance"]
+    parameter["/parameter → /edit, /view"]
+    cwmp["/cwmp"]
+    node_entry["/node → NeNodeComponent → 7种网元节点类型"]
+    single --> single_children
+    single --> parameter
+    single --> cwmp
+    single --> node_entry
+    subgraph node_types["7种网元节点类型"]
+      direction TD
+      cu["/cu (cell-info, amf, f1ap, menb, neighbor, log, upgrade, log-capture, trace)"]
+      cucp["/cucp (cell-info, amf, f1ap, menb, neighbor, e1ap, log, upgrade, log-capture, trace)"]
+      cuup["/cuup (e1ap-info, plmn-id, log, upgrade, log-capture, trace)"]
+      du["/du (cell-info, ru, f1ap, plmn, log, upgrade, log-capture, trace)"]
+      femto_gnb["/femto-gnb (cell-info, amf, enb-neighbor, gnb-neighbor, lte-neighbor, nr-neighbor, plmn-id, log, upgrade, log-capture, trace)"]
+      femto_enb["/femto-enb (mme, lte-neighbor, enb-neighbor, plmn-id, cell-info, log, upgrade, log-capture, trace)"]
+      combo["/combo (enb-neighbor, nr-plmn-id, nr-cell-neighbor, lte-plmn, lte-cell-neighbor, lte-mme, lte-cell-info, log, log-capture, upgrade, trace)"]
+    end
+    node_entry --> cu
+    node_entry --> cucp
+    node_entry --> cuup
+    node_entry --> du
+    node_entry --> femto_gnb
+    node_entry --> femto_enb
+    node_entry --> combo
+  end
+
+  subgraph ne_config["/ne-config → SmallCellModule (ACLGuard: 6 roles)"]
+    direction TD
+    ne_basic["/list, /ne-groups, /profile"]
+    ne_provision["/provision → /profiles, /default-parameter, /unique, /instance-parameters, /common-parameters, /provision-parameters"]
+    ne_model["/model → /version, /alarm-parameters, /counter-metric, /kpi-metric"]
+    ne_bulk["/bulk-operation → /task-management, /filter-template"]
+  end
+
+  subgraph alarm_config["/alarm-config → AlarmModule (ACLGuard: 5 roles)"]
+    direction TD
+    alarm_list["/alarm-list → /active, /history"]
+    alarm_rules["/alarm-rules → /suppression, /ack, /clear, /forwarding"]
+    alarm_others["/alarm-settings, /alarm-snmp, /alarm-threshold"]
+  end
+
+  subgraph log_mod["/log → LogModule"]
+    direction TD
+    log_children["/event-log, /operation-log, /security-log"]
+  end
+
+  subgraph users_mod["/users → UsersModule (ACLGuard: 2 roles)"]
+    direction TD
+    users_children["/user-groups, /user-management"]
+  end
+
+  subgraph settings_mod["/settings → SettingsModule (ACLGuard: 3 roles)"]
+    direction TD
+    settings_system["/system → /identity, /alarm, /cwmp-log, /email, /performance, /ldap, /file-server, /imcm"]
+    settings_others["/sftp, /north → report-transfer"]
+  end
+
+  subgraph monitor_mod["/monitor → MonitorModule"]
+    direction TD
+    monitor_children["/version-history, /systems-status"]
+  end
 ```
 
 #### 4.5 数据流全链路
 
-```
-用户操作
-  │
-  ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Component (Signal 驱动)                                         │
-│  signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板       │
-│  inject(Service) 调用业务逻辑                                    │
-└──────────────┬───────────────────────────────────────────────────┘
-               │
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Service (业务逻辑)                                               │
-│  RxJS pipe: switchMap / tap / finalize / catchError              │
-│  WebsocketService 实时推送/报警通知                               │
-│  AlarmNotificationService 2秒批量聚合告警                        │
-│  ACLService 权限校验                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ 调用 API 方法
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  API Service (装饰器代理)                                         │
-│  @POST('/v1/nes/search') → 运行时解析装饰器元数据                  │
-│  拼接 URL / 序列化 Body / 绑定 Path & Query                       │
-│  返回 Observable<T>                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ HttpClient
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  HTTP 拦截器链 (5个函数式拦截器)                                   │
-│  jwtInterceptor: 自动注入JWT Token + 忽略登录/资源URL             │
-│  authInterceptor: 401→跳转登录 / Token刷新 / Blob错误→解析       │
-│  neIpInterceptor: NE IP头注入 + IP缓存                           │
-│  loadingInterceptor: 请求级Loading追踪(Set<string>)              │
-│  toastInterceptor: 统一错误Notification/Modal提示                 │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  user["用户操作"] --> comp
+
+  subgraph comp["Component (Signal 驱动)"]
+    direction TB
+    c1["signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板"]
+    c2["inject(Service) 调用业务逻辑"]
+    c1 --> c2
+  end
+
+  comp --> svc
+
+  subgraph svc["Service (业务逻辑)"]
+    direction TB
+    s1["RxJS pipe: switchMap / tap / finalize / catchError"]
+    s2["WebsocketService 实时推送/报警通知"]
+    s3["AlarmNotificationService 2秒批量聚合告警"]
+    s4["ACLService 权限校验"]
+  end
+
+  svc -->|"调用 API 方法"| api
+
+  subgraph api["API Service (装饰器代理)"]
+    direction TB
+    a1["@POST('/v1/nes/search') → 运行时解析装饰器元数据"]
+    a2["拼接 URL / 序列化 Body / 绑定 Path & Query"]
+    a3["返回 Observable&lt;T&gt;"]
+  end
+
+  api -->|"HttpClient"| interceptors
+
+  subgraph interceptors["HTTP 拦截器链 (5个函数式拦截器)"]
+    direction TB
+    i1["jwtInterceptor: 自动注入JWT Token + 忽略登录/资源URL"]
+    i2["authInterceptor: 401→跳转登录 / Token刷新 / Blob错误→解析"]
+    i3["neIpInterceptor: NE IP头注入 + IP缓存"]
+    i4["loadingInterceptor: 请求级Loading追踪(Set&lt;string&gt;)"]
+    i5["toastInterceptor: 统一错误Notification/Modal提示"]
+  end
 ```
 
 ---
@@ -274,36 +361,73 @@
 
 ### 1.2 四层分层架构
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│  Page Layer (页面壳)                                         │
-│  DefaultLayoutComponent ← HeaderComponent + SidebarComponent │
-│  HeaderComponent ← LogoComponent + SearchComponent + UserComponent │
-│  LoginComponent                                              │
-├──────────────────────────────────────────────────────────────┤
-│  Routes Layer (业务路由) — 8 个功能模块                        │
-│  passport │ home │ ne-config │ alarm-config │ log │ users    │
-│  settings │ monitor                                            │
-├──────────────────────────────────────────────────────────────┤
-│  Share Layer (共享组件) — 15 个可复用业务组件                  │
-│  CardComponent │ CardActionComponent │ BaseChartComponent     │
-│  AlarmActiveComponent │ AlarmHistoryComponent                 │
-│  PageHeaderComponent │ ShellComponent │ DateRangePicker       │
-│  NeGroupComponent │ NeListComponent │ VerticalMenuComponent   │
-│  DynamicFormComponent │ BorderComponent │ EventLogComponent   │
-│  AlarmListPaginationComponent                                 │
-├──────────────────────────────────────────────────────────────┤
-│  Core Layer (核心基础设施)                                     │
-│  AuthService │ MenuService │ LoadingService │ ThemeService    │
-│  WebsocketService │ AlarmNotificationService │ StorageService │
-│  JwtGuard │ jwtInterceptor │ authInterceptor │ neIpInterceptor│
-│  loadingInterceptor │ toastInterceptor │ Pagination<T>       │
-├──────────────────────────────────────────────────────────────┤
-│  API Layer (声明式 HTTP 服务) — 装饰器驱动, 10个域             │
-│  alarm/ │ gnb/ │ identity/ │ performance/ │ resource/        │
-│  event/ │ nbi/ │ system/ │ file/ │ trace/                    │
-│  继承 BaseApi, @GET/@POST/@PUT/@DELETE/@PATCH + 参数装饰器    │
-└──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph page["Page Layer (页面壳)"]
+    direction TB
+    logo["LogoComponent"] --> header["HeaderComponent"]
+    search["SearchComponent"] --> header
+    user["UserComponent"] --> header
+    header --> layout["DefaultLayoutComponent"]
+    sidebar["SidebarComponent"] --> layout
+    login["LoginComponent"]
+  end
+  subgraph routes["Routes Layer (业务路由) — 8 个功能模块"]
+    direction LR
+    r_passport["passport"]
+    r_home["home"]
+    r_neconfig["ne-config"]
+    r_alarmconfig["alarm-config"]
+    r_log["log"]
+    r_users["users"]
+    r_settings["settings"]
+    r_monitor["monitor"]
+  end
+  subgraph share["Share Layer (共享组件) — 15 个可复用业务组件"]
+    direction LR
+    s1["CardComponent"]
+    s2["CardActionComponent"]
+    s3["BaseChartComponent"]
+    s4["AlarmActiveComponent"]
+    s5["AlarmHistoryComponent"]
+    s6["PageHeaderComponent"]
+    s7["ShellComponent"]
+    s8["DateRangePicker"]
+    s9["NeGroupComponent"]
+    s10["NeListComponent"]
+    s11["VerticalMenuComponent"]
+    s12["DynamicFormComponent"]
+    s13["BorderComponent"]
+    s14["EventLogComponent"]
+    s15["AlarmListPaginationComponent"]
+  end
+  subgraph core["Core Layer (核心基础设施)"]
+    direction LR
+    c1["AuthService"]
+    c2["MenuService"]
+    c3["LoadingService"]
+    c4["ThemeService"]
+    c5["WebsocketService"]
+    c6["AlarmNotificationService"]
+    c7["StorageService"]
+    c8["JwtGuard"]
+    c9["jwtInterceptor"]
+    c10["authInterceptor"]
+    c11["neIpInterceptor"]
+    c12["loadingInterceptor"]
+    c13["toastInterceptor"]
+    c14["Pagination&lt;T&gt;"]
+  end
+  subgraph api["API Layer (声明式 HTTP 服务) — 装饰器驱动, 10个域"]
+    direction TB
+    domains["alarm/ │ gnb/ │ identity/ │ performance/ │ resource/<br/>event/ │ nbi/ │ system/ │ file/ │ trace/"]
+    baseapi["继承 BaseApi, @GET/@POST/@PUT/@DELETE/@PATCH + 参数装饰器"]
+    domains --> baseapi
+  end
+  page --> routes
+  routes --> share
+  share --> core
+  core --> api
 ```
 
 ### 1.3 模块规模统计
@@ -324,85 +448,133 @@
 
 ### 1.4 路由体系
 
-```
-/ → redirectTo: /home
+```mermaid
+flowchart TD
+  root["/ → redirectTo: /home"]
+  passport["/passport → LoginComponent (无JWT保护)"]
+  guard["/ (JwtGuard + DefaultLayoutComponent)"]
+  wildcard["** → redirectTo: /home/dashboard"]
 
-/passport → LoginComponent (无JWT保护)
+  guard --> home
+  guard --> ne_config
+  guard --> alarm_config
+  guard --> log_mod
+  guard --> users_mod
+  guard --> settings_mod
+  guard --> monitor_mod
 
-/ (JwtGuard + DefaultLayoutComponent)
-├── /home → HomeModule (Dashboard)
-│   ├── /all → AllComponent (全局视图)
-│   │   ├── /dashboard, /groups, /alarms, /nes, /logs
-│   └── /:neId → SingleComponent (单NE详情)
-│       ├── /dashboard, /alarms, /logs, /performance
-│       ├── /parameter → /edit, /view
-│       ├── /cwmp
-│       └── /node → NeNodeComponent → 7种网元节点类型
-│           ├── /cu        (cell-info, amf, f1ap, menb, neighbor, log, upgrade, log-capture, trace)
-│           ├── /cucp      (cell-info, amf, f1ap, menb, neighbor, e1ap, log, upgrade, log-capture, trace)
-│           ├── /cuup      (e1ap-info, plmn-id, log, upgrade, log-capture, trace)
-│           ├── /du        (cell-info, ru, f1ap, plmn, log, upgrade, log-capture, trace)
-│           ├── /femto-gnb (cell-info, amf, enb-neighbor, gnb-neighbor, lte-neighbor, nr-neighbor, plmn-id, log, upgrade, log-capture, trace)
-│           ├── /femto-enb (mme, lte-neighbor, enb-neighbor, plmn-id, cell-info, log, upgrade, log-capture, trace)
-│           └── /combo     (enb-neighbor, nr-plmn-id, nr-cell-neighbor, lte-plmn, lte-cell-neighbor, lte-mme, lte-cell-info, log, log-capture, upgrade, trace)
-├── /ne-config → SmallCellModule (ACLGuard: 6 roles)
-│   ├── /list, /ne-groups, /profile
-│   ├── /provision → /profiles, /default-parameter, /unique, /instance-parameters, /common-parameters, /provision-parameters
-│   ├── /model → /version, /alarm-parameters, /counter-metric, /kpi-metric
-│   └── /bulk-operation → /task-management, /filter-template
-├── /alarm-config → AlarmModule (ACLGuard: 5 roles)
-│   ├── /alarm-list → /active, /history
-│   ├── /alarm-rules → /suppression, /ack, /clear, /forwarding
-│   ├── /alarm-settings, /alarm-snmp, /alarm-threshold
-├── /log → LogModule (/event-log, /operation-log, /security-log)
-├── /users → UsersModule (ACLGuard: 2 roles)
-│   └── /user-groups, /user-management
-├── /settings → SettingsModule (ACLGuard: 3 roles)
-│   ├── /system → /identity, /alarm, /cwmp-log, /email, /performance, /ldap, /file-server, /imcm
-│   ├── /sftp, /north → report-transfer
-├── /monitor → MonitorModule
-│   └── /version-history, /systems-status
-** → redirectTo: /home/dashboard
+  subgraph home["/home → HomeModule (Dashboard)"]
+    direction TD
+    all["/all → AllComponent (全局视图)"]
+    all_children["/dashboard, /groups, /alarms, /nes, /logs"]
+    all --> all_children
+    single["/:neId → SingleComponent (单NE详情)"]
+    single_children["/dashboard, /alarms, /logs, /performance"]
+    parameter["/parameter → /edit, /view"]
+    cwmp["/cwmp"]
+    node_entry["/node → NeNodeComponent → 7种网元节点类型"]
+    single --> single_children
+    single --> parameter
+    single --> cwmp
+    single --> node_entry
+    subgraph node_types["7种网元节点类型"]
+      direction TD
+      cu["/cu (cell-info, amf, f1ap, menb, neighbor, log, upgrade, log-capture, trace)"]
+      cucp["/cucp (cell-info, amf, f1ap, menb, neighbor, e1ap, log, upgrade, log-capture, trace)"]
+      cuup["/cuup (e1ap-info, plmn-id, log, upgrade, log-capture, trace)"]
+      du["/du (cell-info, ru, f1ap, plmn, log, upgrade, log-capture, trace)"]
+      femto_gnb["/femto-gnb (cell-info, amf, enb-neighbor, gnb-neighbor, lte-neighbor, nr-neighbor, plmn-id, log, upgrade, log-capture, trace)"]
+      femto_enb["/femto-enb (mme, lte-neighbor, enb-neighbor, plmn-id, cell-info, log, upgrade, log-capture, trace)"]
+      combo["/combo (enb-neighbor, nr-plmn-id, nr-cell-neighbor, lte-plmn, lte-cell-neighbor, lte-mme, lte-cell-info, log, log-capture, upgrade, trace)"]
+    end
+    node_entry --> cu
+    node_entry --> cucp
+    node_entry --> cuup
+    node_entry --> du
+    node_entry --> femto_gnb
+    node_entry --> femto_enb
+    node_entry --> combo
+  end
+
+  subgraph ne_config["/ne-config → SmallCellModule (ACLGuard: 6 roles)"]
+    direction TD
+    ne_basic["/list, /ne-groups, /profile"]
+    ne_provision["/provision → /profiles, /default-parameter, /unique, /instance-parameters, /common-parameters, /provision-parameters"]
+    ne_model["/model → /version, /alarm-parameters, /counter-metric, /kpi-metric"]
+    ne_bulk["/bulk-operation → /task-management, /filter-template"]
+  end
+
+  subgraph alarm_config["/alarm-config → AlarmModule (ACLGuard: 5 roles)"]
+    direction TD
+    alarm_list["/alarm-list → /active, /history"]
+    alarm_rules["/alarm-rules → /suppression, /ack, /clear, /forwarding"]
+    alarm_others["/alarm-settings, /alarm-snmp, /alarm-threshold"]
+  end
+
+  subgraph log_mod["/log → LogModule"]
+    direction TD
+    log_children["/event-log, /operation-log, /security-log"]
+  end
+
+  subgraph users_mod["/users → UsersModule (ACLGuard: 2 roles)"]
+    direction TD
+    users_children["/user-groups, /user-management"]
+  end
+
+  subgraph settings_mod["/settings → SettingsModule (ACLGuard: 3 roles)"]
+    direction TD
+    settings_system["/system → /identity, /alarm, /cwmp-log, /email, /performance, /ldap, /file-server, /imcm"]
+    settings_others["/sftp, /north → report-transfer"]
+  end
+
+  subgraph monitor_mod["/monitor → MonitorModule"]
+    direction TD
+    monitor_children["/version-history, /systems-status"]
+  end
 ```
 
 ### 1.5 数据流全链路
 
-```
-用户操作
-  │
-  ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Component (Signal 驱动)                                         │
-│  signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板       │
-│  inject(Service) 调用业务逻辑                                    │
-└──────────────┬───────────────────────────────────────────────────┘
-               │
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  Service (业务逻辑)                                               │
-│  RxJS pipe: switchMap / tap / finalize / catchError              │
-│  WebsocketService 实时推送/报警通知                               │
-│  AlarmNotificationService 2秒批量聚合告警                        │
-│  ACLService 权限校验                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ 调用 API 方法
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  API Service (装饰器代理)                                         │
-│  @POST('/v1/nes/search') → 运行时解析装饰器元数据                  │
-│  拼接 URL / 序列化 Body / 绑定 Path & Query                       │
-│  返回 Observable<T>                                              │
-└──────────────┬───────────────────────────────────────────────────┘
-               │ HttpClient
-               ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  HTTP 拦截器链 (5个函数式拦截器)                                   │
-│  jwtInterceptor: 自动注入JWT Token + 忽略登录/资源URL             │
-│  authInterceptor: 401→跳转登录 / Token刷新 / Blob错误→解析       │
-│  neIpInterceptor: NE IP头注入 + IP缓存                           │
-│  loadingInterceptor: 请求级Loading追踪(Set<string>)              │
-│  toastInterceptor: 统一错误Notification/Modal提示                 │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  user["用户操作"] --> comp
+
+  subgraph comp["Component (Signal 驱动)"]
+    direction TB
+    c1["signal() 存储状态 → computed() 派生视图 → @if/@for 渲染模板"]
+    c2["inject(Service) 调用业务逻辑"]
+    c1 --> c2
+  end
+
+  comp --> svc
+
+  subgraph svc["Service (业务逻辑)"]
+    direction TB
+    s1["RxJS pipe: switchMap / tap / finalize / catchError"]
+    s2["WebsocketService 实时推送/报警通知"]
+    s3["AlarmNotificationService 2秒批量聚合告警"]
+    s4["ACLService 权限校验"]
+  end
+
+  svc -->|"调用 API 方法"| api
+
+  subgraph api["API Service (装饰器代理)"]
+    direction TB
+    a1["@POST('/v1/nes/search') → 运行时解析装饰器元数据"]
+    a2["拼接 URL / 序列化 Body / 绑定 Path & Query"]
+    a3["返回 Observable&lt;T&gt;"]
+  end
+
+  api -->|"HttpClient"| interceptors
+
+  subgraph interceptors["HTTP 拦截器链 (5个函数式拦截器)"]
+    direction TB
+    i1["jwtInterceptor: 自动注入JWT Token + 忽略登录/资源URL"]
+    i2["authInterceptor: 401→跳转登录 / Token刷新 / Blob错误→解析"]
+    i3["neIpInterceptor: NE IP头注入 + IP缓存"]
+    i4["loadingInterceptor: 请求级Loading追踪(Set&lt;string&gt;)"]
+    i5["toastInterceptor: 统一错误Notification/Modal提示"]
+  end
 ```
 
 ---
@@ -549,18 +721,21 @@ export class GnbNesService extends BaseApi {
 
 **API 域组织：**
 
-```
-core/api/
-├── alarm/           # 告警相关 API (13文件 + dto/15 + model/2)
-├── event/           # 事件/日志相关 API (8文件)
-├── file/            # 文件服务器 API (1文件)
-├── gnb/             # 网元管理 API (16文件 + dto/30，最大模块)
-├── identity/        # 认证/用户 API (7文件)
-├── nbi/             # 北向接口 API (3文件)
-├── performance/     # 性能/KPI API (11文件)
-├── resource/        # 资源管理 API (6文件)
-├── system/          # 系统 API (3文件)
-└── trace/           # Trace API (1文件)
+```mermaid
+flowchart TD
+  subgraph api_root["core/api/"]
+    direction TD
+    alarm["alarm/ # 告警相关 API (13文件 + dto/15 + model/2)"]
+    event["event/ # 事件/日志相关 API (8文件)"]
+    file["file/ # 文件服务器 API (1文件)"]
+    gnb["gnb/ # 网元管理 API (16文件 + dto/30，最大模块)"]
+    identity["identity/ # 认证/用户 API (7文件)"]
+    nbi["nbi/ # 北向接口 API (3文件)"]
+    performance["performance/ # 性能/KPI API (11文件)"]
+    resource["resource/ # 资源管理 API (6文件)"]
+    system["system/ # 系统 API (3文件)"]
+    trace["trace/ # Trace API (1文件)"]
+  end
 ```
 
 ### 2.4 函数式 HTTP 拦截器链 — 5层过滤
@@ -959,29 +1134,30 @@ export class AlarmNotificationService {
 
 **轻量级、Signal优先**的架构设计：
 
-```
-┌──────────────────────────────────────────────────────────┐
-│                    状态管理策略                            │
-├──────────────────────────────────────────────────────────┤
-│                                                          │
-│  1. Angular Signals (组件级 - 主要方式)                    │
-│     ├─→ signal(): UI状态、列表数据、表单数据                │
-│     ├─→ computed(): 派生视图、过滤结果                     │
-│     ├─→ input(): 路由参数绑定                             │
-│     ├─→ output(): 组件事件输出                            │
-│     └─→ viewChild(): 子组件/模板引用                      │
-│                                                          │
-│  2. RxJS (异步流)                                        │
-│     ├─→ Observable: HTTP请求、WebSocket消息               │
-│     ├─→ Subject: 组件间事件通信                           │
-│     └─→ bufferTime: 告警批量聚合                         │
-│                                                          │
-│  3. 路由参数绑定                                          │
-│     └─→ withComponentInputBinding() 路由参数→组件Input   │
-│                                                          │
-│  ❌ 不使用NgRx/NGXS                                     │
-│     原因: Zoneless + Signals 原生支持足够                │
-└──────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph strategy["状态管理策略"]
+    direction TB
+    subgraph signals["1. Angular Signals (组件级 - 主要方式)"]
+      direction TB
+      s1["signal(): UI状态、列表数据、表单数据"]
+      s2["computed(): 派生视图、过滤结果"]
+      s3["input(): 路由参数绑定"]
+      s4["output(): 组件事件输出"]
+      s5["viewChild(): 子组件/模板引用"]
+    end
+    subgraph rxjs["2. RxJS (异步流)"]
+      direction TB
+      r1["Observable: HTTP请求、WebSocket消息"]
+      r2["Subject: 组件间事件通信"]
+      r3["bufferTime: 告警批量聚合"]
+    end
+    subgraph route_bind["3. 路由参数绑定"]
+      direction TB
+      rb["withComponentInputBinding() 路由参数→组件Input"]
+    end
+    no_ngrx["❌ 不使用NgRx/NGXS<br/>原因: Zoneless + Signals 原生支持足够"]
+  end
 ```
 
 ### 3.3 错误处理体系
@@ -1196,24 +1372,18 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
 
 ### 6.1 代码质量保障
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    代码质量体系                           │
-├─────────────────────────────────────────────────────────┤
-│                                                         │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
-│  │   ESLint 9  │  │   Prettier  │  │  TypeScript │    │
-│  │  代码规范   │  │  代码格式   │  │  类型检查   │    │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘    │
-│         │                │                │            │
-│         └────────────────┼────────────────┘            │
-│                          ▼                             │
-│              ┌─────────────────────┐                   │
-│              │   Husky + lint-staged│                   │
-│              │   Git Hooks预提交    │                   │
-│              └─────────────────────┘                   │
-│                                                         │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph quality["代码质量体系"]
+    direction TB
+    eslint["ESLint 9<br/>代码规范"]
+    prettier["Prettier<br/>代码格式"]
+    ts["TypeScript<br/>类型检查"]
+    husky["Husky + lint-staged<br/>Git Hooks预提交"]
+    eslint --> husky
+    prettier --> husky
+    ts --> husky
+  end
 ```
 
 ### 6.2 工程化工具链
@@ -1238,18 +1408,21 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
 
 ### 6.4 API 模块组织
 
-```
-core/api/
-├── alarm/           # 告警相关 API (13文件 + dto/15 + model/2)
-├── event/           # 事件/日志相关 API (8文件)
-├── file/            # 文件服务器 API (1文件)
-├── gnb/             # 网元管理 API (16文件 + dto/30，最大模块)
-├── identity/        # 认证/用户 API (7文件)
-├── nbi/             # 北向接口 API (3文件)
-├── performance/     # 性能/KPI API (11文件)
-├── resource/        # 资源管理 API (6文件)
-├── system/          # 系统 API (3文件)
-└── trace/           # Trace API (1文件)
+```mermaid
+flowchart TD
+  subgraph api_root["core/api/"]
+    direction TD
+    alarm["alarm/ # 告警相关 API (13文件 + dto/15 + model/2)"]
+    event["event/ # 事件/日志相关 API (8文件)"]
+    file["file/ # 文件服务器 API (1文件)"]
+    gnb["gnb/ # 网元管理 API (16文件 + dto/30，最大模块)"]
+    identity["identity/ # 认证/用户 API (7文件)"]
+    nbi["nbi/ # 北向接口 API (3文件)"]
+    performance["performance/ # 性能/KPI API (11文件)"]
+    resource["resource/ # 资源管理 API (6文件)"]
+    system["system/ # 系统 API (3文件)"]
+    trace["trace/ # Trace API (1文件)"]
+  end
 ```
 
 ---
@@ -1309,32 +1482,22 @@ core/api/
 
 ## 九、部署架构
 
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                           部署架构                                        │
-├──────────────────────────────────────────────────────────────────────────┤
-│                                                                          │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐              │
-│  │   浏览器    │ ───► │  Nginx/Ingress│ ───► │  前端容器   │              │
-│  │  (Hash路由) │      │  (路由转发)  │      │  (静态资源) │              │
-│  └─────────────┘      └─────────────┘      └─────────────┘              │
-│                                                │                         │
-│                                                ▼                         │
-│                                         ┌─────────────┐                  │
-│                                         │   后端API   │                  │
-│                                         │  (Spring Boot)│                │
-│                                         └─────────────┘                  │
-│                                                │                         │
-│                                                ▼                         │
-│  ┌──────────────────────────────────────────────────────────────────┐   │
-│  │                      K8s/OpenShift集群                           │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐        │   │
-│  │  │ 前端服务  │  │ 后端服务  │  │ Database │  │ 监控组件 │        │   │
-│  │  │  (GNB-UI)│  │  (AeMS)  │  │  (MySQL) │  │(Prometheus)│     │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘        │   │
-│  └──────────────────────────────────────────────────────────────────┘   │
-│                                                                          │
-└──────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph deploy["部署架构"]
+    direction TB
+    browser["浏览器<br/>(Hash路由)"] --> nginx["Nginx/Ingress<br/>(路由转发)"]
+    nginx --> frontend["前端容器<br/>(静态资源)"]
+    frontend --> backend["后端API<br/>(Spring Boot)"]
+    backend --> k8s
+    subgraph k8s["K8s/OpenShift集群"]
+      direction LR
+      fe_svc["前端服务<br/>(GNB-UI)"]
+      be_svc["后端服务<br/>(AeMS)"]
+      db["Database<br/>(MySQL)"]
+      monitor["监控组件<br/>(Prometheus)"]
+    end
+  end
 ```
 
 ---

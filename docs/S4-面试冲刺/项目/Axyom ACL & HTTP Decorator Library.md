@@ -20,27 +20,24 @@
 
 ### 三、核心功能模块
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    @axyom-ui ACL & HTTP Decorator Library           │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │   ACL权限模块    │  │  HTTP装饰器模块  │  │   工具函数模块   │     │
-│  │  RBAC访问控制   │  │  声明式HTTP调用  │  │  通用工具函数    │     │
-│  │  响应式权限流   │  │  参数自动绑定    │  │  类型检测/过滤   │     │
-│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘     │
-│           │                    │                    │               │
-│           ▼                    ▼                    ▼               │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                     核心基础设施                              │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │BehaviorSubject│ │BaseApi  │  │装饰器系统 │  │元数据存储 │   │   │
-│  │  │ 响应式状态 │  │抽象基类  │  │方法/参数  │  │原型链挂载 │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph LIB["@axyom-ui ACL & HTTP Decorator Library"]
+    subgraph MODULES["核心功能模块"]
+      ACL["ACL权限模块<br/>RBAC访问控制<br/>响应式权限流"]
+      HTTP["HTTP装饰器模块<br/>声明式HTTP调用<br/>参数自动绑定"]
+      UTILS["工具函数模块<br/>通用工具函数<br/>类型检测/过滤"]
+    end
+    subgraph INFRA["核心基础设施"]
+      BS["BehaviorSubject<br/>响应式状态"]
+      BASE["BaseApi<br/>抽象基类"]
+      DEC["装饰器系统<br/>方法/参数"]
+      META["元数据存储<br/>原型链挂载"]
+    end
+    ACL --> INFRA
+    HTTP --> INFRA
+    UTILS --> INFRA
+  end
 ```
 
 #### 模块1：ACL权限模块
@@ -77,54 +74,47 @@
 
 #### 4.1 ACL 模块架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           ACLModule                                 │
-│  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐              │
-│  │ ACLService  │  │ ACLIfDirective│  │   ACLGuard    │              │
-│  │  (核心状态)  │  │  (视图控制)   │  │  (路由守卫)   │              │
-│  └──────┬──────┘  └──────┬───────┘  └───────┬───────┘              │
-│         │                │                   │                      │
-│         ▼                ▼                   ▼                      │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │            BehaviorSubject<ACLType>                         │   │
-│  │              (响应式状态流)                                   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph ACLModule["ACLModule"]
+    SVC["ACLService<br/>(核心状态)"]
+    DIR["ACLIfDirective<br/>(视图控制)"]
+    GUARD["ACLGuard<br/>(路由守卫)"]
+    BS["BehaviorSubject&lt;ACLType&gt;<br/>(响应式状态流)"]
+    SVC --> BS
+    DIR --> BS
+    GUARD --> BS
+  end
 ```
 
 #### 4.2 HTTP Decorator 架构
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│                      BaseApi (抽象基类)                               │
-│  ┌────────────────────────────────────────────────────────────────┐  │
-│  │              inject(HttpClient)                                │  │
-│  └────────────────────────────────────────────────────────────────┘  │
-│                           ▲                                          │
-│                           │ extends                                  │
-│  ┌────────────────────────┴──────────────────────────────────────┐  │
-│  │                  用户 Service 类                               │  │
-│  │  @BaseUrl('/api')                                              │  │
-│  │  @BaseHeaders({'Content-Type': 'application/json'})            │  │
-│  │  class UserService extends BaseApi {                           │  │
-│  │    @GET('/:id')                                                │  │
-│  │    getUser(@PATH('id') id: number): Observable<User>           │  │
-│  │  }                                                             │  │
-│  └────────────────────────────────────────────────────────────────┘  │
-│                                                                      │
-│  ┌────────────────────────────────────────────────────────────────┐  │
-│  │                装饰器元数据层                                   │  │
-│  │  ┌──────────┬──────────┬──────────┬──────────────┐            │  │
-│  │  │  PATH    │  QUERY   │  BODY    │  HEADERS     │            │  │
-│  │  │ (路由参数)│(查询参数) │(请求体)  │ (自定义头)   │            │  │
-│  │  └──────────┴──────────┴──────────┴──────────────┘            │  │
-│  │  ┌──────────┬──────────┬──────────┬──────────────┐            │  │
-│  │  │  PAGE    │ PAYLOAD  │  GET     │   POST ...   │            │  │
-│  │  │(分页参数) │(批量查询) │ (方法装饰器)│            │            │  │
-│  │  └──────────┴──────────┴──────────┴──────────────┘            │  │
-│  └────────────────────────────────────────────────────────────────┘  │
-└──────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph BASEAPI["BaseApi (抽象基类)"]
+    direction BT
+    BASE["inject(HttpClient)"]
+    USER["用户 Service 类<br/>@BaseUrl('/api')<br/>@BaseHeaders({'Content-Type': 'application/json'})<br/>class UserService extends BaseApi {<br/>  @GET('/:id')<br/>  getUser(@PATH('id') id: number): Observable&lt;User&gt;<br/>}"]
+    USER -->|extends| BASE
+    subgraph META["装饰器元数据层"]
+      direction TB
+      subgraph ROW1[" "]
+        direction LR
+        PATH["PATH<br/>(路由参数)"]
+        QUERY["QUERY<br/>(查询参数)"]
+        BODY["BODY<br/>(请求体)"]
+        HEADERS["HEADERS<br/>(自定义头)"]
+      end
+      subgraph ROW2[" "]
+        direction LR
+        PAGE["PAGE<br/>(分页参数)"]
+        PAYLOAD["PAYLOAD<br/>(批量查询)"]
+        GET["GET<br/>(方法装饰器)"]
+        POST["POST ..."]
+      end
+      ROW1 ~~~ ROW2
+    end
+  end
 ```
 
 ### 五、项目规模
@@ -185,32 +175,29 @@ interface ApiParams {
 
 ### 八、部署架构
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         发布架构                                     │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────┐      ┌─────────────┐      ┌─────────────┐         │
-│  │  源码开发   │ ───► │  构建打包   │ ───► │  npm发布    │         │
-│  │  (TypeScript)│      │  (ng build) │      │  (@axyom-ui)│         │
-│  └─────────────┘      └─────────────┘      └─────────────┘         │
-│                                               │                     │
-│                                               ▼                     │
-│  ┌─────────────────────────────────────────────────────────────┐   │
-│  │                    使用方式                                  │   │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │   │
-│  │  │ npm install │ │ Standalone│ │  Tree    │ │  按需引入 │   │   │
-│  │  │ @axyom-ui/acl│ │ Component│ │  Shaking │ │  模块    │   │   │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │   │
-│  └─────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph PUB["发布架构"]
+    SRC["源码开发<br/>(TypeScript)"]
+    BUILD["构建打包<br/>(ng build)"]
+    NPM["npm发布<br/>(@axyom-ui)"]
+    SRC --> BUILD --> NPM
+    subgraph USE["使用方式"]
+      direction LR
+      INSTALL["npm install<br/>@axyom-ui/acl"]
+      STANDALONE["Standalone<br/>Component"]
+      TREE["Tree<br/>Shaking"]
+      ONDEMAND["按需引入<br/>模块"]
+    end
+    NPM --> USE
+  end
 ```
 
 ### 九、CI/CD流程
 
-```
-代码提交 → GitLab CI触发 → 代码检查(ESLint/TypeScript) → 构建打包 → 单元测试 → npm发布
+```mermaid
+flowchart TD
+  COMMIT["代码提交"] --> CI["GitLab CI触发"] --> CHECK["代码检查(ESLint/TypeScript)"] --> BUILD["构建打包"] --> TEST["单元测试"] --> PUBLISH["npm发布"]
 ```
 
 ### 十、面试价值总结
@@ -418,46 +405,54 @@ return (acl instanceof Observable ? acl : of(acl))
 
 ### 5.1 代码组织原则
 
-```
-@axyom-ui/
-├── acl/                    # ACL权限模块
-│   ├── acl.service.ts      # 核心状态服务
-│   ├── acl-if.directive.ts # 视图控制指令
-│   ├── acl.guard.ts        # 路由守卫
-│   ├── acl.pipe.ts         # 表达式管道
-│   └── acl.module.ts       # 模块定义
-├── http/                   # HTTP装饰器模块
-│   ├── http.decorator.ts   # 装饰器核心实现
-│   ├── base-api.ts         # 抽象基类
-│   └── types.ts            # 类型定义
-├── utils/                  # 工具函数模块
-│   ├── get-typeof.ts       # 类型检测
-│   ├── ignore-empty.ts     # 空值过滤
-│   ├── has-own.ts          # 属性检测
-│   └── enum2-array.ts      # 枚举转换
-└── tests/                  # 测试文件
-    ├── acl.spec.ts         # ACL测试
-    ├── http.spec.ts        # HTTP装饰器测试
-    └── utils.spec.ts       # 工具函数测试
+```mermaid
+flowchart TD
+  ROOT["@axyom-ui/"]
+  subgraph ACL["acl/ # ACL权限模块"]
+    direction TB
+    ACL_SVC["acl.service.ts # 核心状态服务"]
+    ACL_DIR["acl-if.directive.ts # 视图控制指令"]
+    ACL_GUARD["acl.guard.ts # 路由守卫"]
+    ACL_PIPE["acl.pipe.ts # 表达式管道"]
+    ACL_MOD["acl.module.ts # 模块定义"]
+  end
+  subgraph HTTP["http/ # HTTP装饰器模块"]
+    direction TB
+    HTTP_DEC["http.decorator.ts # 装饰器核心实现"]
+    HTTP_BASE["base-api.ts # 抽象基类"]
+    HTTP_TYPES["types.ts # 类型定义"]
+  end
+  subgraph UTILS["utils/ # 工具函数模块"]
+    direction TB
+    U_TYPE["get-typeof.ts # 类型检测"]
+    U_EMPTY["ignore-empty.ts # 空值过滤"]
+    U_OWN["has-own.ts # 属性检测"]
+    U_ENUM["enum2-array.ts # 枚举转换"]
+  end
+  subgraph TESTS["tests/ # 测试文件"]
+    direction TB
+    T_ACL["acl.spec.ts # ACL测试"]
+    T_HTTP["http.spec.ts # HTTP装饰器测试"]
+    T_UTILS["utils.spec.ts # 工具函数测试"]
+  end
+  ROOT --> ACL
+  ROOT --> HTTP
+  ROOT --> UTILS
+  ROOT --> TESTS
 ```
 
 ### 5.2 测试策略
 
-```
-测试金字塔在本项目中的体现：
-
-         ┌───────────────┐
-         │  E2E (未覆盖)  │   ← 可用 Playwright 补充
-         ├───────────────┤
-         │ 集成测试        │   ← ACL Guard + Router 联合测试
-         │ (guard.spec)   │
-         ├───────────────┤
-         │  单元测试       │   ← 核心算法（can/ignoreEmpty）
-         │  (service.spec)│
-         ├───────────────┤
-         │  工具函数测试   │   ← 纯函数，覆盖边界用例
-         │  (utils.spec)  │
-         └───────────────┘
+```mermaid
+flowchart TD
+  subgraph PYRAMID["测试金字塔在本项目中的体现："]
+    direction TB
+    E2E["E2E (未覆盖) ← 可用 Playwright 补充"]
+    INT["集成测试<br/>(guard.spec) ← ACL Guard + Router 联合测试"]
+    UNIT["单元测试<br/>(service.spec) ← 核心算法（can/ignoreEmpty）"]
+    UTIL["工具函数测试<br/>(utils.spec) ← 纯函数，覆盖边界用例"]
+    E2E ~~~ INT ~~~ UNIT ~~~ UTIL
+  end
 ```
 
 ### 5.3 测试设计亮点
@@ -509,23 +504,33 @@ return (acl instanceof Observable ? acl : of(acl))
 
 ### 3.2 体系化设计能力
 
-```
-                    ┌─────────────────────────┐
-                    │     企业级 UI 基础设施    │
-                    └───────────┬─────────────┘
-                                │
-          ┌─────────────────────┼─────────────────────┐
-          │                     │                     │
-   ┌──────┴──────┐      ┌──────┴──────┐      ┌──────┴──────┐
-   │  ACL 权限层  │      │  HTTP 通信层 │      │   工具函数层  │
-   └──────┬──────┘      └──────┬──────┘      └──────┬──────┘
-          │                     │                     │
-   ┌──────┴──────┐      ┌──────┴──────┐      ┌──────┴──────┐
-   │Guard 路由守卫│      │BaseApi 基类  │      │ignoreEmpty  │
-   │Directive 指令│      │方法装饰器    │      │deserialize  │
-   │Pipe 管道     │      │参数装饰器    │      │enum2Array   │
-   │Service 状态  │      │元数据系统    │      │getTypeof    │
-   └─────────────┘      └─────────────┘      └─────────────┘
+```mermaid
+flowchart TB
+  ROOT["企业级 UI 基础设施"]
+  subgraph ACL["ACL 权限层"]
+    direction TB
+    ACL_GUARD["Guard 路由守卫"]
+    ACL_DIR["Directive 指令"]
+    ACL_PIPE["Pipe 管道"]
+    ACL_SVC["Service 状态"]
+  end
+  subgraph HTTP["HTTP 通信层"]
+    direction TB
+    HTTP_BASE["BaseApi 基类"]
+    HTTP_METHOD["方法装饰器"]
+    HTTP_PARAM["参数装饰器"]
+    HTTP_META["元数据系统"]
+  end
+  subgraph UTILS["工具函数层"]
+    direction TB
+    U_IGNORE["ignoreEmpty"]
+    U_DESER["deserialize"]
+    U_ENUM["enum2Array"]
+    U_TYPEOF["getTypeof"]
+  end
+  ROOT --> ACL
+  ROOT --> HTTP
+  ROOT --> UTILS
 ```
 
 ### 3.3 核心设计决策
@@ -757,46 +762,18 @@ function makeMethod(method: METHOD_TYPE) {
 
 ## 七、技术体系总结
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        技术体系全景                               │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  前沿技术应用                                               │  │
-│  │  Angular 22+ · Standalone Components · RxJS                │  │
-│  │  TypeScript 6.0 · Tree Shaking · 零依赖                    │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  架构设计能力                                               │  │
-│  │  策略模式(权限) · 观察者(BehaviorSubject) · 装饰器(元编程) │  │
-│  │  单例模式(providedIn) · 模板方法(BaseApi) · 工厂(makeParam)│  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  类型体操                                                   │  │
-│  │  递归类型(ACLType) · 条件类型(HttpMethod) · 泛型约束        │  │
-│  │  索引类型(ParamType) · 类型重载(can方法)                    │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  安全架构                                                   │  │
-│  │  localStorage持久化 · 内存泄漏防护 · 防御式编程             │  │
-│  │  空值安全 · 边界用例处理 · 向后兼容设计                     │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  代码质量                                                   │  │
-│  │  单一职责 · 开闭原则 · 依赖倒置 · DRY原则                   │  │
-│  │  语义化命名 · JSDoc注释 · 完整测试覆盖                      │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  工程化                                                     │  │
-│  │  Tree Shaking · Standalone组件 · 按需引入                   │  │
-│  │  npm包发布 · 版本管理 · CI/CD                               │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph PANORAMA["技术体系全景"]
+    direction TB
+    FRONT["前沿技术应用<br/>Angular 22+ · Standalone Components · RxJS<br/>TypeScript 6.0 · Tree Shaking · 零依赖"]
+    ARCH["架构设计能力<br/>策略模式(权限) · 观察者(BehaviorSubject) · 装饰器(元编程)<br/>单例模式(providedIn) · 模板方法(BaseApi) · 工厂(makeParam)"]
+    TYPES["类型体操<br/>递归类型(ACLType) · 条件类型(HttpMethod) · 泛型约束<br/>索引类型(ParamType) · 类型重载(can方法)"]
+    SEC["安全架构<br/>localStorage持久化 · 内存泄漏防护 · 防御式编程<br/>空值安全 · 边界用例处理 · 向后兼容设计"]
+    QUALITY["代码质量<br/>单一职责 · 开闭原则 · 依赖倒置 · DRY原则<br/>语义化命名 · JSDoc注释 · 完整测试覆盖"]
+    ENG["工程化<br/>Tree Shaking · Standalone组件 · 按需引入<br/>npm包发布 · 版本管理 · CI/CD"]
+    FRONT ~~~ ARCH ~~~ TYPES ~~~ SEC ~~~ QUALITY ~~~ ENG
+  end
 ```
 
 ---
